@@ -91,6 +91,8 @@ During that day, exntension is finally being approved!!!
 - **Migration to tailwindcss** - instead of using vanilla HTML/CSS/JS, switched to tailwindCSS coz anyways I am planning to create much better UI.
 - **Hide Mixes from Home Feed** - pretty self-explanatory
 - **Hide Video Info** - now users can remove video info (videos from the home page!)
+- **Video Player is being cut from the right because of related videos removal** — SOLVED
+    - Bug was found by **Akbar Tangirov**
 
 
 ## Status
