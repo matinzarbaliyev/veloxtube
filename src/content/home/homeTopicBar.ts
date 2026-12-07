@@ -1,28 +1,30 @@
-const WATCH_OWNER = "ytd-watch-flexy ytd-video-owner-renderer";
-const JOIN_TARGETS = [
-    "#sponsor-button",
-    ':is(button-view-model, yt-button-view-model, ytd-button-renderer):has(:is(button, a)[aria-label*="Join" i])',
-];
-const JOIN_TARGETS_SELECTOR = JOIN_TARGETS.join(",\n");
-const JOIN_SELECTOR = JOIN_TARGETS.map((target) => `${WATCH_OWNER} ${target}`).join(",\n");
-const JOIN_CSS = `${JOIN_SELECTOR} {\n    display: none !important;\n}`;
+import { rememberRemoval } from "../shared/removalRegistry";
+
+// DEVELOPMENT NOTE: THIS IS FULLY OPTIMIZED WORKING CSS PATTERN
+const ROOT = "ytd-rich-grid-renderer"
+const SELECTOR = "#header #chips-wrapper"
+const HIDING_CSS = `
+    ${ROOT} ${SELECTOR} {
+        display: none !important;
+    }
+`
 
 let styleElement: HTMLStyleElement | null = null;
 let observer: MutationObserver | null = null;
 let observedRoot: Element | null = null;
 let scheduled = false;
 
-const detachJoinButton = (): void => {
+const removeTopicBar = (): void => {
     scheduled = false;
 
     if (!observedRoot?.isConnected) {
-        observedRoot = document.querySelector(WATCH_OWNER);
+        observedRoot = document.querySelector(ROOT);
     }
 
     if (!observedRoot) return;
 
-    for (const joinButton of observedRoot.querySelectorAll(JOIN_TARGETS_SELECTOR)) {
-        joinButton.remove();
+    for (const relatedVideo of observedRoot.querySelectorAll(SELECTOR)) {
+        rememberRemoval("homeTopicBarEnabled", relatedVideo);
     }
 };
 
@@ -30,7 +32,7 @@ const scheduleDetach = (): void => {
     if (scheduled) return;
 
     scheduled = true;
-    queueMicrotask(detachJoinButton);
+    queueMicrotask(removeTopicBar);
 };
 
 const onMutations = (records: MutationRecord[]): void => {
@@ -51,7 +53,7 @@ const setStyles = (enabled: boolean): void => {
     }
 
     styleElement = document.createElement("style");
-    styleElement.textContent = JOIN_CSS;
+    styleElement.textContent = HIDING_CSS;
     (document.head ?? document.documentElement).append(styleElement);
 };
 
@@ -62,7 +64,7 @@ const stopObserving = (): void => {
     scheduled = false;
 };
 
-export const initVideoJoinButton = (enabled: boolean): void => {
+export const initHomeTopicBarHider = (enabled: boolean): void => {
     setStyles(enabled);
 
     if (!enabled) {
@@ -70,10 +72,10 @@ export const initVideoJoinButton = (enabled: boolean): void => {
         return;
     }
 
-    const root = document.querySelector(WATCH_OWNER);
+    const root = document.querySelector(ROOT);
 
     if (root === observedRoot && root?.isConnected) {
-        detachJoinButton();
+        removeTopicBar();
         return;
     }
 
@@ -86,5 +88,5 @@ export const initVideoJoinButton = (enabled: boolean): void => {
     observedRoot = root;
     observer = new MutationObserver(onMutations);
     observer.observe(root, { childList: true, subtree: true });
-    detachJoinButton();
+    removeTopicBar();
 };

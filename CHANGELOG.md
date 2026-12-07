@@ -1,0 +1,99 @@
+# Changelog
+
+## 11 November 2026
+
+- **Sidebar Footer Removal** — Hides the footer text (copyright, About, Press, and other unnecessary links). Toggle control.
+- **Top Header Logo Removal** — Removes the logo from the header everywhere. Toggle control.
+
+## 12 November 2026
+
+- **Topic Bar Removal** — Completely removes the Topic Bar (also known as Filter Chips / Feed Chips) from both the video feed and the home feed. Toggle control.
+- **"More from YouTube" Section Removal** — Completely removes the "More from YouTube" section (also known as the Guide Supplemental Section).
+- **In-Feed Ad Removal** — Completely removes in-feed ads (also known as Sponsored Feed Cards / Promoted Videos), since a user may not be running an ad-blocker.
+- **"Explore" Section Removal** — Completely removes the "Explore" section (also known as the Guide Explore Section).
+
+## 13 November 2026
+
+- **Mic Button Removal** — Completely removes the mic button near the search area.
+- **Notification Bell Removal** — Completely removes the notification bell.
+- **"Join" Button Removal** — Completely removes the "Join" button from channel and video pages.
+
+## 14 November 2026
+
+- **"Show Thanks" Button Removal** — Completely removes the "Show Thanks" button from the video page.
+- **"Share" Button Removal** — Completely removes the "Share" button from the video page.
+
+## 16 November 2026
+
+- **Related Videos Removal** — Hides related videos on the video page.
+- **Comments under Video** — Hides comments under the video on the video page.
+- **Description under Video** — Hides description under the video on the video page.
+
+## 17 November 2026
+- **Youtube Featured Removal** — Hides Youtube Featured in the home page.
+- **Home Feed Removal** — Hides home feed (recommended videos) in the home page.
+- **Live Chat Removal** — Hides live chat of video on the video page.
+- **Dark/light theme switch** - now users can decide the theme of popup.
+
+During that day, exntension is finally being approved!!!
+
+## 18 November 2026
+- **Sibedar: Subscriptions Panel Removal** —  Hides Subscription Panel from sidebar. 
+- **Home: Subscriptions Button Removal** —  Hides Subscription Panel from sidebar.
+
+- **BUGS/FIXES:**
+    - Removal of related videos from video page works again.
+    - Removal of description panel from video page works again.
+    - Removal of Join button from video page works again.
+    - Removal of Description Panel from video page works again.
+    - Removal of Video Share Button from video page works again.
+    - Removal of Live Chat from video page works again.
+
+## 19 November 2026
+- Removal of Youtube Playables Panel from home page.
+- Removal of More Actions button from video page.
+- Removal of Shorts from search page.
+- Removal of Topic Bar from search page.
+- Removal of Topic Bar from home page.
+- Removal of Channel Wallpaper from channel page.
+
+
+
+- **BUGS/FIXES:**
+    - Minor bug fixes. Everything works without any erros.
+
+## 20 November 2026
+- Removal of Featured Content from channel page.
+- Removal of Shorts from channel page.
+
+
+## 23 November 2026
+- **Theme Dropdown** — Replaces the light-theme toggle with a System/Light/Dark dropdown. Now extension can understand which theme to use by default.
+    - Suggestion was made by **Marick Suryanka**
+
+- **Reload On Change Toggle** — New switch controls whether feature changes reload the open YouTube tab; off applies changes live through `storage.onChanged`. Theme changes and the reload toggle itself never reload the tab. The reload switch has a hover/focus "i" tooltip explaining both modes. Features using `.remove()` cannot restore nodes live; they return on the next YouTube navigation.
+    - Suggestion was made by **Akbar Tangirov** & **Marick Suryanka**
+
+- **No need for tab reload** - now script can remember which node as "deleted" and thus being able to retrieve it. For details, check `shared` folder, file `removalRegistry.ts`. In short, the script replaces DOM elements with **comment** placeholders by feature key so they can be restored in place later, or clears the registry without restoring remaining elements.
+    - Suggestion was made by **Marick Suryanka**
+ 
+
+## 24 November 2026
+- **Removal of Channels from Search Feed**. Now users can hide channels appearing from the search feed this making search much easier and less distractive.
+
+- **Removal of AI Video Summaries**. Now users can hide AI Video Summaries of the video from search feed.
+
+## 25 November 2026
+- **Chrome and Chromium Support** — VeloxTube now ships a dedicated Chrome MV3 build through extension.js, with the same feature toggles and removal registry as the Firefox build.
+- **Version 0.10.0** — Documentation, manifest, and package metadata now cover both Firefox and Chromium builds.
+
+## Status
+- Sidebar related scripts: ✅
+- Video page related scripts: ✅
+- Home page related scripts: ✅
+- Masthead related scripts: ✅
+- Search related scripts: ✅
+
+## Suggestions
+- Remove that buy with youtube video player where chapters being hidden. Akbar Tangirov 
+- Shorts can appear on video page.

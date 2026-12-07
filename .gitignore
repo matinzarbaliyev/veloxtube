@@ -3,3 +3,10 @@ dist/
 web-ext-artifacts/
 .web-ext-cache/
 .DS_Store
+
+# MINE
+test.ts
+example.html
+
+# Extension.js local session state
+.extension-js
