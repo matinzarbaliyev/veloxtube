@@ -10,6 +10,8 @@ const builtDirectory = join(temporaryDirectory, "dist");
 let popupHtml;
 let popupScript;
 let mountSource;
+let sourceManifest;
+let packageScripts;
 let builtPopupHtml;
 let builtCss;
 let builtManifest;
@@ -26,6 +28,8 @@ before(async () => {
         popupHtml,
         popupScript,
         mountSource,
+        sourceManifest,
+        packageScripts,
         builtPopupHtml,
         builtCss,
         builtManifest,
@@ -34,6 +38,8 @@ before(async () => {
         readFile("src/popup/index.html", "utf8"),
         readFile("src/popup/index.ts", "utf8"),
         readFile("src/content/mount.ts", "utf8"),
+        readFile("src/manifest.json", "utf8").then(JSON.parse),
+        readFile("package.json", "utf8").then(JSON.parse).then(({ scripts }) => scripts),
         readFile(join(builtDirectory, "popup/index.html"), "utf8"),
         readFile(join(builtDirectory, "popup/styles.css"), "utf8"),
         readFile(join(builtDirectory, "manifest.json"), "utf8").then(JSON.parse),
@@ -43,6 +49,17 @@ before(async () => {
 
 after(async () => {
     await rm(temporaryDirectory, { recursive: true, force: true });
+});
+
+test("manifest and built extension use version 0.11.2", () => {
+    assert.equal(sourceManifest.version, "0.11.2");
+    assert.equal(builtManifest.version, "0.11.2");
+});
+
+test("build and development commands run tests before starting", () => {
+    assert.equal(packageScripts.prebuild, "npm test");
+    assert.equal(packageScripts.prewatch, "npm test");
+    assert.equal(packageScripts.predev, "npm test");
 });
 
 test("popup setting IDs are unique checkbox keys with persistent checked state", () => {
@@ -56,6 +73,8 @@ test("popup setting IDs are unique checkbox keys with persistent checked state",
     const keys = [...keyBlock.matchAll(/"([^"]+)"/g)].map(([, key]) => key);
     assert.equal(new Set(settingIds).size, settingIds.length, "popup input IDs are unique");
     assert.deepEqual(checkboxIds.toSorted(), keys.toSorted());
+    assert.ok(checkboxIds.includes("homeVideoMetadataEnabled"));
+    assert.match(popupScript, /homeVideoMetadataEnabled:\s*false/);
     assert.ok(checkboxIds.includes("homeMixesEnabled"));
     assert.match(popupScript, /homeMixesEnabled:\s*false/);
     assert.match(popupScript, /browser\.storage\.local\.get\(\[\.\.\.KEYS\]\)/);
@@ -86,12 +105,16 @@ test("built popup assets and manifest paths exist", async () => {
     }
 });
 
-test("content bundle includes the Home Mix feature and setting", () => {
+test("content bundle includes Home Mix and video metadata features", () => {
     assert.match(mountSource, /import \{ initHomeMixes \} from "\.\/home\/homeMixes"/);
     assert.match(mountSource, /homeMixesEnabled:\s*false/);
     assert.match(mountSource, /homeMixesEnabled:\s*initHomeMixes/);
+    assert.match(mountSource, /import \{ initHomeVideoMetadata \} from "\.\/home\/homeVideoMetadata"/);
+    assert.match(mountSource, /homeVideoMetadataEnabled:\s*false/);
+    assert.match(mountSource, /homeVideoMetadataEnabled:\s*initHomeVideoMetadata/);
     assert.match(builtContentScript, /start_radio=1/);
     assert.match(builtContentScript, /homeMixesEnabled/);
+    assert.match(builtContentScript, /homeVideoMetadataEnabled/);
 });
 
 test("compiled popup stylesheet retains light and dark theme colors", () => {

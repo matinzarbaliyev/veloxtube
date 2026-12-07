@@ -90,6 +90,7 @@ During that day, exntension is finally being approved!!!
 ## 7 December 2026
 - **Migration to tailwindcss** - instead of using vanilla HTML/CSS/JS, switched to tailwindCSS coz anyways I am planning to create much better UI.
 - **Hide Mixes from Home Feed** - pretty self-explanatory
+- **Hide Video Info** - now users can remove video info (videos from the home page!)
 
 
 ## Status
