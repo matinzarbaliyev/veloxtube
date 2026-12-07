@@ -1,11 +1,16 @@
 import { build, context } from "esbuild";
+import { spawn } from "node:child_process";
 import { copyFile, mkdir, readdir, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
 const watch = process.argv.includes("--watch");
 
 const entryPoints = (await readdir("src", { recursive: true }))
-  .filter((file) => basename(file) === "index.ts" || file.endsWith(".css"))
+  .filter(
+    (file) =>
+      basename(file) === "index.ts" ||
+      (file.endsWith(".css") && file !== "popup/styles.css"),
+  )
   .map((file) => join("src", file));
 
 if (!watch) {
@@ -50,3 +55,25 @@ if (watch) {
 } else {
   await build(options);
 }
+
+const tailwind = spawn(
+  "node_modules/.bin/tailwindcss",
+  [
+    "--input=src/popup/styles.css",
+    "--output=dist/popup/styles.css",
+    ...(watch ? ["--watch=always"] : ["--minify"]),
+  ],
+  { stdio: "inherit" },
+);
+
+await new Promise((resolve, reject) => {
+  tailwind.once("error", reject);
+  tailwind.once("exit", (code) => {
+    if (code === 0) {
+      resolve();
+      return;
+    }
+
+    reject(new Error(`Tailwind CLI exited with code ${code}`));
+  });
+});
