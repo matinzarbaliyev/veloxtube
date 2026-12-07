@@ -87,6 +87,11 @@ During that day, exntension is finally being approved!!!
 - **Chrome and Chromium Support** — VeloxTube now ships a dedicated Chrome MV3 build through extension.js, with the same feature toggles and removal registry as the Firefox build.
 - **Version 0.10.0** — Documentation, manifest, and package metadata now cover both Firefox and Chromium builds.
 
+## 7 December 2026
+- **Migration to tailwindcss** - instead of using vanilla HTML/CSS/JS, switched to tailwindCSS coz anyways I am planning to create much better UI.
+- **Hide Mixes from Home Feed** - pretty self-explanatory
+
+
 ## Status
 - Sidebar related scripts: ✅
 - Video page related scripts: ✅

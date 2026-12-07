@@ -9,9 +9,11 @@ const temporaryDirectory = await mkdtemp(join(tmpdir(), "veloxtube-build-"));
 const builtDirectory = join(temporaryDirectory, "dist");
 let popupHtml;
 let popupScript;
+let mountSource;
 let builtPopupHtml;
 let builtCss;
 let builtManifest;
+let builtContentScript;
 
 before(async () => {
     const build = spawnSync(process.execPath, ["scripts/build.mjs", `--outdir=${builtDirectory}`], {
@@ -20,12 +22,22 @@ before(async () => {
 
     assert.equal(build.status, 0, `${build.stdout}\n${build.stderr}`);
 
-    [popupHtml, popupScript, builtPopupHtml, builtCss, builtManifest] = await Promise.all([
+    [
+        popupHtml,
+        popupScript,
+        mountSource,
+        builtPopupHtml,
+        builtCss,
+        builtManifest,
+        builtContentScript,
+    ] = await Promise.all([
         readFile("src/popup/index.html", "utf8"),
         readFile("src/popup/index.ts", "utf8"),
+        readFile("src/content/mount.ts", "utf8"),
         readFile(join(builtDirectory, "popup/index.html"), "utf8"),
         readFile(join(builtDirectory, "popup/styles.css"), "utf8"),
         readFile(join(builtDirectory, "manifest.json"), "utf8").then(JSON.parse),
+        readFile(join(builtDirectory, "content/index.js"), "utf8"),
     ]);
 });
 
@@ -44,6 +56,8 @@ test("popup setting IDs are unique checkbox keys with persistent checked state",
     const keys = [...keyBlock.matchAll(/"([^"]+)"/g)].map(([, key]) => key);
     assert.equal(new Set(settingIds).size, settingIds.length, "popup input IDs are unique");
     assert.deepEqual(checkboxIds.toSorted(), keys.toSorted());
+    assert.ok(checkboxIds.includes("homeMixesEnabled"));
+    assert.match(popupScript, /homeMixesEnabled:\s*false/);
     assert.match(popupScript, /browser\.storage\.local\.get\(\[\.\.\.KEYS\]\)/);
     assert.match(popupScript, /browser\.storage\.local\.set\(\{ \[key\]: input\.checked \}\)/);
 });
@@ -70,6 +84,14 @@ test("built popup assets and manifest paths exist", async () => {
     ]) {
         await readFile(join(builtDirectory, asset));
     }
+});
+
+test("content bundle includes the Home Mix feature and setting", () => {
+    assert.match(mountSource, /import \{ initHomeMixes \} from "\.\/home\/homeMixes"/);
+    assert.match(mountSource, /homeMixesEnabled:\s*false/);
+    assert.match(mountSource, /homeMixesEnabled:\s*initHomeMixes/);
+    assert.match(builtContentScript, /start_radio=1/);
+    assert.match(builtContentScript, /homeMixesEnabled/);
 });
 
 test("compiled popup stylesheet retains light and dark theme colors", () => {

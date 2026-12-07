@@ -6,6 +6,7 @@ const KEYS = [
 
     // ===== HOME PAGE ===== //
     "homeShortsEnabled",
+    "homeMixesEnabled",
     "homeYoutubeFeaturedEnabled",
     "homeHomeFeedEnabled",
     "homeSubscriptionsButtonEnabled",
@@ -70,6 +71,7 @@ const DEFAULTS: Record<Key, boolean> = {
 
     // =========== HOME PAGE =========== //
     homeShortsEnabled: false,
+    homeMixesEnabled: false,
     homeYoutubeFeaturedEnabled: false,
     homeHomeFeedEnabled: false,
     homeSubscriptionsButtonEnabled: false,

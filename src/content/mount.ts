@@ -1,5 +1,6 @@
 // ======================= HOME PAGE ====================== //
 import { initHomeShorts } from "./home/homeShorts"
+import { initHomeMixes } from "./home/homeMixes"
 import { initYoutubeFeaturedHider } from "./home/youtubeFeatured"
 import { initHomeFeedHider } from "./home/homeReccommended"
 import { initSubcriptionsButtonHider } from "./home/homeSubcriptionsButton"
@@ -56,6 +57,7 @@ const DEFAULTS = Object.freeze({
 
     // home
     homeShortsEnabled: false,
+    homeMixesEnabled: false,
     homeYoutubeFeaturedEnabled: false,
     homeHomeFeedEnabled: false,
     homeSubscriptionsButtonEnabled: false,
@@ -106,6 +108,7 @@ const FEATURES: Record<FlagKey, (enabled: boolean) => void> = {
     exploreMenuEnabled: initExploreMenu,
 
     homeShortsEnabled: initHomeShorts,
+    homeMixesEnabled: initHomeMixes,
     homeYoutubeFeaturedEnabled: initYoutubeFeaturedHider,
     homeHomeFeedEnabled: initHomeFeedHider,
     homeSubscriptionsButtonEnabled: initSubcriptionsButtonHider,
