@@ -4,21 +4,22 @@ import { copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promi
 import { basename, dirname, join } from "node:path";
 
 const watch = process.argv.includes("--watch");
+const outputDirectory =
+  process.argv.find((argument) => argument.startsWith("--outdir="))?.slice(9) ?? "dist";
 
 const entryPoints = (await readdir("src", { recursive: true }))
   .filter(
     (file) =>
-      basename(file) === "index.ts" ||
-      (file.endsWith(".css") && file !== "popup/styles.css"),
+      basename(file) === "index.ts" || (file.endsWith(".css") && file !== "popup/styles.css"),
   )
   .map((file) => join("src", file));
 
 if (!watch) {
-  const entries = await readdir("dist").catch(() => []);
+  const entries = await readdir(outputDirectory).catch(() => []);
   await Promise.all(
     entries
       .filter((entry) => entry !== "chrome")
-      .map((entry) => rm(join("dist", entry), { recursive: true, force: true })),
+      .map((entry) => rm(join(outputDirectory, entry), { recursive: true, force: true })),
   );
 }
 
@@ -30,8 +31,8 @@ for (const key of Object.keys(manifest)) {
   }
 }
 
-await mkdir("dist", { recursive: true });
-await writeFile("dist/manifest.json", `${JSON.stringify(manifest, null, 2)}\n`);
+await mkdir(outputDirectory, { recursive: true });
+await writeFile(join(outputDirectory, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
 const assetFiles = (await readdir("src", { recursive: true })).filter(
   (file) => file.endsWith(".html") || file.endsWith(".svg"),
@@ -39,7 +40,7 @@ const assetFiles = (await readdir("src", { recursive: true })).filter(
 
 await Promise.all(
   assetFiles.map(async (file) => {
-    const target = join("dist", file);
+    const target = join(outputDirectory, file);
     await mkdir(dirname(target), { recursive: true });
     await copyFile(join("src", file), target);
   }),
@@ -47,7 +48,7 @@ await Promise.all(
 
 const options = {
   entryPoints,
-  outdir: "dist",
+  outdir: outputDirectory,
   outbase: "src",
   bundle: true,
   splitting: false,
@@ -69,11 +70,13 @@ if (watch) {
   await build(options);
 }
 
+await mkdir(join(outputDirectory, "popup"), { recursive: true });
+
 const tailwind = spawn(
   "node_modules/.bin/tailwindcss",
   [
     "--input=src/popup/styles.css",
-    "--output=dist/popup/styles.css",
+    `--output=${join(outputDirectory, "popup/styles.css")}`,
     ...(watch ? ["--watch=always"] : ["--minify"]),
   ],
   { stdio: "inherit" },

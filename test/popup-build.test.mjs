@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+
+const temporaryDirectory = await mkdtemp(join(tmpdir(), "veloxtube-build-"));
+const builtDirectory = join(temporaryDirectory, "dist");
+let popupHtml;
+let popupScript;
+let builtPopupHtml;
+let builtCss;
+let builtManifest;
+
+before(async () => {
+    const build = spawnSync(process.execPath, ["scripts/build.mjs", `--outdir=${builtDirectory}`], {
+        encoding: "utf8",
+    });
+
+    assert.equal(build.status, 0, `${build.stdout}\n${build.stderr}`);
+
+    [popupHtml, popupScript, builtPopupHtml, builtCss, builtManifest] = await Promise.all([
+        readFile("src/popup/index.html", "utf8"),
+        readFile("src/popup/index.ts", "utf8"),
+        readFile(join(builtDirectory, "popup/index.html"), "utf8"),
+        readFile(join(builtDirectory, "popup/styles.css"), "utf8"),
+        readFile(join(builtDirectory, "manifest.json"), "utf8").then(JSON.parse),
+    ]);
+});
+
+after(async () => {
+    await rm(temporaryDirectory, { recursive: true, force: true });
+});
+
+test("popup setting IDs are unique checkbox keys with persistent checked state", () => {
+    const settingIds = [...popupHtml.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id);
+    const checkboxIds = [
+        ...popupHtml.matchAll(/<input\b(?=[^>]*\btype="checkbox")[^>]*\bid="([^"]+)"[^>]*>/g),
+    ].map(([, id]) => id);
+    const keyBlock = popupScript.match(/const KEYS = \[([\s\S]*?)\] as const/)?.[1];
+
+    assert.ok(keyBlock, "popup setting keys are declared");
+    const keys = [...keyBlock.matchAll(/"([^"]+)"/g)].map(([, key]) => key);
+    assert.equal(new Set(settingIds).size, settingIds.length, "popup input IDs are unique");
+    assert.deepEqual(checkboxIds.toSorted(), keys.toSorted());
+    assert.match(popupScript, /browser\.storage\.local\.get\(\[\.\.\.KEYS\]\)/);
+    assert.match(popupScript, /browser\.storage\.local\.set\(\{ \[key\]: input\.checked \}\)/);
+});
+
+test("popup references packaged CSS and external JavaScript", () => {
+    assert.match(popupHtml, /<link rel="stylesheet" href="styles\.css"\s*\/?>/);
+    assert.match(popupHtml, /<script src="index\.js"><\/script>/);
+    assert.match(builtPopupHtml, /<link rel="stylesheet" href="styles\.css"\s*\/?>/);
+    assert.match(builtPopupHtml, /<script src="index\.js"><\/script>/);
+});
+
+test("built popup assets and manifest paths exist", async () => {
+    const popupPath = builtManifest.action.default_popup;
+    assert.equal(popupPath, "popup/index.html");
+    assert.equal(builtManifest.content_scripts[0].js[0], "content/index.js");
+    assert.equal(builtManifest.content_scripts[0].css[0], "styles/inject.css");
+
+    for (const asset of [
+        popupPath,
+        "popup/index.js",
+        "popup/styles.css",
+        ...builtManifest.content_scripts[0].js,
+        ...builtManifest.content_scripts[0].css,
+    ]) {
+        await readFile(join(builtDirectory, asset));
+    }
+});
+
+test("compiled popup stylesheet retains light and dark theme colors", () => {
+    const compactCss = builtCss.replace(/\s+/g, "");
+
+    assert.ok(/:root\{[^}]*color-scheme:dark/.test(compactCss), "dark theme rule exists");
+    assert.ok(/--bg:#0f0f0f/.test(compactCss), "dark background color exists");
+    assert.ok(
+        /:root\[data-theme=["']?light["']?\]\{[^}]*color-scheme:light/.test(compactCss),
+        "light theme rule exists",
+    );
+    assert.ok(/--bg:#fff/.test(compactCss), "light background color exists");
+});

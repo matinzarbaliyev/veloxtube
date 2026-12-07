@@ -8,10 +8,14 @@
     "node": ">=20"
   },
   "scripts": {
+    "test": "node --test",
+    "prebuild": "npm test",
     "build": "node scripts/build.mjs && web-ext build --source-dir=dist --artifacts-dir=web-ext-artifacts --overwrite-dest --ignore-files=chrome && node scripts/release.mjs",
+    "prewatch": "npm test",
     "watch": "node scripts/build.mjs --watch",
     "lint": "eslint . && tsc --noEmit && web-ext lint --source-dir=dist --ignore-files=chrome",
     "format": "prettier --write .",
+    "predev": "npm test",
     "dev": "node scripts/build.mjs && node scripts/dev.mjs",
     "dev:chrome": "extension dev --browser=chrome",
     "build:chrome": "extension build --browser=chrome --zip",
