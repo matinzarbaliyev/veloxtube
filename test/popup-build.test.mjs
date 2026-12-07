@@ -51,9 +51,9 @@ after(async () => {
     await rm(temporaryDirectory, { recursive: true, force: true });
 });
 
-test("manifest and built extension use version 0.11.2", () => {
-    assert.equal(sourceManifest.version, "0.11.2");
-    assert.equal(builtManifest.version, "0.11.2");
+test("manifest and built extension use version 0.11.3", () => {
+    assert.equal(sourceManifest.version, "0.11.3");
+    assert.equal(builtManifest.version, "0.11.3");
 });
 
 test("build and development commands run tests before starting", () => {
