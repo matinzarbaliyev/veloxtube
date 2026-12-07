@@ -83,3 +83,12 @@ test("compiled popup stylesheet retains light and dark theme colors", () => {
     );
     assert.ok(/--bg:#fff/.test(compactCss), "light background color exists");
 });
+
+test("compiled checkbox toggles render their thumb and light-blue active state", () => {
+    const compactCss = builtCss.replace(/\s+/g, "");
+
+    assert.ok(/input\{[^}]*background-image:radial-gradient/.test(compactCss));
+    assert.ok(/input:checked\{[^}]*background-color:var\(--toggle-active\)/.test(compactCss));
+    assert.ok(/--toggle-active:#7cc0f5/.test(compactCss));
+    assert.doesNotMatch(compactCss, /input:after/);
+});

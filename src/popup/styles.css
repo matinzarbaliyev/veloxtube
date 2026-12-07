@@ -11,9 +11,11 @@
     --title: #aaa;
     --muted: #717171;
     --line: #272727;
-    --track: #3d3d3d;
-    --knob: #f1f1f1;
     --accent: #ff4e45;
+    --toggle-track: #3a3a3a;
+    --toggle-active: #f1f1f1;
+    --toggle-thumb: #fff;
+    --toggle-active-thumb: #111;
 }
 
 :root[data-theme="light"] {
@@ -25,9 +27,11 @@
     --title: #444;
     --muted: #666;
     --line: #ddd;
-    --track: #ccc;
-    --knob: #fff;
     --accent: #7cc0f5;
+    --toggle-track: #dfe3e8;
+    --toggle-active: #7cc0f5;
+    --toggle-thumb: #fff;
+    --toggle-active-thumb: #fff;
 }
 
 body {
@@ -85,30 +89,26 @@ hr {
 input {
     appearance: none;
     flex: none;
-    width: 34px;
-    height: 20px;
+    width: 36px;
+    height: 22px;
     margin: 0;
-    border-radius: 10px;
-    background: var(--track);
+    border-radius: 8px;
+    background-color: var(--toggle-track);
+    background-image: radial-gradient(circle, var(--toggle-thumb) 7.5px, transparent 8px);
+    background-position: left 1px center;
+    background-repeat: no-repeat;
+    background-size: 18px 18px;
     cursor: pointer;
 }
 
-input::after {
-    content: "";
-    display: block;
-    width: 16px;
-    height: 16px;
-    margin: 2px;
-    border-radius: 50%;
-    background: var(--knob);
-}
-
 input:checked {
-    background: var(--accent);
-}
-
-input:checked::after {
-    transform: translateX(14px);
+    background-color: var(--toggle-active);
+    background-image: radial-gradient(
+        circle,
+        var(--toggle-active-thumb) 7.5px,
+        transparent 8px
+    );
+    background-position: right 1px center;
 }
 
 input:focus-visible {
