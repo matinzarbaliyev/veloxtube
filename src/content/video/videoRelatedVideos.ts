@@ -1,92 +1,47 @@
-import { rememberRemoval } from "../shared/removalRegistry";
-
-// DEVELOPMENT NOTE: THIS IS FULLY OPTIMIZED WORKING CSS PATTERN
 const ROOT = "ytd-watch-flexy"
-const SELECTOR = "#related"
+const EMPTY_RELATED_LAYOUT =
+    `${ROOT} #columns:has(#secondary #related):not(:has(#chat-container))` +
+    ":not(:has(ytd-playlist-panel-renderer))"
 const HIDING_CSS = `
-    ${ROOT} ${SELECTOR} {
+    ${ROOT} #related {
         display: none !important;
+    }
+
+    ${EMPTY_RELATED_LAYOUT} {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    ${EMPTY_RELATED_LAYOUT} #secondary {
+        display: none !important;
+    }
+
+    ${EMPTY_RELATED_LAYOUT} #primary {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
     }
 `
 
-let styleElement: HTMLStyleElement | null = null;
-let observer: MutationObserver | null = null;
-let observedRoot: Element | null = null;
-let scheduled = false;
+let styleElement: HTMLStyleElement | null = null
 
-const removeRelatedVideos = (): void => {
-    scheduled = false;
-
-    if (!observedRoot?.isConnected) {
-        observedRoot = document.querySelector(ROOT);
-    }
-
-    if (!observedRoot) return;
-
-    for (const relatedVideo of observedRoot.querySelectorAll(SELECTOR)) {
-        rememberRemoval("videoShowRelatedVideosEnabled", relatedVideo);
-    }
-};
-
-const scheduleDetach = (): void => {
-    if (scheduled) return;
-
-    scheduled = true;
-    queueMicrotask(removeRelatedVideos);
-};
-
-const onMutations = (records: MutationRecord[]): void => {
-    if (records.some((record) => record.addedNodes.length > 0)) {
-        scheduleDetach();
-    }
-};
-
-const setStyles = (enabled: boolean): void => {
+export const initRelatedVideosHider = (enabled: boolean): void => {
     if (!enabled) {
-        styleElement?.remove();
-        styleElement = null;
-        return;
+        styleElement?.remove()
+        styleElement = null
+        return
     }
 
     if (styleElement?.isConnected) {
-        return;
+        return
     }
 
-    styleElement = document.createElement("style");
-    styleElement.textContent = HIDING_CSS;
-    (document.head ?? document.documentElement).append(styleElement);
-};
-
-const stopObserving = (): void => {
-    observer?.disconnect();
-    observer = null;
-    observedRoot = null;
-    scheduled = false;
-};
-
-export const initRelatedVideosHider = (enabled: boolean): void => {
-    setStyles(enabled);
-
-    if (!enabled) {
-        stopObserving();
-        return;
-    }
-
-    const root = document.querySelector(ROOT);
-
-    if (root === observedRoot && root?.isConnected) {
-        removeRelatedVideos();
-        return;
-    }
-
-    stopObserving();
-
+    const root = document.head ?? document.documentElement
     if (!root) {
-        return;
+        throw new Error("VeloxTube: cannot hide related videos before the document root exists")
     }
 
-    observedRoot = root;
-    observer = new MutationObserver(onMutations);
-    observer.observe(root, { childList: true, subtree: true });
-    removeRelatedVideos();
-};
+    styleElement = document.createElement("style")
+    styleElement.textContent = HIDING_CSS
+    root.append(styleElement)
+}
