@@ -94,6 +94,9 @@ During that day, exntension is finally being approved!!!
 - **Video Player is being cut from the right because of related videos removal** — SOLVED
     - Bug was found by **Akbar Tangirov**
 
+## 8 December 2026
+- **refactor:** replaced MutationObserver DOM node removal with shared CSS style injection across all YouTube feature modules to reduce code size
+
 
 ## Status
 - Sidebar related scripts: ✅
@@ -103,5 +106,4 @@ During that day, exntension is finally being approved!!!
 - Search related scripts: ✅
 
 ## Suggestions
-- Remove that buy with youtube video player where chapters being hidden. Akbar Tangirov 
 - Shorts can appear on video page.

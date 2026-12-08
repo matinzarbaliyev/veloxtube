@@ -1,4 +1,3 @@
-// ======================= HOME PAGE ====================== //
 import { initHomeShorts } from "./home/homeShorts"
 import { initHomeMixes } from "./home/homeMixes"
 import { initHomeVideoMetadata } from "./home/homeVideoMetadata"
@@ -7,22 +6,18 @@ import { initHomeFeedHider } from "./home/homeReccommended"
 import { initSubcriptionsButtonHider } from "./home/homeSubcriptionsButton"
 import { initHomeYoutubePlayablesHider } from "./home/homeYoutubePlayables"
 import { initHomeTopicBarHider } from "./home/homeTopicBar"
-// ========================================================= //
-
-// ========================= SEARCH PAGE ======================== //
 import { initSearchShortsHider } from "./search/searchShorts"
 import { initSearchTopicBarHider } from "./search/searchTopicBar"
 import { initSearchChannelsHider } from "./search/searchChannels"
 import { initSearchAIGeneratedSummariesHider } from "./search/searchAIGeneratedSummaryOfVideo"
-// ============================================================== //
-
 import { initSidebarShorts } from "./sidebar/sidebarShorts"
 import { initSidebarFooter } from "./sidebar/sidebarFooter"
+import { initMoreFromYouTube } from "./sidebar/moreFromYouTube"
+import { initExploreMenu } from "./sidebar/exploreMenu"
+import { initSubcriptionsMenuHider } from "./sidebar/sidebarSubscriptons"
 import { initTopLogo } from "./masthead/topLogo"
 import { initNotificationBell } from "./masthead/notificationBell"
 import { initMicButton } from "./masthead/micButton"
-
-// ======================= VIDEO PAGE ====================== //
 import { initVideoJoinButtonHider } from "./video/videoJoinButton"
 import { initVideoThanksButton } from "./video/showSupport"
 import { initVideoShareButtonHider } from "./video/videoShareButton"
@@ -31,32 +26,16 @@ import { initVideoCommentsHider } from "./video/videoComments"
 import { initvideoDescriptionHider } from "./video/videoDescription"
 import { initLiveChatHider } from "./video/videoLiveChat"
 import { initVideoMoreActionsHiders } from "./video/videoMoreActions"
-// ========================================================= //
-
-// ========================= CHANNEL PAGE ======================== //
 import { initChannelJoinButton } from "./channel/joinButton"
 import { initChannelWallpaperHider } from "./channel/channelWallpaper"
 import { initChannelFeaturedContentHider } from "./channel/channelFeaturedContent"
 import { initChannelShortsHider } from "./channel/channelShorts"
-// =============================================================== //
-
-// ======================= SIDEBAR MENU ========================= //
-import { initMoreFromYouTube } from "./sidebar/moreFromYouTube"
-import { initExploreMenu } from "./sidebar/exploreMenu"
-import { initSubcriptionsMenuHider } from "./sidebar/sidebarSubscriptons"
-// ============================================================== //
-
 import { initInFeedAds } from "./feeds/inFeedAds"
-import { clearAllRemovals, restoreRemovals } from "./shared/removalRegistry"
 
-// ===================== SINGLE SOURCE OF TRUTH ===================== //
 const DEFAULTS = Object.freeze({
-    // sidebar extras
     inFeedAdsEnabled: false,
     moreFromYouTubeEnabled: false,
     exploreMenuEnabled: false,
-
-    // home
     homeShortsEnabled: false,
     homeVideoMetadataEnabled: false,
     homeMixesEnabled: false,
@@ -65,24 +44,16 @@ const DEFAULTS = Object.freeze({
     homeSubscriptionsButtonEnabled: false,
     homeYoutubePlayablesEnabled: false,
     homeTopicBarEnabled: false,
-
-    // search
     searchShortsEnabled: false,
     searchTopicBarEnabled: false,
     searchChannelsEnabled: false,
     searchAIGeneratedSummariesEnabled: false,
-
-    // sidebar
     sidebarShortsEnabled: false,
     sidebarFooterEnabled: false,
     sidebarSubscriptionsMenuEnabled: false,
-
-    // masthead
     topLogoEnabled: false,
     notificationBellEnabled: false,
     micButtonEnabled: false,
-
-    // video
     videoJoinButtonEnabled: false,
     videoThanksButtonEnabled: false,
     videoShareButtonEnabled: false,
@@ -91,8 +62,6 @@ const DEFAULTS = Object.freeze({
     videoShowDescriptionEnabled: false,
     videoShowLiveChatEnabled: false,
     videoMoreActionsEnabled: false,
-
-    // channel
     channelJoinButtonEnabled: false,
     channelWallpaperEnabled: false,
     channelFeaturedContentEnabled: false,
@@ -108,7 +77,6 @@ const FEATURES: Record<FlagKey, (enabled: boolean) => void> = {
     inFeedAdsEnabled: initInFeedAds,
     moreFromYouTubeEnabled: initMoreFromYouTube,
     exploreMenuEnabled: initExploreMenu,
-
     homeShortsEnabled: initHomeShorts,
     homeVideoMetadataEnabled: initHomeVideoMetadata,
     homeMixesEnabled: initHomeMixes,
@@ -117,20 +85,16 @@ const FEATURES: Record<FlagKey, (enabled: boolean) => void> = {
     homeSubscriptionsButtonEnabled: initSubcriptionsButtonHider,
     homeYoutubePlayablesEnabled: initHomeYoutubePlayablesHider,
     homeTopicBarEnabled: initHomeTopicBarHider,
-
     searchShortsEnabled: initSearchShortsHider,
     searchTopicBarEnabled: initSearchTopicBarHider,
     searchChannelsEnabled: initSearchChannelsHider,
     searchAIGeneratedSummariesEnabled: initSearchAIGeneratedSummariesHider,
-
     sidebarShortsEnabled: initSidebarShorts,
     sidebarFooterEnabled: initSidebarFooter,
     sidebarSubscriptionsMenuEnabled: initSubcriptionsMenuHider,
-
     topLogoEnabled: initTopLogo,
     notificationBellEnabled: initNotificationBell,
     micButtonEnabled: initMicButton,
-
     videoJoinButtonEnabled: initVideoJoinButtonHider,
     videoThanksButtonEnabled: initVideoThanksButton,
     videoShareButtonEnabled: initVideoShareButtonHider,
@@ -139,34 +103,23 @@ const FEATURES: Record<FlagKey, (enabled: boolean) => void> = {
     videoShowDescriptionEnabled: initvideoDescriptionHider,
     videoShowLiveChatEnabled: initLiveChatHider,
     videoMoreActionsEnabled: initVideoMoreActionsHiders,
-
     channelJoinButtonEnabled: initChannelJoinButton,
     channelWallpaperEnabled: initChannelWallpaperHider,
     channelFeaturedContentEnabled: initChannelFeaturedContentHider,
     channelShortsEnabled: initChannelShortsHider,
 }
 
-const CLASS_TOGGLES: ReadonlyArray<readonly [FlagKey, string]> = [
-    ["homeShortsEnabled", "veloxtube-home"],
-    ["searchShortsEnabled", "veloxtube-search"],
-    ["sidebarShortsEnabled", "veloxtube-sidebar"],
-]
-
-// ============================= STATE ============================= //
 let flags: Flags = { ...DEFAULTS }
 let applied: Flags | null = null
 let scheduled = false
 let active = false
 let teardown: (() => void) | null = null
 
-// ============================= APPLY ============================= //
 const runFeature = (key: FlagKey): void => {
-    const enabled = flags[key]
     try {
-        if (!enabled) restoreRemovals(key)
-        FEATURES[key](enabled)
+        FEATURES[key](flags[key])
     } catch (error) {
-        console.error(`VeloxTube: feature failed: ${FEATURES[key].name}`, error)
+        console.error(`VeloxTube: feature failed: ${key}`, error)
     }
 }
 
@@ -174,21 +127,9 @@ const apply = (): void => {
     scheduled = false
     if (!active) return
 
-    const full = applied === null
-    const prev = applied
-
-    for (let i = 0; i < CLASS_TOGGLES.length; i++) {
-        const [key, cls] = CLASS_TOGGLES[i]!
-        if (full || prev![key] !== flags[key]) {
-            document.documentElement.classList.toggle(cls, flags[key])
-        }
-    }
-
-    if (full) {
-        for (const key of KEYS) runFeature(key)
-    } else {
-        for (const key of KEYS) {
-            if (prev![key] !== flags[key]) runFeature(key)
+    for (const key of KEYS) {
+        if (applied === null || applied[key] !== flags[key]) {
+            runFeature(key)
         }
     }
 
@@ -199,13 +140,6 @@ const schedule = (): void => {
     if (scheduled || !active) return
     scheduled = true
     queueMicrotask(apply)
-}
-
-// ============================= EVENTS ============================= //
-const onNavigation = (): void => {
-    clearAllRemovals()
-    applied = null
-    schedule()
 }
 
 const onStorageChanged: Parameters<typeof browser.storage.onChanged.addListener>[0] = (
@@ -219,9 +153,9 @@ const onStorageChanged: Parameters<typeof browser.storage.onChanged.addListener>
         const change = changes[key]
         if (!change) continue
 
-        const next = change.newValue ?? DEFAULTS[key]
+        const next = (change.newValue as boolean | undefined) ?? DEFAULTS[key]
         if (next !== flags[key]) {
-            flags = { ...flags, [key]: next as boolean }
+            flags = { ...flags, [key]: next }
             dirty = true
         }
     }
@@ -229,14 +163,10 @@ const onStorageChanged: Parameters<typeof browser.storage.onChanged.addListener>
     if (dirty) schedule()
 }
 
-// ============================= LIFECYCLE ============================= //
 const mount = (): (() => void) => {
     if (teardown) return teardown
 
     active = true
-
-    document.addEventListener("yt-navigate-finish", onNavigation, { passive: true })
-    document.addEventListener("yt-page-data-updated", onNavigation, { passive: true })
     browser.storage.onChanged.addListener(onStorageChanged)
 
     browser.storage.local
@@ -255,15 +185,10 @@ const mount = (): (() => void) => {
         })
 
     teardown = (): void => {
-        document.removeEventListener("yt-navigate-finish", onNavigation)
-        document.removeEventListener("yt-page-data-updated", onNavigation)
         browser.storage.onChanged.removeListener(onStorageChanged)
-
         flags = { ...DEFAULTS }
         applied = null
         apply()
-
-        clearAllRemovals()
         active = false
         teardown = null
     }

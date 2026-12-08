@@ -1,92 +1,9 @@
-import { rememberRemoval } from "../shared/removalRegistry";
+import { createStyleHider } from "../shared/styleHider"
 
-// DEVELOPMENT NOTE: THIS IS FULLY OPTIMIZED WORKING CSS PATTERN
-const ROOT = "ytd-video-owner-renderer"
-const SELECTOR = "#sponsor-button"
-const HIDING_CSS = `
-    ${ROOT} ${SELECTOR} {
+const VIDEO_JOIN_BUTTON_CSS = `
+    ytd-video-owner-renderer #sponsor-button {
         display: none !important;
     }
 `
 
-let styleElement: HTMLStyleElement | null = null;
-let observer: MutationObserver | null = null;
-let observedRoot: Element | null = null;
-let scheduled = false;
-
-const removeJoinButton = (): void => {
-    scheduled = false;
-
-    if (!observedRoot?.isConnected) {
-        observedRoot = document.querySelector(ROOT);
-    }
-
-    if (!observedRoot) return;
-
-    for (const joinButton of observedRoot.querySelectorAll(SELECTOR)) {
-        rememberRemoval("videoJoinButtonEnabled", joinButton);
-    }
-};
-
-const scheduleDetach = (): void => {
-    if (scheduled) return;
-
-    scheduled = true;
-    queueMicrotask(removeJoinButton);
-};
-
-const onMutations = (records: MutationRecord[]): void => {
-    if (records.some((record) => record.addedNodes.length > 0)) {
-        scheduleDetach();
-    }
-};
-
-const setStyles = (enabled: boolean): void => {
-    if (!enabled) {
-        styleElement?.remove();
-        styleElement = null;
-        return;
-    }
-
-    if (styleElement?.isConnected) {
-        return;
-    }
-
-    styleElement = document.createElement("style");
-    styleElement.textContent = HIDING_CSS;
-    (document.head ?? document.documentElement).append(styleElement);
-};
-
-const stopObserving = (): void => {
-    observer?.disconnect();
-    observer = null;
-    observedRoot = null;
-    scheduled = false;
-};
-
-export const initVideoJoinButtonHider = (enabled: boolean): void => {
-    setStyles(enabled);
-
-    if (!enabled) {
-        stopObserving();
-        return;
-    }
-
-    const root = document.querySelector(ROOT);
-
-    if (root === observedRoot && root?.isConnected) {
-        removeJoinButton();
-        return;
-    }
-
-    stopObserving();
-
-    if (!root) {
-        return;
-    }
-
-    observedRoot = root;
-    observer = new MutationObserver(onMutations);
-    observer.observe(root, { childList: true, subtree: true });
-    removeJoinButton();
-};
+export const initVideoJoinButtonHider = createStyleHider(VIDEO_JOIN_BUTTON_CSS)

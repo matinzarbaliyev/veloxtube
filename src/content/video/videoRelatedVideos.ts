@@ -1,9 +1,11 @@
-const ROOT = "ytd-watch-flexy"
+import { createStyleHider } from "../shared/styleHider"
+
 const EMPTY_RELATED_LAYOUT =
-    `${ROOT} #columns:has(#secondary #related):not(:has(#chat-container))` +
+    "ytd-watch-flexy #columns:has(#secondary #related):not(:has(#chat-container))" +
     ":not(:has(ytd-playlist-panel-renderer))"
-const HIDING_CSS = `
-    ${ROOT} #related {
+
+const RELATED_VIDEOS_CSS = `
+    ytd-watch-flexy #related {
         display: none !important;
     }
 
@@ -23,25 +25,4 @@ const HIDING_CSS = `
     }
 `
 
-let styleElement: HTMLStyleElement | null = null
-
-export const initRelatedVideosHider = (enabled: boolean): void => {
-    if (!enabled) {
-        styleElement?.remove()
-        styleElement = null
-        return
-    }
-
-    if (styleElement?.isConnected) {
-        return
-    }
-
-    const root = document.head ?? document.documentElement
-    if (!root) {
-        throw new Error("VeloxTube: cannot hide related videos before the document root exists")
-    }
-
-    styleElement = document.createElement("style")
-    styleElement.textContent = HIDING_CSS
-    root.append(styleElement)
-}
+export const initRelatedVideosHider = createStyleHider(RELATED_VIDEOS_CSS)
