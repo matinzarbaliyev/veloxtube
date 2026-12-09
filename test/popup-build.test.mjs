@@ -57,9 +57,12 @@ test("manifest and built extension use version 0.11.4", () => {
 });
 
 test("build and development commands run tests before starting", () => {
+    assert.match(packageScripts.test, /--test-reporter=spec/);
     assert.equal(packageScripts.prebuild, "npm test");
     assert.equal(packageScripts.prewatch, "npm test");
     assert.equal(packageScripts.predev, "npm test");
+    assert.equal(packageScripts["predev:chrome"], "npm test");
+    assert.equal(packageScripts["prebuild:chrome"], "npm test");
 });
 
 test("popup setting IDs are unique checkbox keys with persistent checked state", () => {
@@ -75,6 +78,8 @@ test("popup setting IDs are unique checkbox keys with persistent checked state",
     assert.deepEqual(checkboxIds.toSorted(), keys.toSorted());
     assert.ok(checkboxIds.includes("homeVideoMetadataEnabled"));
     assert.match(popupScript, /homeVideoMetadataEnabled:\s*false/);
+    assert.ok(checkboxIds.includes("homeProfilePicturesEnabled"));
+    assert.match(popupScript, /homeProfilePicturesEnabled:\s*false/);
     assert.ok(checkboxIds.includes("homeMixesEnabled"));
     assert.match(popupScript, /homeMixesEnabled:\s*false/);
     assert.match(popupScript, /browser\.storage\.local\.get\(\[\.\.\.KEYS\]\)/);
@@ -112,9 +117,17 @@ test("content bundle includes Home Mix and video metadata features", () => {
     assert.match(mountSource, /import \{ initHomeVideoMetadata \} from "\.\/home\/homeVideoMetadata"/);
     assert.match(mountSource, /homeVideoMetadataEnabled:\s*false/);
     assert.match(mountSource, /homeVideoMetadataEnabled:\s*initHomeVideoMetadata/);
+    assert.match(
+        mountSource,
+        /import \{ initHomeProfilePictures \} from "\.\/home\/homeProfilePictures"/,
+    );
+    assert.match(mountSource, /homeProfilePicturesEnabled:\s*false/);
+    assert.match(mountSource, /homeProfilePicturesEnabled:\s*initHomeProfilePictures/);
     assert.match(builtContentScript, /start_radio=1/);
     assert.match(builtContentScript, /homeMixesEnabled/);
     assert.match(builtContentScript, /homeVideoMetadataEnabled/);
+    assert.match(builtContentScript, /homeProfilePicturesEnabled/);
+    assert.match(builtContentScript, /yt-lockup-metadata-view-model__avatar/);
 });
 
 test("compiled popup stylesheet retains light and dark theme colors", () => {

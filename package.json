@@ -8,7 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test",
+    "test": "node --test --test-reporter=spec",
     "prebuild": "npm test",
     "build": "node scripts/build.mjs && web-ext build --source-dir=dist --artifacts-dir=web-ext-artifacts --overwrite-dest --ignore-files=chrome && node scripts/release.mjs",
     "prewatch": "npm test",
@@ -17,7 +17,9 @@
     "format": "prettier --write .",
     "predev": "npm test",
     "dev": "node scripts/build.mjs && node scripts/dev.mjs",
+    "predev:chrome": "npm test",
     "dev:chrome": "extension dev --browser=chrome",
+    "prebuild:chrome": "npm test",
     "build:chrome": "extension build --browser=chrome --zip",
     "build:all": "npm run build && npm run build:chrome"
   },
