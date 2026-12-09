@@ -7,6 +7,7 @@ web-ext-artifacts/
 # MINE
 test.ts
 example.html
+test/
 
 # Extension.js local session state
 .extension-js

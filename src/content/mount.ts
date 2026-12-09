@@ -1,6 +1,7 @@
 import { initHomeShorts } from "./home/homeShorts"
 import { initHomeMixes } from "./home/homeMixes"
 import { initHomeVideoMetadata } from "./home/homeVideoMetadata"
+import { initHomeProfilePictures } from "./home/homeProfilePictures"
 import { initYoutubeFeaturedHider } from "./home/youtubeFeatured"
 import { initHomeFeedHider } from "./home/homeReccommended"
 import { initSubcriptionsButtonHider } from "./home/homeSubcriptionsButton"
@@ -38,6 +39,7 @@ const DEFAULTS = Object.freeze({
     exploreMenuEnabled: false,
     homeShortsEnabled: false,
     homeVideoMetadataEnabled: false,
+    homeProfilePicturesEnabled: false,
     homeMixesEnabled: false,
     homeYoutubeFeaturedEnabled: false,
     homeHomeFeedEnabled: false,
@@ -79,6 +81,7 @@ const FEATURES: Record<FlagKey, (enabled: boolean) => void> = {
     exploreMenuEnabled: initExploreMenu,
     homeShortsEnabled: initHomeShorts,
     homeVideoMetadataEnabled: initHomeVideoMetadata,
+    homeProfilePicturesEnabled: initHomeProfilePictures,
     homeMixesEnabled: initHomeMixes,
     homeYoutubeFeaturedEnabled: initYoutubeFeaturedHider,
     homeHomeFeedEnabled: initHomeFeedHider,

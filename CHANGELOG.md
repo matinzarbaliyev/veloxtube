@@ -97,6 +97,8 @@ During that day, exntension is finally being approved!!!
 ## 8 December 2026
 - **refactor:** replaced MutationObserver DOM node removal with shared CSS style injection across all YouTube feature modules to reduce code size
 
+## 9 December 2026
+- **Hide Profile Pictures from Home Feed** — Hides channel and collaboration profile pictures on Home feed video cards (aligning video titles flush with thumbnails) while leaving Search, Related Videos, Subscriptions, Channel pages, Sidebar, and Masthead untouched - they will be implemented later
 
 ## Status
 - Sidebar related scripts: ✅
