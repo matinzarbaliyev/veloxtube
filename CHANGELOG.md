@@ -109,3 +109,6 @@ During that day, exntension is finally being approved!!!
 
 ## Suggestions
 - Shorts can appear on video page.
+- Maximum number of videos per page (obstacle for doomscrool)
+- Removal of LIVE videos from home page
+- Much smoother removal of topic bar from home page
