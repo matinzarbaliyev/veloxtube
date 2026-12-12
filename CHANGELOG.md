@@ -99,7 +99,6 @@ During that day, exntension is finally being approved!!!
 
 ## 9 December 2026
 - **Hide Profile Pictures from Home Feed** — Hides channel and collaboration profile pictures on Home feed video cards (aligning video titles flush with thumbnails) while leaving Search, Related Videos, Subscriptions, Channel pages, Sidebar, and Masthead untouched - they will be implemented later
-
 ## 12 December 2026
 - **Max Videos on Home Feed** — Lets users cap the maximum number of watchable videos shown on the Home feed using a manual number input or `−` / `+` buttons in the popup (`Off` by default), hiding excess cards and stopping infinite-scroll pagination once the limit is reached so doomscrolling hits a clean wall.
 
