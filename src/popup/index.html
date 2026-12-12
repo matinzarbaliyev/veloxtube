@@ -18,7 +18,7 @@
             </select>
         </label>
         <div class="reload-row">
-            <label for="reloadOnChangeEnabled">Reload tab on changes</label>
+            <label for="reloadOnChangeEnabled">Reload Tab on Change</label>
             <span
                 class="info-icon"
                 tabindex="0"
@@ -27,22 +27,22 @@
             >
             <input id="reloadOnChangeEnabled" type="checkbox" />
         </div>
-        <h2>Masthead</h2>
+
+        <h2>Top Bar</h2>
         <label>
-            <span>Top Logo</span>
+            <span>Hide YouTube Logo</span>
             <input id="topLogoEnabled" type="checkbox" />
         </label>
         <label>
-            <span>Notification Bell</span>
+            <span>Hide Notification Bell</span>
             <input id="notificationBellEnabled" type="checkbox" />
         </label>
         <label>
-            <span>Mic Button</span>
+            <span>Hide Voice Search</span>
             <input id="micButtonEnabled" type="checkbox" />
         </label>
         <hr />
 
-        <!-- HOME FEED -->
         <h2>Home Feed</h2>
         <div class="limit-row">
             <label for="homeVideoLimit">Max Videos</label>
@@ -76,46 +76,44 @@
             </div>
         </div>
         <label>
+            <span>Hide Entire Feed</span>
+            <input id="homeHomeFeedEnabled" type="checkbox" />
+        </label>
+        <label>
+            <span>Hide Topic Bar</span>
+            <input id="homeTopicBarEnabled" type="checkbox" />
+        </label>
+        <label>
             <span>Hide Shorts</span>
             <input id="homeShortsEnabled" type="checkbox" />
-        </label>
-        <label>
-            <span>Hide Video Info</span>
-            <input id="homeVideoMetadataEnabled" type="checkbox" />
-        </label>
-        <label>
-            <span>Hide Profile Pictures</span>
-            <input id="homeProfilePicturesEnabled" type="checkbox" />
         </label>
         <label>
             <span>Hide Mixes</span>
             <input id="homeMixesEnabled" type="checkbox" />
         </label>
         <label>
-            <span>Hide YouTube Featured</span>
+            <span>Hide Video Details</span>
+            <input id="homeVideoMetadataEnabled" type="checkbox" />
+        </label>
+        <label>
+            <span>Hide Channel Avatars</span>
+            <input id="homeProfilePicturesEnabled" type="checkbox" />
+        </label>
+        <label>
+            <span>Hide Featured Banner</span>
             <input id="homeYoutubeFeaturedEnabled" type="checkbox" />
         </label>
         <label>
-            <span>Hide Feed</span>
-            <input id="homeHomeFeedEnabled" type="checkbox" />
-        </label>
-        <label>
-            <span>Hide Subscriptions</span>
-            <input id="homeSubscriptionsButtonEnabled" type="checkbox" />
-        </label>
-        <label>
-            <span>Hide Youtube Playables</span>
+            <span>Hide YouTube Playables</span>
             <input id="homeYoutubePlayablesEnabled" type="checkbox" />
         </label>
         <label>
-            <span>Hide Topic Bar</span>
-            <input id="homeTopicBarEnabled" type="checkbox" />
+            <span>Hide Subscriptions Button</span>
+            <input id="homeSubscriptionsButtonEnabled" type="checkbox" />
         </label>
-        <!--  -->
-
-        <!-- SEARCH FEED -->
         <hr />
-        <h2>Search Feed</h2>
+
+        <h2>Search Results</h2>
         <label>
             <span>Hide Shorts</span>
             <input id="searchShortsEnabled" type="checkbox" />
@@ -132,56 +130,50 @@
             <span>Hide AI Summaries</span>
             <input id="searchAIGeneratedSummariesEnabled" type="checkbox" />
         </label>
-
         <hr />
-        <!--  -->
 
-        <!-- VIDEO FEED -->
-        <h2>Video Feed</h2>
+        <h2>Video Page</h2>
         <label>
-            <span>Join Button</span>
-            <input id="videoJoinButtonEnabled" type="checkbox" />
-        </label>
-        <label>
-            <span>Thanks Button</span>
-            <input id="videoThanksButtonEnabled" type="checkbox" />
-        </label>
-        <label>
-            <span>Share Button</span>
-            <input id="videoShareButtonEnabled" type="checkbox" />
-        </label>
-        <label>
-            <span>Related Videos</span>
+            <span>Hide Related Videos</span>
             <input id="videoShowRelatedVideosEnabled" type="checkbox" />
         </label>
         <label>
-            <span>Comments</span>
+            <span>Hide Comments</span>
             <input id="videoShowCommentsEnabled" type="checkbox" />
         </label>
         <label>
-            <span>Description</span>
+            <span>Hide Description</span>
             <input id="videoShowDescriptionEnabled" type="checkbox" />
         </label>
         <label>
-            <span>Live Chat</span>
+            <span>Hide Live Chat</span>
             <input id="videoShowLiveChatEnabled" type="checkbox" />
+        </label>
+        <label>
+            <span>Hide Join Button</span>
+            <input id="videoJoinButtonEnabled" type="checkbox" />
+        </label>
+        <label>
+            <span>Hide Thanks Button</span>
+            <input id="videoThanksButtonEnabled" type="checkbox" />
+        </label>
+        <label>
+            <span>Hide Share Button</span>
+            <input id="videoShareButtonEnabled" type="checkbox" />
         </label>
         <label>
             <span>Hide More Actions</span>
             <input id="videoMoreActionsEnabled" type="checkbox" />
         </label>
-
-        <!--  -->
-
-        <!-- CHANNEL PAGE -->
         <hr />
-        <h2>Channel</h2>
+
+        <h2>Channel Page</h2>
         <label>
-            <span>Hide Wallpaper</span>
+            <span>Hide Channel Banner</span>
             <input id="channelWallpaperEnabled" type="checkbox" />
         </label>
         <label>
-            <span>Join Button</span>
+            <span>Hide Join Button</span>
             <input id="channelJoinButtonEnabled" type="checkbox" />
         </label>
         <label>
@@ -193,41 +185,37 @@
             <input id="channelShortsEnabled" type="checkbox" />
         </label>
         <hr />
-        <!--  -->
 
-        <h2>Feeds</h2>
+        <h2>All Feeds</h2>
         <label>
-            <span>In-Feed Ads</span>
+            <span>Hide In-Feed Ads</span>
             <input id="inFeedAdsEnabled" type="checkbox" />
         </label>
         <hr />
 
-        <!-- SIDEBAR -->
         <h2>Sidebar</h2>
         <label>
-            <span>Sidebar Shorts</span>
+            <span>Hide Shorts</span>
             <input id="sidebarShortsEnabled" type="checkbox" />
         </label>
         <label>
-            <span>Subscriptions Menu</span>
+            <span>Hide Subscriptions List</span>
             <input id="sidebarSubscriptionsMenuEnabled" type="checkbox" />
         </label>
         <label>
-            <span>Sidebar Footer</span>
-            <input id="sidebarFooterEnabled" type="checkbox" />
+            <span>Hide Explore Section</span>
+            <input id="exploreMenuEnabled" type="checkbox" />
         </label>
         <label>
-            <span>More from YouTube</span>
+            <span>Hide More from YouTube</span>
             <input id="moreFromYouTubeEnabled" type="checkbox" />
         </label>
         <label>
-            <span>Explore Menu</span>
-            <input id="exploreMenuEnabled" type="checkbox" />
+            <span>Hide Footer Links</span>
+            <input id="sidebarFooterEnabled" type="checkbox" />
         </label>
-
-        <!--  -->
-
         <hr />
+
         <a
             class="github"
             href="https://github.com/matinzarbaliyev/veloxtube"
