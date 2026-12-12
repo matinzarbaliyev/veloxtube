@@ -112,3 +112,4 @@ During that day, exntension is finally being approved!!!
 - Maximum number of videos per page (obstacle for doomscrool)
 - Removal of LIVE videos from home page
 - Much smoother removal of topic bar from home page
+- Localization
