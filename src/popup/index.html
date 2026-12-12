@@ -44,6 +44,37 @@
 
         <!-- HOME FEED -->
         <h2>Home Feed</h2>
+        <div class="limit-row">
+            <label for="homeVideoLimit">Max Videos</label>
+            <div class="limit-controls">
+                <button
+                    id="homeVideoLimitDecrease"
+                    class="limit-btn"
+                    type="button"
+                    aria-label="Decrease max videos"
+                >
+                    &minus;
+                </button>
+                <input
+                    id="homeVideoLimit"
+                    class="limit-input"
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="999"
+                    step="1"
+                    placeholder="Off"
+                />
+                <button
+                    id="homeVideoLimitIncrease"
+                    class="limit-btn"
+                    type="button"
+                    aria-label="Increase max videos"
+                >
+                    +
+                </button>
+            </div>
+        </div>
         <label>
             <span>Hide Shorts</span>
             <input id="homeShortsEnabled" type="checkbox" />
