@@ -7,6 +7,12 @@ import { initHomeFeedHider } from "./home/homeReccommended"
 import { initSubcriptionsButtonHider } from "./home/homeSubcriptionsButton"
 import { initHomeYoutubePlayablesHider } from "./home/homeYoutubePlayables"
 import { initHomeTopicBarHider } from "./home/homeTopicBar"
+import {
+    DEFAULT_HOME_VIDEO_LIMIT,
+    HOME_VIDEO_LIMIT_KEY,
+    initHomeVideoLimit,
+    normalizeHomeVideoLimit,
+} from "./home/homeVideoLimit"
 import { initSearchShortsHider } from "./search/searchShorts"
 import { initSearchTopicBarHider } from "./search/searchTopicBar"
 import { initSearchChannelsHider } from "./search/searchChannels"
@@ -112,8 +118,16 @@ const FEATURES: Record<FlagKey, (enabled: boolean) => void> = {
     channelShortsEnabled: initChannelShortsHider,
 }
 
+const HOME_FILTER_KEYS: readonly FlagKey[] = [
+    "homeMixesEnabled",
+    "homeShortsEnabled",
+    "inFeedAdsEnabled",
+]
+
 let flags: Flags = { ...DEFAULTS }
 let applied: Flags | null = null
+let homeVideoLimit: number = DEFAULT_HOME_VIDEO_LIMIT
+let appliedHomeVideoLimit: number | null = null
 let scheduled = false
 let active = false
 let teardown: (() => void) | null = null
@@ -126,17 +140,50 @@ const runFeature = (key: FlagKey): void => {
     }
 }
 
+const runHomeVideoLimit = (): void => {
+    try {
+        initHomeVideoLimit(homeVideoLimit)
+    } catch (error) {
+        console.error(`VeloxTube: feature failed: ${HOME_VIDEO_LIMIT_KEY}`, error)
+    }
+}
+
+const hydrateFlags = (stored: Record<string, unknown>): Flags => {
+    const nextFlags: Flags = { ...DEFAULTS }
+    for (const key of KEYS) {
+        const value = stored[key]
+        if (typeof value === "boolean") {
+            nextFlags[key] = value
+        }
+    }
+    return nextFlags
+}
+
 const apply = (): void => {
     scheduled = false
     if (!active) return
 
+    const currentApplied = applied
+    const homeFilterChanged =
+        currentApplied !== null &&
+        HOME_FILTER_KEYS.some((key) => currentApplied[key] !== flags[key])
+
     for (const key of KEYS) {
-        if (applied === null || applied[key] !== flags[key]) {
+        if (currentApplied === null || currentApplied[key] !== flags[key]) {
             runFeature(key)
         }
     }
 
     applied = flags
+
+    if (
+        appliedHomeVideoLimit === null ||
+        appliedHomeVideoLimit !== homeVideoLimit ||
+        (homeVideoLimit > 0 && homeFilterChanged)
+    ) {
+        runHomeVideoLimit()
+        appliedHomeVideoLimit = homeVideoLimit
+    }
 }
 
 const schedule = (): void => {
@@ -156,9 +203,18 @@ const onStorageChanged: Parameters<typeof browser.storage.onChanged.addListener>
         const change = changes[key]
         if (!change) continue
 
-        const next = (change.newValue as boolean | undefined) ?? DEFAULTS[key]
+        const next = typeof change.newValue === "boolean" ? change.newValue : DEFAULTS[key]
         if (next !== flags[key]) {
             flags = { ...flags, [key]: next }
+            dirty = true
+        }
+    }
+
+    const limitChange = changes[HOME_VIDEO_LIMIT_KEY]
+    if (limitChange) {
+        const nextLimit = normalizeHomeVideoLimit(limitChange.newValue)
+        if (nextLimit !== homeVideoLimit) {
+            homeVideoLimit = nextLimit
             dirty = true
         }
     }
@@ -173,24 +229,29 @@ const mount = (): (() => void) => {
     browser.storage.onChanged.addListener(onStorageChanged)
 
     browser.storage.local
-        .get(KEYS)
+        .get([...KEYS, HOME_VIDEO_LIMIT_KEY])
         .then((stored) => {
             if (!active) return
-            flags = { ...DEFAULTS, ...(stored as Partial<Flags>) }
+            flags = hydrateFlags(stored)
+            homeVideoLimit = normalizeHomeVideoLimit(stored[HOME_VIDEO_LIMIT_KEY])
             applied = null
+            appliedHomeVideoLimit = null
             schedule()
         })
         .catch((error) => {
             console.error("VeloxTube: failed to read storage", error)
             if (!active) return
             applied = null
+            appliedHomeVideoLimit = null
             schedule()
         })
 
     teardown = (): void => {
         browser.storage.onChanged.removeListener(onStorageChanged)
         flags = { ...DEFAULTS }
+        homeVideoLimit = DEFAULT_HOME_VIDEO_LIMIT
         applied = null
+        appliedHomeVideoLimit = null
         apply()
         active = false
         teardown = null
