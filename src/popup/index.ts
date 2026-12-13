@@ -1,10 +1,17 @@
+import {
+    LANGUAGE_KEY,
+    applyTranslations,
+    renderLanguageMenu,
+    resolveInitialLocale,
+    type FeatureToggleKey,
+    type LocaleCode,
+} from "./i18n"
+
 document.documentElement.dataset.theme = window.matchMedia("(prefers-color-scheme: dark)").matches
     ? "dark"
     : "light"
 
 const KEYS = [
-
-    // ===== HOME PAGE ===== //
     "homeShortsEnabled",
     "homeVideoMetadataEnabled",
     "homeProfilePicturesEnabled",
@@ -14,24 +21,15 @@ const KEYS = [
     "homeSubscriptionsButtonEnabled",
     "homeYoutubePlayablesEnabled",
     "homeTopicBarEnabled",
-    // ====================== //
-
-
-    // ===== SEARCH PAGE ===== //
     "searchShortsEnabled",
     "searchTopicBarEnabled",
     "searchChannelsEnabled",
     "searchAIGeneratedSummariesEnabled",
-    // ====================== //
-
-
     "sidebarShortsEnabled",
     "sidebarFooterEnabled",
     "topLogoEnabled",
     "notificationBellEnabled",
     "micButtonEnabled",
-
-    // ===== VIDEO PAGE ===== //
     "videoJoinButtonEnabled",
     "videoThanksButtonEnabled",
     "videoShareButtonEnabled",
@@ -40,27 +38,26 @@ const KEYS = [
     "videoShowDescriptionEnabled",
     "videoShowLiveChatEnabled",
     "videoMoreActionsEnabled",
-    // ====================== //
-
     "channelJoinButtonEnabled",
     "channelWallpaperEnabled",
     "channelFeaturedContentEnabled",
     "channelShortsEnabled",
-
-
     "moreFromYouTubeEnabled",
     "exploreMenuEnabled",
     "sidebarSubscriptionsMenuEnabled",
-
     "inFeedAdsEnabled",
-
-    // ===== POPUP ===== //
     "reloadOnChangeEnabled",
-    // ================= //
 ] as const
 
 type Key = (typeof KEYS)[number]
-
+type ExpectTrue<T extends true> = T
+export type AssertFeatureKeysMatch = ExpectTrue<
+    Exclude<Key, "reloadOnChangeEnabled"> extends FeatureToggleKey
+        ? FeatureToggleKey extends Exclude<Key, "reloadOnChangeEnabled">
+            ? true
+            : false
+        : false
+>
 
 const THEME_KEY = "themePreference" as const
 const LEGACY_THEME_KEY = "lightThemeEnabled" as const
@@ -94,10 +91,7 @@ const normalizeHomeVideoLimit = (value: unknown): number => {
     return Math.min(HOME_VIDEO_LIMIT_MAX, wholeLimit)
 }
 
-
 const DEFAULTS: Record<Key, boolean> = {
-
-    // =========== HOME PAGE =========== //
     homeShortsEnabled: false,
     homeVideoMetadataEnabled: false,
     homeProfilePicturesEnabled: false,
@@ -107,25 +101,15 @@ const DEFAULTS: Record<Key, boolean> = {
     homeSubscriptionsButtonEnabled: false,
     homeYoutubePlayablesEnabled: false,
     homeTopicBarEnabled: false,
-    // ================================== //
-
-
-
-    // =========== SEARCH PAGE =========== //
     searchShortsEnabled: false,
     searchTopicBarEnabled: false,
     searchChannelsEnabled: false,
     searchAIGeneratedSummariesEnabled: false,
-    // ================================== //   
-
-
     sidebarShortsEnabled: false,
     sidebarFooterEnabled: false,
     topLogoEnabled: false,
     notificationBellEnabled: false,
     micButtonEnabled: false,
-
-    // Video Page
     videoJoinButtonEnabled: false,
     videoThanksButtonEnabled: false,
     videoShareButtonEnabled: false,
@@ -134,20 +118,25 @@ const DEFAULTS: Record<Key, boolean> = {
     videoShowDescriptionEnabled: false,
     videoShowLiveChatEnabled: false,
     videoMoreActionsEnabled: false,
-
     channelJoinButtonEnabled: false,
     channelWallpaperEnabled: false,
     channelFeaturedContentEnabled: false,
-
-
+    channelShortsEnabled: false,
     moreFromYouTubeEnabled: false,
     exploreMenuEnabled: false,
     sidebarSubscriptionsMenuEnabled: false,
-    channelShortsEnabled: false,
-
     inFeedAdsEnabled: false,
-
     reloadOnChangeEnabled: true,
+}
+
+const getElement = (id: string): HTMLElement => {
+    const element = document.getElementById(id)
+
+    if (!(element instanceof HTMLElement)) {
+        throw new Error(`Missing popup element: ${id}`)
+    }
+
+    return element
 }
 
 const getInput = (id: string): HTMLInputElement => {
@@ -180,18 +169,151 @@ const getButton = (id: string): HTMLButtonElement => {
     return button
 }
 
+const detectBrowserLanguage = (): string | undefined => {
+    if (typeof browser !== "undefined" && typeof browser.i18n?.getUILanguage === "function") {
+        return browser.i18n.getUILanguage()
+    }
+
+    return typeof navigator !== "undefined" ? navigator.language : undefined
+}
+
 const inputs = KEYS.map((key) => [key, getInput(key)] as const)
 
+const languagePicker = getElement("languagePicker")
+const languageButton = getButton("languageButton")
+const languageMenu = getElement("languageMenu")
 const themeSelect = getSelect(THEME_KEY)
 const homeVideoLimitInput = getInput(HOME_VIDEO_LIMIT_KEY)
 const homeVideoLimitDecrease = getButton("homeVideoLimitDecrease")
 const homeVideoLimitIncrease = getButton("homeVideoLimitIncrease")
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)")
 
+const uiLanguage = detectBrowserLanguage()
+let currentLocale: LocaleCode = resolveInitialLocale(undefined, uiLanguage)
 let reloadOnChange = DEFAULTS.reloadOnChangeEnabled
 let currentPreference: ThemePreference = THEME_DEFAULT
 let currentHomeVideoLimit = HOME_VIDEO_LIMIT_DEFAULT
 let reloadDebounceTimer: number | undefined
+
+const getLanguageOptions = (): HTMLButtonElement[] =>
+    Array.from(languageMenu.querySelectorAll("button.lang-option")).filter(
+        (element): element is HTMLButtonElement => element instanceof HTMLButtonElement,
+    )
+
+const focusSelectedLanguageOption = (): void => {
+    const options = getLanguageOptions()
+    const selected =
+        options.find((option) => option.getAttribute("aria-selected") === "true") ?? options[0]
+    selected?.focus()
+}
+
+const openLanguageMenu = (): void => {
+    languageMenu.hidden = false
+    languageButton.setAttribute("aria-expanded", "true")
+}
+
+const openLanguageMenuWithFocus = (): void => {
+    openLanguageMenu()
+    focusSelectedLanguageOption()
+}
+
+const closeLanguageMenu = (): void => {
+    languageMenu.hidden = true
+    languageButton.setAttribute("aria-expanded", "false")
+}
+
+const closeLanguageMenuAndRestoreFocus = (): void => {
+    closeLanguageMenu()
+    languageButton.focus()
+}
+
+const selectLocale = (nextLocale: LocaleCode): void => {
+    currentLocale = nextLocale
+    applyTranslations(document, nextLocale)
+    closeLanguageMenuAndRestoreFocus()
+    void browser.storage.local.set({ [LANGUAGE_KEY]: nextLocale })
+}
+
+renderLanguageMenu(languageMenu, currentLocale, selectLocale)
+applyTranslations(document, currentLocale)
+
+void browser.storage.local.get([LANGUAGE_KEY]).then((stored) => {
+    const resolved = resolveInitialLocale(stored[LANGUAGE_KEY], uiLanguage)
+    if (resolved !== currentLocale) {
+        currentLocale = resolved
+        applyTranslations(document, currentLocale)
+    }
+})
+
+languageButton.addEventListener("click", () => {
+    if (languageMenu.hidden) {
+        openLanguageMenu()
+    } else {
+        closeLanguageMenu()
+    }
+})
+
+languageButton.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault()
+        openLanguageMenuWithFocus()
+        return
+    }
+
+    if (event.key === "Escape" && !languageMenu.hidden) {
+        event.preventDefault()
+        closeLanguageMenuAndRestoreFocus()
+    }
+})
+
+languageMenu.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+        event.preventDefault()
+        event.stopPropagation()
+        closeLanguageMenuAndRestoreFocus()
+        return
+    }
+
+    if (event.key === "Tab") {
+        closeLanguageMenu()
+        return
+    }
+
+    const options = getLanguageOptions()
+    if (options.length === 0) {
+        return
+    }
+
+    const focusedIndex = options.findIndex((option) => option === document.activeElement)
+    const selectedIndex = options.findIndex(
+        (option) => option.getAttribute("aria-selected") === "true",
+    )
+    const activeIndex = focusedIndex >= 0 ? focusedIndex : Math.max(0, selectedIndex)
+
+    if (event.key === "ArrowDown") {
+        event.preventDefault()
+        options[(activeIndex + 1) % options.length]?.focus()
+    } else if (event.key === "ArrowUp") {
+        event.preventDefault()
+        options[(activeIndex - 1 + options.length) % options.length]?.focus()
+    } else if (event.key === "Home") {
+        event.preventDefault()
+        options[0]?.focus()
+    } else if (event.key === "End") {
+        event.preventDefault()
+        options[options.length - 1]?.focus()
+    }
+})
+
+document.addEventListener("click", (event) => {
+    if (
+        !languageMenu.hidden &&
+        event.target instanceof Node &&
+        !languagePicker.contains(event.target)
+    ) {
+        closeLanguageMenu()
+    }
+})
 
 const applyTheme = (preference: ThemePreference): void => {
     const isDark = preference === "dark" || (preference === "system" && darkQuery.matches)
@@ -204,7 +326,6 @@ darkQuery.addEventListener("change", () => {
         applyTheme(currentPreference)
     }
 })
-
 
 const reloadTabIfEnabled = (): void => {
     if (!reloadOnChange) {

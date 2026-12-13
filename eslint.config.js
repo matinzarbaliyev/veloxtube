@@ -12,9 +12,15 @@ export default tseslint.config(
         tsconfigRootDir: import.meta.dirname,
       },
       globals: {
+        HTMLButtonElement: "readonly",
+        HTMLElement: "readonly",
+        HTMLInputElement: "readonly",
+        HTMLSelectElement: "readonly",
+        Node: "readonly",
         browser: "readonly",
         console: "readonly",
         document: "readonly",
+        navigator: "readonly",
         queueMicrotask: "readonly",
         window: "readonly",
       },
@@ -30,12 +36,16 @@ export default tseslint.config(
     },
   },
   {
-    files: ["scripts/**/*.mjs", "eslint.config.js"],
+    files: ["scripts/**/*.mjs", "test/**/*.mjs", "eslint.config.js"],
     extends: [js.configs.recommended],
     languageOptions: {
       globals: {
+        clearTimeout: "readonly",
         console: "readonly",
+        globalThis: "readonly",
         process: "readonly",
+        queueMicrotask: "readonly",
+        setTimeout: "readonly",
       },
     },
   },
