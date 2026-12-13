@@ -103,6 +103,9 @@ During that day, exntension is finally being approved!!!
 ## 12 December 2026
 - **Max Videos on Home Feed** — Lets users cap the maximum number of watchable videos shown on the Home feed using a manual number input or `−` / `+` buttons in the popup (`Off` by default), hiding excess cards and stopping infinite-scroll pagination once the limit is reached so doomscrolling hits a clean wall.
 
+## 13 December 2026
+- **Popup Localization (English & Russian)** — Automatically detects browser UI language on first open, translates every section heading, feature toggle, theme option, stepper control, and tooltip live in place, and saves the chosen language locally without reloading open YouTube tabs.
+
 ## Status
 - Sidebar related scripts: ✅
 - Video page related scripts: ✅
@@ -113,4 +116,3 @@ During that day, exntension is finally being approved!!!
 ## Suggestions
 - Shorts can appear on video page.
 - Removal of LIVE videos from home page
-- Localization
