@@ -8,6 +8,31 @@
     <body>
         <div class="header">
             <h1>VeloxTube</h1>
+            <div id="languagePicker" class="lang-picker">
+                <button
+                    id="languageButton"
+                    class="lang-btn"
+                    type="button"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
+                    aria-controls="languageMenu"
+                    aria-label="Change language"
+                    title="Change language"
+                >
+                    <span id="languageCode" class="lang-code">EN</span>
+                    <svg class="lang-globe" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M3 12h18M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18" />
+                    </svg>
+                </button>
+                <div
+                    id="languageMenu"
+                    class="lang-menu"
+                    role="listbox"
+                    aria-labelledby="languageButton"
+                    hidden
+                ></div>
+            </div>
         </div>
         <label>
             <span>Theme</span>
@@ -22,13 +47,13 @@
             <span
                 class="info-icon"
                 tabindex="0"
-                data-tip="On: the active YouTube tab reloads after each change. Off: changes apply live with no reload. Theme never reloads."
+                data-tip="On: the active YouTube tab reloads after each change. Off: changes apply live with no reload. Theme and language never reload."
                 >i</span
             >
             <input id="reloadOnChangeEnabled" type="checkbox" />
         </div>
 
-        <h2>Top Bar</h2>
+        <h2 data-i18n-section="topBar">Top Bar</h2>
         <label>
             <span>Hide YouTube Logo</span>
             <input id="topLogoEnabled" type="checkbox" />
@@ -43,7 +68,7 @@
         </label>
         <hr />
 
-        <h2>Home Feed</h2>
+        <h2 data-i18n-section="homeFeed">Home Feed</h2>
         <div class="limit-row">
             <label for="homeVideoLimit">Max Videos</label>
             <div class="limit-controls">
@@ -113,7 +138,7 @@
         </label>
         <hr />
 
-        <h2>Search Results</h2>
+        <h2 data-i18n-section="searchResults">Search Results</h2>
         <label>
             <span>Hide Shorts</span>
             <input id="searchShortsEnabled" type="checkbox" />
@@ -132,7 +157,7 @@
         </label>
         <hr />
 
-        <h2>Video Page</h2>
+        <h2 data-i18n-section="videoPage">Video Page</h2>
         <label>
             <span>Hide Related Videos</span>
             <input id="videoShowRelatedVideosEnabled" type="checkbox" />
@@ -167,7 +192,7 @@
         </label>
         <hr />
 
-        <h2>Channel Page</h2>
+        <h2 data-i18n-section="channelPage">Channel Page</h2>
         <label>
             <span>Hide Channel Banner</span>
             <input id="channelWallpaperEnabled" type="checkbox" />
@@ -186,14 +211,14 @@
         </label>
         <hr />
 
-        <h2>All Feeds</h2>
+        <h2 data-i18n-section="allFeeds">All Feeds</h2>
         <label>
             <span>Hide In-Feed Ads</span>
             <input id="inFeedAdsEnabled" type="checkbox" />
         </label>
         <hr />
 
-        <h2>Sidebar</h2>
+        <h2 data-i18n-section="sidebar">Sidebar</h2>
         <label>
             <span>Hide Shorts</span>
             <input id="sidebarShortsEnabled" type="checkbox" />
