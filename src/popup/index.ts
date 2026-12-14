@@ -1,15 +1,16 @@
 import {
+    DEFAULT_LOCALE,
     LANGUAGE_KEY,
     applyTranslations,
     renderLanguageMenu,
     resolveInitialLocale,
     type FeatureToggleKey,
     type LocaleCode,
-} from "./i18n"
+} from "./i18n";
 
 document.documentElement.dataset.theme = window.matchMedia("(prefers-color-scheme: dark)").matches
     ? "dark"
-    : "light"
+    : "light";
 
 const KEYS = [
     "homeShortsEnabled",
@@ -47,29 +48,29 @@ const KEYS = [
     "sidebarSubscriptionsMenuEnabled",
     "inFeedAdsEnabled",
     "reloadOnChangeEnabled",
-] as const
+] as const;
 
-type Key = (typeof KEYS)[number]
-type ExpectTrue<T extends true> = T
+type Key = (typeof KEYS)[number];
+type ExpectTrue<T extends true> = T;
 export type AssertFeatureKeysMatch = ExpectTrue<
     Exclude<Key, "reloadOnChangeEnabled"> extends FeatureToggleKey
         ? FeatureToggleKey extends Exclude<Key, "reloadOnChangeEnabled">
             ? true
             : false
         : false
->
+>;
 
-const THEME_KEY = "themePreference" as const
-const LEGACY_THEME_KEY = "lightThemeEnabled" as const
-const THEME_DEFAULT = "system" as const
+const THEME_KEY = "themePreference" as const;
+const LEGACY_THEME_KEY = "lightThemeEnabled" as const;
+const THEME_DEFAULT = "system" as const;
 
-const HOME_VIDEO_LIMIT_KEY = "homeVideoLimit" as const
-const HOME_VIDEO_LIMIT_DEFAULT = 0
-const HOME_VIDEO_LIMIT_MAX = 999
-const RELOAD_DEBOUNCE_MS = 350
-const BLOCKED_LIMIT_KEYS = new Set(["-", "+", "e", "E", ".", ","])
+const HOME_VIDEO_LIMIT_KEY = "homeVideoLimit" as const;
+const HOME_VIDEO_LIMIT_DEFAULT = 0;
+const HOME_VIDEO_LIMIT_MAX = 999;
+const RELOAD_DEBOUNCE_MS = 350;
+const BLOCKED_LIMIT_KEYS = new Set(["-", "+", "e", "E", ".", ","]);
 
-type ThemePreference = "system" | "light" | "dark"
+type ThemePreference = "system" | "light" | "dark";
 
 const normalizeHomeVideoLimit = (value: unknown): number => {
     const parsed =
@@ -77,19 +78,19 @@ const normalizeHomeVideoLimit = (value: unknown): number => {
             ? value
             : typeof value === "string" && value.trim() !== ""
               ? Number(value)
-              : HOME_VIDEO_LIMIT_DEFAULT
+              : HOME_VIDEO_LIMIT_DEFAULT;
 
     if (!Number.isFinite(parsed)) {
-        return HOME_VIDEO_LIMIT_DEFAULT
+        return HOME_VIDEO_LIMIT_DEFAULT;
     }
 
-    const wholeLimit = Math.floor(parsed)
+    const wholeLimit = Math.floor(parsed);
     if (wholeLimit <= HOME_VIDEO_LIMIT_DEFAULT) {
-        return HOME_VIDEO_LIMIT_DEFAULT
+        return HOME_VIDEO_LIMIT_DEFAULT;
     }
 
-    return Math.min(HOME_VIDEO_LIMIT_MAX, wholeLimit)
-}
+    return Math.min(HOME_VIDEO_LIMIT_MAX, wholeLimit);
+};
 
 const DEFAULTS: Record<Key, boolean> = {
     homeShortsEnabled: false,
@@ -127,183 +128,185 @@ const DEFAULTS: Record<Key, boolean> = {
     sidebarSubscriptionsMenuEnabled: false,
     inFeedAdsEnabled: false,
     reloadOnChangeEnabled: true,
-}
+};
 
 const getElement = (id: string): HTMLElement => {
-    const element = document.getElementById(id)
+    const element = document.getElementById(id);
 
     if (!(element instanceof HTMLElement)) {
-        throw new Error(`Missing popup element: ${id}`)
+        throw new Error(`Missing popup element: ${id}`);
     }
 
-    return element
-}
+    return element;
+};
 
 const getInput = (id: string): HTMLInputElement => {
-    const input = document.getElementById(id)
+    const input = document.getElementById(id);
 
     if (!(input instanceof HTMLInputElement)) {
-        throw new Error(`Missing popup input: ${id}`)
+        throw new Error(`Missing popup input: ${id}`);
     }
 
-    return input
-}
+    return input;
+};
 
 const getSelect = (id: string): HTMLSelectElement => {
-    const select = document.getElementById(id)
+    const select = document.getElementById(id);
 
     if (!(select instanceof HTMLSelectElement)) {
-        throw new Error(`Missing popup select: ${id}`)
+        throw new Error(`Missing popup select: ${id}`);
     }
 
-    return select
-}
+    return select;
+};
 
 const getButton = (id: string): HTMLButtonElement => {
-    const button = document.getElementById(id)
+    const button = document.getElementById(id);
 
     if (!(button instanceof HTMLButtonElement)) {
-        throw new Error(`Missing popup button: ${id}`)
+        throw new Error(`Missing popup button: ${id}`);
     }
 
-    return button
-}
+    return button;
+};
 
 const detectBrowserLanguage = (): string | undefined => {
     if (typeof browser !== "undefined" && typeof browser.i18n?.getUILanguage === "function") {
-        return browser.i18n.getUILanguage()
+        return browser.i18n.getUILanguage();
     }
 
-    return typeof navigator !== "undefined" ? navigator.language : undefined
-}
+    return typeof navigator !== "undefined" ? navigator.language : undefined;
+};
 
-const inputs = KEYS.map((key) => [key, getInput(key)] as const)
+const inputs = KEYS.map((key) => [key, getInput(key)] as const);
 
-const languagePicker = getElement("languagePicker")
-const languageButton = getButton("languageButton")
-const languageMenu = getElement("languageMenu")
-const themeSelect = getSelect(THEME_KEY)
-const homeVideoLimitInput = getInput(HOME_VIDEO_LIMIT_KEY)
-const homeVideoLimitDecrease = getButton("homeVideoLimitDecrease")
-const homeVideoLimitIncrease = getButton("homeVideoLimitIncrease")
-const darkQuery = window.matchMedia("(prefers-color-scheme: dark)")
+const languagePicker = getElement("languagePicker");
+const languageButton = getButton("languageButton");
+const languageMenu = getElement("languageMenu");
+const themeSelect = getSelect(THEME_KEY);
+const homeVideoLimitInput = getInput(HOME_VIDEO_LIMIT_KEY);
+const homeVideoLimitDecrease = getButton("homeVideoLimitDecrease");
+const homeVideoLimitIncrease = getButton("homeVideoLimitIncrease");
+const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
-const uiLanguage = detectBrowserLanguage()
-let currentLocale: LocaleCode = resolveInitialLocale(undefined, uiLanguage)
-let reloadOnChange = DEFAULTS.reloadOnChangeEnabled
-let currentPreference: ThemePreference = THEME_DEFAULT
-let currentHomeVideoLimit = HOME_VIDEO_LIMIT_DEFAULT
-let reloadDebounceTimer: number | undefined
-
-const getLanguageOptions = (): HTMLButtonElement[] =>
-    Array.from(languageMenu.querySelectorAll("button.lang-option")).filter(
-        (element): element is HTMLButtonElement => element instanceof HTMLButtonElement,
-    )
-
-const focusSelectedLanguageOption = (): void => {
-    const options = getLanguageOptions()
-    const selected =
-        options.find((option) => option.getAttribute("aria-selected") === "true") ?? options[0]
-    selected?.focus()
-}
+const uiLanguage = detectBrowserLanguage();
+let currentLocale: LocaleCode = resolveInitialLocale(undefined, uiLanguage);
+let reloadOnChange = DEFAULTS.reloadOnChangeEnabled;
+let currentPreference: ThemePreference = THEME_DEFAULT;
+let currentHomeVideoLimit = HOME_VIDEO_LIMIT_DEFAULT;
+let reloadDebounceTimer: number | undefined;
 
 const openLanguageMenu = (): void => {
-    languageMenu.hidden = false
-    languageButton.setAttribute("aria-expanded", "true")
-}
-
-const openLanguageMenuWithFocus = (): void => {
-    openLanguageMenu()
-    focusSelectedLanguageOption()
-}
+    languageMenu.hidden = false;
+    languageButton.setAttribute("aria-expanded", "true");
+};
 
 const closeLanguageMenu = (): void => {
-    languageMenu.hidden = true
-    languageButton.setAttribute("aria-expanded", "false")
-}
+    languageMenu.hidden = true;
+    languageButton.setAttribute("aria-expanded", "false");
+};
 
 const closeLanguageMenuAndRestoreFocus = (): void => {
-    closeLanguageMenu()
-    languageButton.focus()
-}
+    closeLanguageMenu();
+    languageButton.focus();
+};
 
 const selectLocale = (nextLocale: LocaleCode): void => {
-    currentLocale = nextLocale
-    applyTranslations(document, nextLocale)
-    closeLanguageMenuAndRestoreFocus()
-    void browser.storage.local.set({ [LANGUAGE_KEY]: nextLocale })
+    closeLanguageMenuAndRestoreFocus();
+    if (nextLocale === currentLocale) {
+        return;
+    }
+
+    currentLocale = nextLocale;
+    applyTranslations(document, nextLocale);
+    void browser.storage.local.set({ [LANGUAGE_KEY]: nextLocale });
+};
+
+const languageOptions = renderLanguageMenu(languageMenu, currentLocale, selectLocale);
+if (currentLocale !== DEFAULT_LOCALE) {
+    applyTranslations(document, currentLocale);
 }
 
-renderLanguageMenu(languageMenu, currentLocale, selectLocale)
-applyTranslations(document, currentLocale)
+const focusSelectedLanguageOption = (): void => {
+    const selected =
+        languageOptions.find((option) => option.getAttribute("aria-selected") === "true") ??
+        languageOptions[0];
+    selected?.focus();
+};
+
+const openLanguageMenuWithFocus = (): void => {
+    openLanguageMenu();
+    focusSelectedLanguageOption();
+};
 
 void browser.storage.local.get([LANGUAGE_KEY]).then((stored) => {
-    const resolved = resolveInitialLocale(stored[LANGUAGE_KEY], uiLanguage)
+    const resolved = resolveInitialLocale(stored[LANGUAGE_KEY], uiLanguage);
     if (resolved !== currentLocale) {
-        currentLocale = resolved
-        applyTranslations(document, currentLocale)
+        currentLocale = resolved;
+        applyTranslations(document, currentLocale);
     }
-})
+});
 
 languageButton.addEventListener("click", () => {
     if (languageMenu.hidden) {
-        openLanguageMenu()
+        openLanguageMenu();
     } else {
-        closeLanguageMenu()
+        closeLanguageMenu();
     }
-})
+});
 
 languageButton.addEventListener("keydown", (event) => {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-        event.preventDefault()
-        openLanguageMenuWithFocus()
-        return
+        event.preventDefault();
+        openLanguageMenuWithFocus();
+        return;
     }
 
     if (event.key === "Escape" && !languageMenu.hidden) {
-        event.preventDefault()
-        closeLanguageMenuAndRestoreFocus()
+        event.preventDefault();
+        closeLanguageMenuAndRestoreFocus();
     }
-})
+});
 
 languageMenu.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
-        event.preventDefault()
-        event.stopPropagation()
-        closeLanguageMenuAndRestoreFocus()
-        return
+        event.preventDefault();
+        event.stopPropagation();
+        closeLanguageMenuAndRestoreFocus();
+        return;
     }
 
     if (event.key === "Tab") {
-        closeLanguageMenu()
-        return
+        closeLanguageMenu();
+        return;
     }
 
-    const options = getLanguageOptions()
-    if (options.length === 0) {
-        return
+    if (languageOptions.length === 0) {
+        return;
     }
 
-    const focusedIndex = options.findIndex((option) => option === document.activeElement)
-    const selectedIndex = options.findIndex(
+    const focusedIndex = languageOptions.findIndex((option) => option === document.activeElement);
+    const selectedIndex = languageOptions.findIndex(
         (option) => option.getAttribute("aria-selected") === "true",
-    )
-    const activeIndex = focusedIndex >= 0 ? focusedIndex : Math.max(0, selectedIndex)
+    );
+    const activeIndex = focusedIndex >= 0 ? focusedIndex : Math.max(0, selectedIndex);
 
     if (event.key === "ArrowDown") {
-        event.preventDefault()
-        options[(activeIndex + 1) % options.length]?.focus()
+        event.preventDefault();
+        languageOptions[(activeIndex + 1) % languageOptions.length]?.focus();
     } else if (event.key === "ArrowUp") {
-        event.preventDefault()
-        options[(activeIndex - 1 + options.length) % options.length]?.focus()
+        event.preventDefault();
+        languageOptions[
+            (activeIndex - 1 + languageOptions.length) % languageOptions.length
+        ]?.focus();
     } else if (event.key === "Home") {
-        event.preventDefault()
-        options[0]?.focus()
+        event.preventDefault();
+        languageOptions[0]?.focus();
     } else if (event.key === "End") {
-        event.preventDefault()
-        options[options.length - 1]?.focus()
+        event.preventDefault();
+        languageOptions[languageOptions.length - 1]?.focus();
     }
-})
+});
 
 document.addEventListener("click", (event) => {
     if (
@@ -311,158 +314,158 @@ document.addEventListener("click", (event) => {
         event.target instanceof Node &&
         !languagePicker.contains(event.target)
     ) {
-        closeLanguageMenu()
+        closeLanguageMenu();
     }
-})
+});
 
 const applyTheme = (preference: ThemePreference): void => {
-    const isDark = preference === "dark" || (preference === "system" && darkQuery.matches)
+    const isDark = preference === "dark" || (preference === "system" && darkQuery.matches);
 
-    document.documentElement.dataset.theme = isDark ? "dark" : "light"
-}
+    document.documentElement.dataset.theme = isDark ? "dark" : "light";
+};
 
 darkQuery.addEventListener("change", () => {
     if (currentPreference === "system") {
-        applyTheme(currentPreference)
+        applyTheme(currentPreference);
     }
-})
+});
 
 const reloadTabIfEnabled = (): void => {
     if (!reloadOnChange) {
-        return
+        return;
     }
 
     void browser.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
         if (tab?.id !== undefined && tab.url?.startsWith("https://www.youtube.com")) {
-            void browser.tabs.reload(tab.id)
+            void browser.tabs.reload(tab.id);
         }
-    })
-}
+    });
+};
 
 void browser.storage.local.get([...KEYS]).then((stored) => {
     for (const [key, input] of inputs) {
-        input.checked = (stored[key] as boolean | undefined) ?? DEFAULTS[key]
+        input.checked = (stored[key] as boolean | undefined) ?? DEFAULTS[key];
     }
 
     reloadOnChange =
-        (stored.reloadOnChangeEnabled as boolean | undefined) ?? DEFAULTS.reloadOnChangeEnabled
-})
+        (stored.reloadOnChangeEnabled as boolean | undefined) ?? DEFAULTS.reloadOnChangeEnabled;
+});
 
 for (const [key, input] of inputs) {
     input.addEventListener("change", () => {
         if (key === "reloadOnChangeEnabled") {
-            reloadOnChange = input.checked
+            reloadOnChange = input.checked;
         }
 
-        const saved = browser.storage.local.set({ [key]: input.checked })
+        const saved = browser.storage.local.set({ [key]: input.checked });
 
         if (key !== "reloadOnChangeEnabled" && reloadOnChange) {
-            void saved.then(reloadTabIfEnabled)
+            void saved.then(reloadTabIfEnabled);
         }
-    })
+    });
 }
 
 void browser.storage.local.get([THEME_KEY, LEGACY_THEME_KEY]).then((stored) => {
-    const saved = stored[THEME_KEY] as ThemePreference | undefined
-    const legacy = stored[LEGACY_THEME_KEY]
-    let preference: ThemePreference = saved ?? THEME_DEFAULT
+    const saved = stored[THEME_KEY] as ThemePreference | undefined;
+    const legacy = stored[LEGACY_THEME_KEY];
+    let preference: ThemePreference = saved ?? THEME_DEFAULT;
 
     if (saved === undefined) {
         try {
             if (typeof legacy === "boolean") {
-                preference = legacy ? "light" : "dark"
-                void browser.storage.local.set({ [THEME_KEY]: preference })
-                void browser.storage.local.remove(LEGACY_THEME_KEY)
+                preference = legacy ? "light" : "dark";
+                void browser.storage.local.set({ [THEME_KEY]: preference });
+                void browser.storage.local.remove(LEGACY_THEME_KEY);
             }
         } catch (error) {
-            console.error("VeloxTube: theme migration failed", error)
+            console.error("VeloxTube: theme migration failed", error);
         }
     }
 
-    currentPreference = preference
-    applyTheme(preference)
-    themeSelect.value = preference
-})
+    currentPreference = preference;
+    applyTheme(preference);
+    themeSelect.value = preference;
+});
 
 themeSelect.addEventListener("change", () => {
-    const preference = themeSelect.value as ThemePreference
+    const preference = themeSelect.value as ThemePreference;
 
-    currentPreference = preference
-    void browser.storage.local.set({ [THEME_KEY]: preference })
-    applyTheme(preference)
-})
+    currentPreference = preference;
+    void browser.storage.local.set({ [THEME_KEY]: preference });
+    applyTheme(preference);
+});
 
 const renderHomeVideoLimitButtons = (limit: number): void => {
-    homeVideoLimitDecrease.disabled = limit <= HOME_VIDEO_LIMIT_DEFAULT
-    homeVideoLimitIncrease.disabled = limit >= HOME_VIDEO_LIMIT_MAX
-}
+    homeVideoLimitDecrease.disabled = limit <= HOME_VIDEO_LIMIT_DEFAULT;
+    homeVideoLimitIncrease.disabled = limit >= HOME_VIDEO_LIMIT_MAX;
+};
 
 const renderHomeVideoLimit = (limit: number): void => {
-    homeVideoLimitInput.value = limit > HOME_VIDEO_LIMIT_DEFAULT ? String(limit) : ""
-    renderHomeVideoLimitButtons(limit)
-}
+    homeVideoLimitInput.value = limit > HOME_VIDEO_LIMIT_DEFAULT ? String(limit) : "";
+    renderHomeVideoLimitButtons(limit);
+};
 
 const scheduleReloadTabIfEnabled = (): void => {
     if (reloadDebounceTimer !== undefined) {
-        window.clearTimeout(reloadDebounceTimer)
-        reloadDebounceTimer = undefined
+        window.clearTimeout(reloadDebounceTimer);
+        reloadDebounceTimer = undefined;
     }
 
     if (!reloadOnChange) {
-        return
+        return;
     }
 
     reloadDebounceTimer = window.setTimeout(() => {
-        reloadDebounceTimer = undefined
-        reloadTabIfEnabled()
-    }, RELOAD_DEBOUNCE_MS)
-}
+        reloadDebounceTimer = undefined;
+        reloadTabIfEnabled();
+    }, RELOAD_DEBOUNCE_MS);
+};
 
 const persistHomeVideoLimit = (nextLimit: number): void => {
-    currentHomeVideoLimit = nextLimit
-    renderHomeVideoLimitButtons(nextLimit)
-    const saved = browser.storage.local.set({ [HOME_VIDEO_LIMIT_KEY]: nextLimit })
+    currentHomeVideoLimit = nextLimit;
+    renderHomeVideoLimitButtons(nextLimit);
+    const saved = browser.storage.local.set({ [HOME_VIDEO_LIMIT_KEY]: nextLimit });
 
     if (reloadOnChange) {
-        void saved.then(scheduleReloadTabIfEnabled)
+        void saved.then(scheduleReloadTabIfEnabled);
     }
-}
+};
 
 const commitHomeVideoLimit = (nextLimit: number): void => {
-    renderHomeVideoLimit(nextLimit)
-    persistHomeVideoLimit(nextLimit)
-}
+    renderHomeVideoLimit(nextLimit);
+    persistHomeVideoLimit(nextLimit);
+};
 
-renderHomeVideoLimit(currentHomeVideoLimit)
+renderHomeVideoLimit(currentHomeVideoLimit);
 
 void browser.storage.local.get([HOME_VIDEO_LIMIT_KEY]).then((stored) => {
-    currentHomeVideoLimit = normalizeHomeVideoLimit(stored[HOME_VIDEO_LIMIT_KEY])
-    renderHomeVideoLimit(currentHomeVideoLimit)
-})
+    currentHomeVideoLimit = normalizeHomeVideoLimit(stored[HOME_VIDEO_LIMIT_KEY]);
+    renderHomeVideoLimit(currentHomeVideoLimit);
+});
 
 homeVideoLimitDecrease.addEventListener("click", () => {
-    commitHomeVideoLimit(Math.max(HOME_VIDEO_LIMIT_DEFAULT, currentHomeVideoLimit - 1))
-})
+    commitHomeVideoLimit(Math.max(HOME_VIDEO_LIMIT_DEFAULT, currentHomeVideoLimit - 1));
+});
 
 homeVideoLimitIncrease.addEventListener("click", () => {
-    commitHomeVideoLimit(Math.min(HOME_VIDEO_LIMIT_MAX, currentHomeVideoLimit + 1))
-})
+    commitHomeVideoLimit(Math.min(HOME_VIDEO_LIMIT_MAX, currentHomeVideoLimit + 1));
+});
 
 homeVideoLimitInput.addEventListener("keydown", (event) => {
     if (BLOCKED_LIMIT_KEYS.has(event.key)) {
-        event.preventDefault()
+        event.preventDefault();
     }
-})
+});
 
 homeVideoLimitInput.addEventListener("input", () => {
-    const nextLimit = normalizeHomeVideoLimit(homeVideoLimitInput.value)
-    persistHomeVideoLimit(nextLimit)
-})
+    const nextLimit = normalizeHomeVideoLimit(homeVideoLimitInput.value);
+    persistHomeVideoLimit(nextLimit);
+});
 
 homeVideoLimitInput.addEventListener("change", () => {
-    renderHomeVideoLimit(currentHomeVideoLimit)
-})
+    renderHomeVideoLimit(currentHomeVideoLimit);
+});
 
 homeVideoLimitInput.addEventListener("blur", () => {
-    renderHomeVideoLimit(currentHomeVideoLimit)
-})
+    renderHomeVideoLimit(currentHomeVideoLimit);
+});

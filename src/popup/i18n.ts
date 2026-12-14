@@ -1,16 +1,19 @@
-export const LANGUAGE_KEY = "languagePreference" as const
-export const DEFAULT_LOCALE = "en" as const
+export const LANGUAGE_KEY = "languagePreference" as const;
+export const DEFAULT_LOCALE = "en" as const;
 
 export const SUPPORTED_LOCALES = [
     { code: "en", badge: "EN", nativeName: "English" },
     { code: "ru", badge: "RU", nativeName: "Русский" },
-] as const
+    { code: "tr", badge: "TR", nativeName: "Türkçe" },
+    { code: "de", badge: "DE", nativeName: "Deutsch" },
+    { code: "fr", badge: "FR", nativeName: "Français" },
+] as const;
 
-export type LocaleOption = (typeof SUPPORTED_LOCALES)[number]
-export type LocaleCode = LocaleOption["code"]
+export type LocaleOption = (typeof SUPPORTED_LOCALES)[number];
+export type LocaleCode = LocaleOption["code"];
 
-export const THEME_OPTION_KEYS = ["system", "light", "dark"] as const
-export type ThemeOptionKey = (typeof THEME_OPTION_KEYS)[number]
+export const THEME_OPTION_KEYS = ["system", "light", "dark"] as const;
+export type ThemeOptionKey = (typeof THEME_OPTION_KEYS)[number];
 
 export const SECTION_KEYS = [
     "topBar",
@@ -20,9 +23,9 @@ export const SECTION_KEYS = [
     "channelPage",
     "allFeeds",
     "sidebar",
-] as const
+] as const;
 
-export type SectionKey = (typeof SECTION_KEYS)[number]
+export type SectionKey = (typeof SECTION_KEYS)[number];
 
 export const FEATURE_TOGGLE_KEYS = [
     "homeShortsEnabled",
@@ -59,25 +62,25 @@ export const FEATURE_TOGGLE_KEYS = [
     "exploreMenuEnabled",
     "sidebarSubscriptionsMenuEnabled",
     "inFeedAdsEnabled",
-] as const
+] as const;
 
-export type FeatureToggleKey = (typeof FEATURE_TOGGLE_KEYS)[number]
+export type FeatureToggleKey = (typeof FEATURE_TOGGLE_KEYS)[number];
 
 export interface PopupTranslations {
     readonly ui: {
-        readonly languageButtonLabel: string
-        readonly theme: string
-        readonly themeOptions: Readonly<Record<ThemeOptionKey, string>>
-        readonly reloadOnChange: string
-        readonly reloadTooltip: string
-        readonly maxVideos: string
-        readonly maxVideosOffPlaceholder: string
-        readonly decreaseMaxVideos: string
-        readonly increaseMaxVideos: string
-        readonly githubRepo: string
-    }
-    readonly sections: Readonly<Record<SectionKey, string>>
-    readonly features: Readonly<Record<FeatureToggleKey, string>>
+        readonly languageButtonLabel: string;
+        readonly theme: string;
+        readonly themeOptions: Readonly<Record<ThemeOptionKey, string>>;
+        readonly reloadOnChange: string;
+        readonly reloadTooltip: string;
+        readonly maxVideos: string;
+        readonly maxVideosOffPlaceholder: string;
+        readonly decreaseMaxVideos: string;
+        readonly increaseMaxVideos: string;
+        readonly githubRepo: string;
+    };
+    readonly sections: Readonly<Record<SectionKey, string>>;
+    readonly features: Readonly<Record<FeatureToggleKey, string>>;
 }
 
 export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
@@ -209,177 +212,451 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             sidebarFooterEnabled: "Скрыть ссылки внизу",
         },
     },
-}
+    tr: {
+        ui: {
+            languageButtonLabel: "Dili değiştir",
+            theme: "Tema",
+            themeOptions: {
+                system: "Sistem",
+                light: "Açık",
+                dark: "Koyu",
+            },
+            reloadOnChange: "Değişince sekmeyi yenile",
+            reloadTooltip:
+                "Açık: Her değişiklikten sonra etkin YouTube sekmesi yenilenir. Kapalı: Değişiklikler yenilemeden anında uygulanır. Tema ve dil sekmeyi asla yenilemez.",
+            maxVideos: "Maks. video",
+            maxVideosOffPlaceholder: "Kapalı",
+            decreaseMaxVideos: "Video sınırını azalt",
+            increaseMaxVideos: "Video sınırını artır",
+            githubRepo: "GitHub deposu",
+        },
+        sections: {
+            topBar: "Üst Çubuk",
+            homeFeed: "Ana Akış",
+            searchResults: "Arama Sonuçları",
+            videoPage: "Video Sayfası",
+            channelPage: "Kanal Sayfası",
+            allFeeds: "Tüm Akışlar",
+            sidebar: "Kenar Çubuğu",
+        },
+        features: {
+            topLogoEnabled: "YouTube logosunu gizle",
+            notificationBellEnabled: "Bildirim zilini gizle",
+            micButtonEnabled: "Sesle aramayı gizle",
+            homeHomeFeedEnabled: "Tüm akışı gizle",
+            homeTopicBarEnabled: "Konu çubuğunu gizle",
+            homeShortsEnabled: "Shorts'u gizle",
+            homeMixesEnabled: "Mix'leri gizle",
+            homeVideoMetadataEnabled: "Video bilgilerini gizle",
+            homeProfilePicturesEnabled: "Kanal avatarlarını gizle",
+            homeYoutubeFeaturedEnabled: "Öne çıkan afişi gizle",
+            homeYoutubePlayablesEnabled: "YouTube oyunlarını gizle",
+            homeSubscriptionsButtonEnabled: "Abonelikler butonunu gizle",
+            searchShortsEnabled: "Shorts'u gizle",
+            searchTopicBarEnabled: "Konu çubuğunu gizle",
+            searchChannelsEnabled: "Kanalları gizle",
+            searchAIGeneratedSummariesEnabled: "Yapay zeka özetlerini gizle",
+            videoShowRelatedVideosEnabled: "İlgili videoları gizle",
+            videoShowCommentsEnabled: "Yorumları gizle",
+            videoShowDescriptionEnabled: "Açıklamayı gizle",
+            videoShowLiveChatEnabled: "Canlı sohbeti gizle",
+            videoJoinButtonEnabled: "Katıl butonunu gizle",
+            videoThanksButtonEnabled: "Teşekkürler butonunu gizle",
+            videoShareButtonEnabled: "Paylaş butonunu gizle",
+            videoMoreActionsEnabled: "Diğer işlemleri gizle",
+            channelWallpaperEnabled: "Kanal afişini gizle",
+            channelJoinButtonEnabled: "Katıl butonunu gizle",
+            channelFeaturedContentEnabled: "Öne çıkan içeriği gizle",
+            channelShortsEnabled: "Shorts'u gizle",
+            inFeedAdsEnabled: "Akış içi reklamları gizle",
+            sidebarShortsEnabled: "Shorts'u gizle",
+            sidebarSubscriptionsMenuEnabled: "Abonelik listesini gizle",
+            exploreMenuEnabled: "Keşfet bölümünü gizle",
+            moreFromYouTubeEnabled: "YouTube'dan daha fazla'yı gizle",
+            sidebarFooterEnabled: "Alt bilgi bağlantılarını gizle",
+        },
+    },
+    de: {
+        ui: {
+            languageButtonLabel: "Sprache ändern",
+            theme: "Design",
+            themeOptions: {
+                system: "System",
+                light: "Hell",
+                dark: "Dunkel",
+            },
+            reloadOnChange: "Tab bei Änderung neu laden",
+            reloadTooltip:
+                "Ein: Der aktive YouTube-Tab wird nach jeder Änderung neu geladen. Aus: Änderungen gelten sofort ohne Neuladen. Design und Sprache laden nie neu.",
+            maxVideos: "Max. Videos",
+            maxVideosOffPlaceholder: "Aus",
+            decreaseMaxVideos: "Videolimit verringern",
+            increaseMaxVideos: "Videolimit erhöhen",
+            githubRepo: "GitHub-Repository",
+        },
+        sections: {
+            topBar: "Obere Leiste",
+            homeFeed: "Startseite",
+            searchResults: "Suchergebnisse",
+            videoPage: "Videoseite",
+            channelPage: "Kanalseite",
+            allFeeds: "Alle Feeds",
+            sidebar: "Seitenleiste",
+        },
+        features: {
+            topLogoEnabled: "YouTube-Logo ausblenden",
+            notificationBellEnabled: "Benachrichtigungen ausblenden",
+            micButtonEnabled: "Sprachsuche ausblenden",
+            homeHomeFeedEnabled: "Gesamten Feed ausblenden",
+            homeTopicBarEnabled: "Themenleiste ausblenden",
+            homeShortsEnabled: "Shorts ausblenden",
+            homeMixesEnabled: "Mixe ausblenden",
+            homeVideoMetadataEnabled: "Videodetails ausblenden",
+            homeProfilePicturesEnabled: "Kanalavatare ausblenden",
+            homeYoutubeFeaturedEnabled: "Highlight-Banner ausblenden",
+            homeYoutubePlayablesEnabled: "YouTube-Spiele ausblenden",
+            homeSubscriptionsButtonEnabled: "Abos-Schaltfläche ausblenden",
+            searchShortsEnabled: "Shorts ausblenden",
+            searchTopicBarEnabled: "Themenleiste ausblenden",
+            searchChannelsEnabled: "Kanäle ausblenden",
+            searchAIGeneratedSummariesEnabled: "KI-Zusammenfassungen ausblenden",
+            videoShowRelatedVideosEnabled: "Ähnliche Videos ausblenden",
+            videoShowCommentsEnabled: "Kommentare ausblenden",
+            videoShowDescriptionEnabled: "Beschreibung ausblenden",
+            videoShowLiveChatEnabled: "Livechat ausblenden",
+            videoJoinButtonEnabled: "„Mitglied werden“ ausblenden",
+            videoThanksButtonEnabled: "„Thanks“ ausblenden",
+            videoShareButtonEnabled: "„Teilen“ ausblenden",
+            videoMoreActionsEnabled: "Weitere Aktionen ausblenden",
+            channelWallpaperEnabled: "Kanalbanner ausblenden",
+            channelJoinButtonEnabled: "„Mitglied werden“ ausblenden",
+            channelFeaturedContentEnabled: "Empfohlene Inhalte ausblenden",
+            channelShortsEnabled: "Shorts ausblenden",
+            inFeedAdsEnabled: "In-Feed-Werbung ausblenden",
+            sidebarShortsEnabled: "Shorts ausblenden",
+            sidebarSubscriptionsMenuEnabled: "Aboliste ausblenden",
+            exploreMenuEnabled: "„Entdecken“ ausblenden",
+            moreFromYouTubeEnabled: "„Mehr von YouTube“ ausblenden",
+            sidebarFooterEnabled: "Fußzeilenlinks ausblenden",
+        },
+    },
+    fr: {
+        ui: {
+            languageButtonLabel: "Changer de langue",
+            theme: "Thème",
+            themeOptions: {
+                system: "Système",
+                light: "Clair",
+                dark: "Sombre",
+            },
+            reloadOnChange: "Actualiser l'onglet",
+            reloadTooltip:
+                "Activé : l'onglet YouTube actif est actualisé après chaque modification. Désactivé : les changements s'appliquent en direct. Le thème et la langue n'actualisent jamais l'onglet.",
+            maxVideos: "Vidéos max.",
+            maxVideosOffPlaceholder: "Aucun",
+            decreaseMaxVideos: "Réduire la limite de vidéos",
+            increaseMaxVideos: "Augmenter la limite de vidéos",
+            githubRepo: "Dépôt GitHub",
+        },
+        sections: {
+            topBar: "Barre supérieure",
+            homeFeed: "Flux d'accueil",
+            searchResults: "Résultats de recherche",
+            videoPage: "Page vidéo",
+            channelPage: "Page de chaîne",
+            allFeeds: "Tous les flux",
+            sidebar: "Barre latérale",
+        },
+        features: {
+            topLogoEnabled: "Masquer le logo YouTube",
+            notificationBellEnabled: "Masquer les notifications",
+            micButtonEnabled: "Masquer la recherche vocale",
+            homeHomeFeedEnabled: "Masquer tout le flux",
+            homeTopicBarEnabled: "Masquer la barre de thèmes",
+            homeShortsEnabled: "Masquer les Shorts",
+            homeMixesEnabled: "Masquer les Mix",
+            homeVideoMetadataEnabled: "Masquer les détails vidéo",
+            homeProfilePicturesEnabled: "Masquer les avatars",
+            homeYoutubeFeaturedEnabled: "Masquer la bannière vedette",
+            homeYoutubePlayablesEnabled: "Masquer les jeux YouTube",
+            homeSubscriptionsButtonEnabled: "Masquer le bouton Abonnements",
+            searchShortsEnabled: "Masquer les Shorts",
+            searchTopicBarEnabled: "Masquer la barre de thèmes",
+            searchChannelsEnabled: "Masquer les chaînes",
+            searchAIGeneratedSummariesEnabled: "Masquer les résumés IA",
+            videoShowRelatedVideosEnabled: "Masquer les vidéos similaires",
+            videoShowCommentsEnabled: "Masquer les commentaires",
+            videoShowDescriptionEnabled: "Masquer la description",
+            videoShowLiveChatEnabled: "Masquer le chat en direct",
+            videoJoinButtonEnabled: "Masquer « Rejoindre »",
+            videoThanksButtonEnabled: "Masquer « Merci »",
+            videoShareButtonEnabled: "Masquer « Partager »",
+            videoMoreActionsEnabled: "Masquer « Plus »",
+            channelWallpaperEnabled: "Masquer la bannière de chaîne",
+            channelJoinButtonEnabled: "Masquer « Rejoindre »",
+            channelFeaturedContentEnabled: "Masquer le contenu vedette",
+            channelShortsEnabled: "Masquer les Shorts",
+            inFeedAdsEnabled: "Masquer les pubs du flux",
+            sidebarShortsEnabled: "Masquer les Shorts",
+            sidebarSubscriptionsMenuEnabled: "Masquer les abonnements",
+            exploreMenuEnabled: "Masquer « Explorer »",
+            moreFromYouTubeEnabled: "Masquer « Autres contenus »",
+            sidebarFooterEnabled: "Masquer le pied de page",
+        },
+    },
+};
+
+const LOCALE_OPTIONS_BY_CODE: ReadonlyMap<string, LocaleOption> = new Map(
+    SUPPORTED_LOCALES.map((locale) => [locale.code, locale]),
+);
+
+const SECTION_KEY_SET: ReadonlySet<string> = new Set(SECTION_KEYS);
+
+const THEME_OPTION_KEY_SET: ReadonlySet<string> = new Set(THEME_OPTION_KEYS);
 
 export const isLocaleCode = (value: unknown): value is LocaleCode =>
-    typeof value === "string" && SUPPORTED_LOCALES.some((locale) => locale.code === value)
+    typeof value === "string" && LOCALE_OPTIONS_BY_CODE.has(value);
 
 export const isSectionKey = (value: unknown): value is SectionKey =>
-    typeof value === "string" && SECTION_KEYS.some((key) => key === value)
+    typeof value === "string" && SECTION_KEY_SET.has(value);
 
 export const isThemeOptionKey = (value: unknown): value is ThemeOptionKey =>
-    typeof value === "string" && THEME_OPTION_KEYS.some((key) => key === value)
+    typeof value === "string" && THEME_OPTION_KEY_SET.has(value);
 
 export const getLocaleOption = (code: LocaleCode): LocaleOption =>
-    SUPPORTED_LOCALES.find((locale) => locale.code === code) ?? SUPPORTED_LOCALES[0]
+    LOCALE_OPTIONS_BY_CODE.get(code) ?? SUPPORTED_LOCALES[0];
 
-const extractPrimaryLanguageSubtag = (language: string): string =>
-    language.trim().toLowerCase().split(/[-_]/)[0] ?? ""
+const extractPrimaryLanguageSubtag = (language: string): string => {
+    const normalized = language.trim().toLowerCase();
+    const separatorIndex = normalized.search(/[-_]/);
+    return separatorIndex === -1 ? normalized : normalized.slice(0, separatorIndex);
+};
 
 export const resolveInitialLocale = (
     storedValue: unknown,
     browserLanguage?: string,
 ): LocaleCode => {
     if (isLocaleCode(storedValue)) {
-        return storedValue
+        return storedValue;
     }
 
     if (typeof browserLanguage === "string") {
-        const primarySubtag = extractPrimaryLanguageSubtag(browserLanguage)
+        const primarySubtag = extractPrimaryLanguageSubtag(browserLanguage);
         if (isLocaleCode(primarySubtag)) {
-            return primarySubtag
+            return primarySubtag;
         }
     }
 
-    return DEFAULT_LOCALE
-}
+    return DEFAULT_LOCALE;
+};
 
 export const renderLanguageMenu = (
     menu: HTMLElement,
     activeLocale: LocaleCode,
     onSelect: (locale: LocaleCode) => void,
-): void => {
-    const ownerDocument = menu.ownerDocument
+): HTMLButtonElement[] => {
+    const ownerDocument = menu.ownerDocument;
     const optionButtons = SUPPORTED_LOCALES.map((locale) => {
-        const option = ownerDocument.createElement("button")
-        option.type = "button"
-        option.className = "lang-option"
-        option.setAttribute("role", "option")
-        option.setAttribute("data-locale", locale.code)
-        option.setAttribute("aria-selected", String(locale.code === activeLocale))
+        const option = ownerDocument.createElement("button");
+        option.type = "button";
+        option.className = "lang-option";
+        option.setAttribute("role", "option");
+        option.setAttribute("data-locale", locale.code);
+        option.setAttribute("aria-selected", String(locale.code === activeLocale));
 
-        const nativeName = ownerDocument.createElement("span")
-        nativeName.className = "lang-option-name"
-        nativeName.textContent = locale.nativeName
+        const nativeName = ownerDocument.createElement("span");
+        nativeName.className = "lang-option-name";
+        nativeName.textContent = locale.nativeName;
 
-        const badge = ownerDocument.createElement("span")
-        badge.className = "lang-option-code"
-        badge.textContent = locale.badge
+        const badge = ownerDocument.createElement("span");
+        badge.className = "lang-option-code";
+        badge.textContent = locale.badge;
 
-        option.append(nativeName, badge)
+        option.append(nativeName, badge);
         option.addEventListener("click", () => {
-            onSelect(locale.code)
-        })
+            onSelect(locale.code);
+        });
 
-        return option
-    })
+        return option;
+    });
 
-    menu.replaceChildren(...optionButtons)
+    menu.replaceChildren(...optionButtons);
+    return optionButtons;
+};
+
+interface KeyedElement<K extends string> {
+    readonly key: K;
+    readonly element: HTMLElement;
 }
 
+interface PopupTranslationTargets {
+    readonly languageCode: HTMLElement | null;
+    readonly languageButton: HTMLElement | null;
+    readonly languageMenu: HTMLElement | null;
+    readonly themeLabel: HTMLElement | null;
+    readonly themeOptions: readonly KeyedElement<ThemeOptionKey>[];
+    readonly reloadLabel: HTMLElement | null;
+    readonly reloadTooltipIcon: HTMLElement | null;
+    readonly maxVideosLabel: HTMLElement | null;
+    readonly maxVideosInput: HTMLElement | null;
+    readonly decreaseMaxVideosButton: HTMLElement | null;
+    readonly increaseMaxVideosButton: HTMLElement | null;
+    readonly githubLink: HTMLElement | null;
+    readonly sectionHeadings: readonly KeyedElement<SectionKey>[];
+    readonly featureLabels: readonly KeyedElement<FeatureToggleKey>[];
+}
+
+const translationTargetsCache = new WeakMap<Document, PopupTranslationTargets>();
+
+const collectThemeOptions = (themeSelect: HTMLElement | null): KeyedElement<ThemeOptionKey>[] => {
+    if (!themeSelect) {
+        return [];
+    }
+
+    const targets: KeyedElement<ThemeOptionKey>[] = [];
+    for (const option of themeSelect.querySelectorAll("option")) {
+        const value = option.getAttribute("value") ?? option.value;
+        if (isThemeOptionKey(value)) {
+            targets.push({ key: value, element: option });
+        }
+    }
+    return targets;
+};
+
+const collectSectionHeadings = (root: Document): KeyedElement<SectionKey>[] => {
+    const targets: KeyedElement<SectionKey>[] = [];
+    for (const heading of root.querySelectorAll<HTMLElement>("h2[data-i18n-section]")) {
+        const sectionKey = heading.getAttribute("data-i18n-section");
+        if (isSectionKey(sectionKey)) {
+            targets.push({ key: sectionKey, element: heading });
+        }
+    }
+    return targets;
+};
+
+const collectFeatureLabels = (root: Document): KeyedElement<FeatureToggleKey>[] => {
+    const targets: KeyedElement<FeatureToggleKey>[] = [];
+    for (const featureKey of FEATURE_TOGGLE_KEYS) {
+        const labelSpan = root
+            .getElementById(featureKey)
+            ?.closest("label")
+            ?.querySelector<HTMLElement>("span");
+        if (labelSpan) {
+            targets.push({ key: featureKey, element: labelSpan });
+        }
+    }
+    return targets;
+};
+
+const getTranslationTargets = (root: Document): PopupTranslationTargets => {
+    const existing = translationTargetsCache.get(root);
+    if (existing) {
+        return existing;
+    }
+
+    const themeSelect = root.getElementById("themePreference");
+    const created: PopupTranslationTargets = {
+        languageCode: root.getElementById("languageCode"),
+        languageButton: root.getElementById("languageButton"),
+        languageMenu: root.getElementById("languageMenu"),
+        themeLabel: themeSelect?.closest("label")?.querySelector<HTMLElement>("span") ?? null,
+        themeOptions: collectThemeOptions(themeSelect),
+        reloadLabel: root.querySelector<HTMLElement>('label[for="reloadOnChangeEnabled"]'),
+        reloadTooltipIcon: root.querySelector<HTMLElement>(".reload-row .info-icon"),
+        maxVideosLabel: root.querySelector<HTMLElement>('label[for="homeVideoLimit"]'),
+        maxVideosInput: root.getElementById("homeVideoLimit"),
+        decreaseMaxVideosButton: root.getElementById("homeVideoLimitDecrease"),
+        increaseMaxVideosButton: root.getElementById("homeVideoLimitIncrease"),
+        githubLink: root.querySelector<HTMLElement>("a.github"),
+        sectionHeadings: collectSectionHeadings(root),
+        featureLabels: collectFeatureLabels(root),
+    };
+
+    translationTargetsCache.set(root, created);
+    return created;
+};
+
 const applyHeaderTranslations = (
-    root: Document,
+    targets: PopupTranslationTargets,
     locale: LocaleCode,
     dictionary: PopupTranslations,
 ): void => {
-    const meta = getLocaleOption(locale)
-    const languageCode = root.getElementById("languageCode")
-    if (languageCode) {
-        languageCode.textContent = meta.badge
+    if (targets.languageCode) {
+        targets.languageCode.textContent = getLocaleOption(locale).badge;
     }
 
-    const languageButton = root.getElementById("languageButton")
-    if (languageButton) {
-        languageButton.setAttribute("aria-label", dictionary.ui.languageButtonLabel)
-        languageButton.setAttribute("title", dictionary.ui.languageButtonLabel)
+    if (targets.languageButton) {
+        targets.languageButton.setAttribute("aria-label", dictionary.ui.languageButtonLabel);
+        targets.languageButton.setAttribute("title", dictionary.ui.languageButtonLabel);
     }
 
-    for (const option of root.querySelectorAll<HTMLElement>("#languageMenu [data-locale]")) {
-        const optionLocale = option.getAttribute("data-locale")
-        option.setAttribute("aria-selected", String(optionLocale === locale))
-    }
-}
-
-const applyThemeTranslations = (root: Document, dictionary: PopupTranslations): void => {
-    const themeSelect = root.getElementById("themePreference")
-    const themeLabel = themeSelect?.closest("label")?.querySelector("span")
-    if (themeLabel) {
-        themeLabel.textContent = dictionary.ui.theme
-    }
-
-    if (!themeSelect) {
-        return
-    }
-
-    for (const option of themeSelect.querySelectorAll("option")) {
-        const value = option.getAttribute("value") ?? option.value
-        if (isThemeOptionKey(value)) {
-            option.textContent = dictionary.ui.themeOptions[value]
+    if (targets.languageMenu) {
+        for (const option of targets.languageMenu.children) {
+            const optionLocale = option.getAttribute("data-locale");
+            if (optionLocale !== null) {
+                option.setAttribute("aria-selected", String(optionLocale === locale));
+            }
         }
     }
-}
+};
 
-const applyControlsTranslations = (root: Document, dictionary: PopupTranslations): void => {
-    const reloadLabel = root.querySelector('label[for="reloadOnChangeEnabled"]')
-    if (reloadLabel) {
-        reloadLabel.textContent = dictionary.ui.reloadOnChange
-    }
-
-    root.querySelector(".reload-row .info-icon")?.setAttribute(
-        "data-tip",
-        dictionary.ui.reloadTooltip,
-    )
-
-    const maxVideosLabel = root.querySelector('label[for="homeVideoLimit"]')
-    if (maxVideosLabel) {
-        maxVideosLabel.textContent = dictionary.ui.maxVideos
-    }
-
-    root.getElementById("homeVideoLimit")?.setAttribute(
-        "placeholder",
-        dictionary.ui.maxVideosOffPlaceholder,
-    )
-    root.getElementById("homeVideoLimitDecrease")?.setAttribute(
-        "aria-label",
-        dictionary.ui.decreaseMaxVideos,
-    )
-    root.getElementById("homeVideoLimitIncrease")?.setAttribute(
-        "aria-label",
-        dictionary.ui.increaseMaxVideos,
-    )
-
-    const githubLink = root.querySelector("a.github")
-    if (githubLink) {
-        githubLink.setAttribute("aria-label", dictionary.ui.githubRepo)
-        githubLink.setAttribute("title", dictionary.ui.githubRepo)
-    }
-}
-
-const applySectionsAndFeaturesTranslations = (
-    root: Document,
+const applyThemeTranslations = (
+    targets: PopupTranslationTargets,
     dictionary: PopupTranslations,
 ): void => {
-    for (const heading of root.querySelectorAll<HTMLElement>("h2[data-i18n-section]")) {
-        const sectionKey = heading.getAttribute("data-i18n-section")
-        if (isSectionKey(sectionKey)) {
-            heading.textContent = dictionary.sections[sectionKey]
-        }
+    if (targets.themeLabel) {
+        targets.themeLabel.textContent = dictionary.ui.theme;
     }
 
-    for (const featureKey of FEATURE_TOGGLE_KEYS) {
-        const labelSpan = root.getElementById(featureKey)?.closest("label")?.querySelector("span")
-        if (labelSpan) {
-            labelSpan.textContent = dictionary.features[featureKey]
-        }
+    for (const { key, element } of targets.themeOptions) {
+        element.textContent = dictionary.ui.themeOptions[key];
     }
-}
+};
+
+const applyControlsTranslations = (
+    targets: PopupTranslationTargets,
+    dictionary: PopupTranslations,
+): void => {
+    if (targets.reloadLabel) {
+        targets.reloadLabel.textContent = dictionary.ui.reloadOnChange;
+    }
+
+    targets.reloadTooltipIcon?.setAttribute("data-tip", dictionary.ui.reloadTooltip);
+
+    if (targets.maxVideosLabel) {
+        targets.maxVideosLabel.textContent = dictionary.ui.maxVideos;
+    }
+
+    targets.maxVideosInput?.setAttribute("placeholder", dictionary.ui.maxVideosOffPlaceholder);
+    targets.decreaseMaxVideosButton?.setAttribute("aria-label", dictionary.ui.decreaseMaxVideos);
+    targets.increaseMaxVideosButton?.setAttribute("aria-label", dictionary.ui.increaseMaxVideos);
+
+    if (targets.githubLink) {
+        targets.githubLink.setAttribute("aria-label", dictionary.ui.githubRepo);
+        targets.githubLink.setAttribute("title", dictionary.ui.githubRepo);
+    }
+};
+
+const applySectionsAndFeaturesTranslations = (
+    targets: PopupTranslationTargets,
+    dictionary: PopupTranslations,
+): void => {
+    for (const { key, element } of targets.sectionHeadings) {
+        element.textContent = dictionary.sections[key];
+    }
+
+    for (const { key, element } of targets.featureLabels) {
+        element.textContent = dictionary.features[key];
+    }
+};
 
 export const applyTranslations = (root: Document, locale: LocaleCode): void => {
-    const dictionary = TRANSLATIONS[locale]
-    root.documentElement.lang = locale
+    const dictionary = TRANSLATIONS[locale];
+    const targets = getTranslationTargets(root);
+    root.documentElement.lang = locale;
 
-    applyHeaderTranslations(root, locale, dictionary)
-    applyThemeTranslations(root, dictionary)
-    applyControlsTranslations(root, dictionary)
-    applySectionsAndFeaturesTranslations(root, dictionary)
-}
+    applyHeaderTranslations(targets, locale, dictionary);
+    applyThemeTranslations(targets, dictionary);
+    applyControlsTranslations(targets, dictionary);
+    applySectionsAndFeaturesTranslations(targets, dictionary);
+};
