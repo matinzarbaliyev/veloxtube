@@ -107,6 +107,7 @@ During that day, exntension is finally being approved!!!
 - **Popup Localization (English & Russian)** — Automatically detects browser UI language on first open, translates every section heading, feature toggle, theme option, stepper control, and tooltip live in place, and saves the chosen language locally without reloading open YouTube tabs.
 
 ## 15 December 2026
+- **Max Videos on Video Page** — Lets users cap the maximum number of watchable recommendations shown in the Related Videos feed using a manual number input or `−` / `+` buttons in the popup (`Off` by default), ignoring Shorts, ads, and hidden Mixes while hiding excess cards and stopping infinite-scroll pagination once the limit is reached.
 - **Hide Topic Bar on Video Page** — Hides the filter chip bar at the top of the Related Videos feed and collapses its empty top spacing so the first recommendation aligns cleanly with the video player.
 - **Hide Mixes on Video Page** — Hides auto-generated YouTube Mix and Radio cards from the Related Videos feed without affecting regular video recommendations or user playlists.
 - **Hide Video Details on Video Page** — Hides secondary metadata on Related Videos cards (channel names, view counts, upload timestamps, avatars, and badges like `New`, `4K`, `LIVE`, and `CC`), leaving only thumbnails with duration overlays and video titles visible.
