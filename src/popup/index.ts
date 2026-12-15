@@ -1,7 +1,9 @@
 import {
     DEFAULT_LOCALE,
     LANGUAGE_KEY,
+    TRANSLATIONS,
     applyTranslations,
+    isThemeOptionKey,
     renderLanguageMenu,
     resolveInitialLocale,
     type FeatureToggleKey,
@@ -157,16 +159,6 @@ const getInput = (id: string): HTMLInputElement => {
     return input;
 };
 
-const getSelect = (id: string): HTMLSelectElement => {
-    const select = document.getElementById(id);
-
-    if (!(select instanceof HTMLSelectElement)) {
-        throw new Error(`Missing popup select: ${id}`);
-    }
-
-    return select;
-};
-
 const getButton = (id: string): HTMLButtonElement => {
     const button = document.getElementById(id);
 
@@ -190,7 +182,10 @@ const inputs = KEYS.map((key) => [key, getInput(key)] as const);
 const languagePicker = getElement("languagePicker");
 const languageButton = getButton("languageButton");
 const languageMenu = getElement("languageMenu");
-const themeSelect = getSelect(THEME_KEY);
+const themePicker = getElement("themePicker");
+const themeButton = getButton("themeButton");
+const themeValue = getElement("themeValue");
+const themeMenu = getElement("themeMenu");
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
 const uiLanguage = detectBrowserLanguage();
@@ -199,23 +194,111 @@ let reloadOnChange = DEFAULTS.reloadOnChangeEnabled;
 let currentPreference: ThemePreference = THEME_DEFAULT;
 let reloadDebounceTimer: number | undefined;
 
-const openLanguageMenu = (): void => {
-    languageMenu.hidden = false;
-    languageButton.setAttribute("aria-expanded", "true");
-};
+interface DropdownPickerController {
+    readonly closeAndRestoreFocus: () => void;
+}
 
-const closeLanguageMenu = (): void => {
-    languageMenu.hidden = true;
-    languageButton.setAttribute("aria-expanded", "false");
-};
+const bindDropdownPicker = (
+    container: HTMLElement,
+    button: HTMLButtonElement,
+    menu: HTMLElement,
+    getOptions: () => readonly HTMLButtonElement[],
+): DropdownPickerController => {
+    const openMenu = (): void => {
+        menu.hidden = false;
+        button.setAttribute("aria-expanded", "true");
+    };
 
-const closeLanguageMenuAndRestoreFocus = (): void => {
-    closeLanguageMenu();
-    languageButton.focus();
+    const closeMenu = (): void => {
+        menu.hidden = true;
+        button.setAttribute("aria-expanded", "false");
+    };
+
+    const closeAndRestoreFocus = (): void => {
+        closeMenu();
+        button.focus();
+    };
+
+    const openMenuWithFocus = (): void => {
+        openMenu();
+        const options = getOptions();
+        const selected =
+            options.find((option) => option.getAttribute("aria-selected") === "true") ??
+            options[0];
+        selected?.focus();
+    };
+
+    button.addEventListener("click", () => {
+        if (menu.hidden) {
+            openMenu();
+        } else {
+            closeMenu();
+        }
+    });
+
+    button.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            openMenuWithFocus();
+            return;
+        }
+
+        if (event.key === "Escape" && !menu.hidden) {
+            event.preventDefault();
+            closeAndRestoreFocus();
+        }
+    });
+
+    menu.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            closeAndRestoreFocus();
+            return;
+        }
+
+        if (event.key === "Tab") {
+            closeMenu();
+            return;
+        }
+
+        const options = getOptions();
+        if (options.length === 0) {
+            return;
+        }
+
+        const focusedIndex = options.findIndex((option) => option === document.activeElement);
+        const selectedIndex = options.findIndex(
+            (option) => option.getAttribute("aria-selected") === "true",
+        );
+        const activeIndex = focusedIndex >= 0 ? focusedIndex : Math.max(0, selectedIndex);
+
+        if (event.key === "ArrowDown") {
+            event.preventDefault();
+            options[(activeIndex + 1) % options.length]?.focus();
+        } else if (event.key === "ArrowUp") {
+            event.preventDefault();
+            options[(activeIndex - 1 + options.length) % options.length]?.focus();
+        } else if (event.key === "Home") {
+            event.preventDefault();
+            options[0]?.focus();
+        } else if (event.key === "End") {
+            event.preventDefault();
+            options[options.length - 1]?.focus();
+        }
+    });
+
+    document.addEventListener("click", (event) => {
+        if (!menu.hidden && event.target instanceof Node && !container.contains(event.target)) {
+            closeMenu();
+        }
+    });
+
+    return { closeAndRestoreFocus };
 };
 
 const selectLocale = (nextLocale: LocaleCode): void => {
-    closeLanguageMenuAndRestoreFocus();
+    languageController.closeAndRestoreFocus();
     if (nextLocale === currentLocale) {
         return;
     }
@@ -226,98 +309,22 @@ const selectLocale = (nextLocale: LocaleCode): void => {
 };
 
 const languageOptions = renderLanguageMenu(languageMenu, currentLocale, selectLocale);
+const languageController = bindDropdownPicker(
+    languagePicker,
+    languageButton,
+    languageMenu,
+    () => languageOptions,
+);
+
 if (currentLocale !== DEFAULT_LOCALE) {
     applyTranslations(document, currentLocale);
 }
-
-const focusSelectedLanguageOption = (): void => {
-    const selected =
-        languageOptions.find((option) => option.getAttribute("aria-selected") === "true") ??
-        languageOptions[0];
-    selected?.focus();
-};
-
-const openLanguageMenuWithFocus = (): void => {
-    openLanguageMenu();
-    focusSelectedLanguageOption();
-};
 
 void browser.storage.local.get([LANGUAGE_KEY]).then((stored) => {
     const resolved = resolveInitialLocale(stored[LANGUAGE_KEY], uiLanguage);
     if (resolved !== currentLocale) {
         currentLocale = resolved;
         applyTranslations(document, currentLocale);
-    }
-});
-
-languageButton.addEventListener("click", () => {
-    if (languageMenu.hidden) {
-        openLanguageMenu();
-    } else {
-        closeLanguageMenu();
-    }
-});
-
-languageButton.addEventListener("keydown", (event) => {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-        event.preventDefault();
-        openLanguageMenuWithFocus();
-        return;
-    }
-
-    if (event.key === "Escape" && !languageMenu.hidden) {
-        event.preventDefault();
-        closeLanguageMenuAndRestoreFocus();
-    }
-});
-
-languageMenu.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        closeLanguageMenuAndRestoreFocus();
-        return;
-    }
-
-    if (event.key === "Tab") {
-        closeLanguageMenu();
-        return;
-    }
-
-    if (languageOptions.length === 0) {
-        return;
-    }
-
-    const focusedIndex = languageOptions.findIndex((option) => option === document.activeElement);
-    const selectedIndex = languageOptions.findIndex(
-        (option) => option.getAttribute("aria-selected") === "true",
-    );
-    const activeIndex = focusedIndex >= 0 ? focusedIndex : Math.max(0, selectedIndex);
-
-    if (event.key === "ArrowDown") {
-        event.preventDefault();
-        languageOptions[(activeIndex + 1) % languageOptions.length]?.focus();
-    } else if (event.key === "ArrowUp") {
-        event.preventDefault();
-        languageOptions[
-            (activeIndex - 1 + languageOptions.length) % languageOptions.length
-        ]?.focus();
-    } else if (event.key === "Home") {
-        event.preventDefault();
-        languageOptions[0]?.focus();
-    } else if (event.key === "End") {
-        event.preventDefault();
-        languageOptions[languageOptions.length - 1]?.focus();
-    }
-});
-
-document.addEventListener("click", (event) => {
-    if (
-        !languageMenu.hidden &&
-        event.target instanceof Node &&
-        !languagePicker.contains(event.target)
-    ) {
-        closeLanguageMenu();
     }
 });
 
@@ -368,6 +375,43 @@ for (const [key, input] of inputs) {
     });
 }
 
+const themeOptionButtons = [...themeMenu.querySelectorAll<HTMLButtonElement>("[data-theme-option]")];
+
+const renderThemeSelection = (preference: ThemePreference): void => {
+    for (const option of themeOptionButtons) {
+        option.setAttribute("aria-selected", String(option.getAttribute("data-theme-option") === preference));
+    }
+    themeValue.textContent = TRANSLATIONS[currentLocale].ui.themeOptions[preference];
+};
+
+const themeController = bindDropdownPicker(
+    themePicker,
+    themeButton,
+    themeMenu,
+    () => themeOptionButtons,
+);
+
+const selectTheme = (preference: ThemePreference): void => {
+    themeController.closeAndRestoreFocus();
+    if (preference === currentPreference) {
+        return;
+    }
+
+    currentPreference = preference;
+    renderThemeSelection(preference);
+    void browser.storage.local.set({ [THEME_KEY]: preference });
+    applyTheme(preference);
+};
+
+for (const option of themeOptionButtons) {
+    option.addEventListener("click", () => {
+        const value = option.getAttribute("data-theme-option");
+        if (isThemeOptionKey(value)) {
+            selectTheme(value);
+        }
+    });
+}
+
 void browser.storage.local.get([THEME_KEY, LEGACY_THEME_KEY]).then((stored) => {
     const saved = stored[THEME_KEY] as ThemePreference | undefined;
     const legacy = stored[LEGACY_THEME_KEY];
@@ -387,15 +431,7 @@ void browser.storage.local.get([THEME_KEY, LEGACY_THEME_KEY]).then((stored) => {
 
     currentPreference = preference;
     applyTheme(preference);
-    themeSelect.value = preference;
-});
-
-themeSelect.addEventListener("change", () => {
-    const preference = themeSelect.value as ThemePreference;
-
-    currentPreference = preference;
-    void browser.storage.local.set({ [THEME_KEY]: preference });
-    applyTheme(preference);
+    renderThemeSelection(preference);
 });
 
 const scheduleReloadTabIfEnabled = (): void => {

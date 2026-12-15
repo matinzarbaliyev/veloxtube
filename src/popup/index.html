@@ -34,14 +34,60 @@
                 ></div>
             </div>
         </div>
-        <label>
-            <span>Theme</span>
-            <select id="themePreference">
-                <option value="system">System</option>
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
-            </select>
-        </label>
+        <div class="theme-row">
+            <span id="themeLabel">Theme</span>
+            <div id="themePicker" class="lang-picker">
+                <button
+                    id="themeButton"
+                    class="lang-btn"
+                    type="button"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
+                    aria-controls="themeMenu"
+                    aria-labelledby="themeLabel themeValue"
+                >
+                    <span id="themeValue" class="lang-code">System</span>
+                    <svg class="picker-chevron" viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M4 6l4 4 4-4" />
+                    </svg>
+                </button>
+                <div
+                    id="themeMenu"
+                    class="lang-menu"
+                    role="listbox"
+                    aria-labelledby="themeLabel"
+                    hidden
+                >
+                    <button
+                        type="button"
+                        class="lang-option"
+                        role="option"
+                        data-theme-option="system"
+                        aria-selected="true"
+                    >
+                        System
+                    </button>
+                    <button
+                        type="button"
+                        class="lang-option"
+                        role="option"
+                        data-theme-option="light"
+                        aria-selected="false"
+                    >
+                        Light
+                    </button>
+                    <button
+                        type="button"
+                        class="lang-option"
+                        role="option"
+                        data-theme-option="dark"
+                        aria-selected="false"
+                    >
+                        Dark
+                    </button>
+                </div>
+            </div>
+        </div>
         <div class="reload-row">
             <label for="reloadOnChangeEnabled">Reload Tab on Change</label>
             <span
@@ -159,7 +205,7 @@
 
         <h2 data-i18n-section="videoPage">Video Page</h2>
         <div class="limit-row">
-            <label for="videoRelatedLimit">Max Videos</label>
+            <label for="videoRelatedLimit" data-badge="NEW">Max Videos</label>
             <div class="limit-controls">
                 <button
                     id="videoRelatedLimitDecrease"
@@ -194,15 +240,15 @@
             <input id="videoShowRelatedVideosEnabled" type="checkbox" />
         </label>
         <label>
-            <span>Hide Topic Bar</span>
+            <span data-badge="NEW">Hide Topic Bar</span>
             <input id="videoTopicBarEnabled" type="checkbox" />
         </label>
         <label>
-            <span>Hide Mixes</span>
+            <span data-badge="NEW">Hide Mixes</span>
             <input id="videoMixesEnabled" type="checkbox" />
         </label>
         <label>
-            <span>Hide Video Details</span>
+            <span data-badge="NEW">Hide Video Details</span>
             <input id="videoMetadataEnabled" type="checkbox" />
         </label>
         <label>

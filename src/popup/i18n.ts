@@ -80,6 +80,7 @@ export interface PopupTranslations {
         readonly maxVideosOffPlaceholder: string;
         readonly decreaseMaxVideos: string;
         readonly increaseMaxVideos: string;
+        readonly newBadge: string;
         readonly githubRepo: string;
     };
     readonly sections: Readonly<Record<SectionKey, string>>;
@@ -103,6 +104,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             maxVideosOffPlaceholder: "Off",
             decreaseMaxVideos: "Decrease max videos",
             increaseMaxVideos: "Increase max videos",
+            newBadge: "NEW",
             githubRepo: "GitHub repository",
         },
         sections: {
@@ -170,6 +172,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             maxVideosOffPlaceholder: "Выкл",
             decreaseMaxVideos: "Уменьшить лимит видео",
             increaseMaxVideos: "Увеличить лимит видео",
+            newBadge: "НОВОЕ",
             githubRepo: "Репозиторий GitHub",
         },
         sections: {
@@ -237,6 +240,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             maxVideosOffPlaceholder: "Kapalı",
             decreaseMaxVideos: "Video sınırını azalt",
             increaseMaxVideos: "Video sınırını artır",
+            newBadge: "YENİ",
             githubRepo: "GitHub deposu",
         },
         sections: {
@@ -304,6 +308,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             maxVideosOffPlaceholder: "Aus",
             decreaseMaxVideos: "Videolimit verringern",
             increaseMaxVideos: "Videolimit erhöhen",
+            newBadge: "NEU",
             githubRepo: "GitHub-Repository",
         },
         sections: {
@@ -371,6 +376,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             maxVideosOffPlaceholder: "Aucun",
             decreaseMaxVideos: "Réduire la limite de vidéos",
             increaseMaxVideos: "Augmenter la limite de vidéos",
+            newBadge: "NOUVEAU",
             githubRepo: "Dépôt GitHub",
         },
         sections: {
@@ -512,6 +518,7 @@ interface PopupTranslationTargets {
     readonly languageButton: HTMLElement | null;
     readonly languageMenu: HTMLElement | null;
     readonly themeLabel: HTMLElement | null;
+    readonly themeValue: HTMLElement | null;
     readonly themeOptions: readonly KeyedElement<ThemeOptionKey>[];
     readonly reloadLabel: HTMLElement | null;
     readonly reloadTooltipIcon: HTMLElement | null;
@@ -519,6 +526,7 @@ interface PopupTranslationTargets {
     readonly maxVideosInputs: readonly HTMLElement[];
     readonly decreaseMaxVideosButtons: readonly HTMLElement[];
     readonly increaseMaxVideosButtons: readonly HTMLElement[];
+    readonly newBadges: readonly HTMLElement[];
     readonly githubLink: HTMLElement | null;
     readonly sectionHeadings: readonly KeyedElement<SectionKey>[];
     readonly featureLabels: readonly KeyedElement<FeatureToggleKey>[];
@@ -568,14 +576,14 @@ const collectElementsById = (root: Document, ids: readonly string[]): HTMLElemen
     return elements;
 };
 
-const collectThemeOptions = (themeSelect: HTMLElement | null): KeyedElement<ThemeOptionKey>[] => {
-    if (!themeSelect) {
+const collectThemeOptions = (themeMenu: HTMLElement | null): KeyedElement<ThemeOptionKey>[] => {
+    if (!themeMenu) {
         return [];
     }
 
     const targets: KeyedElement<ThemeOptionKey>[] = [];
-    for (const option of themeSelect.querySelectorAll("option")) {
-        const value = option.getAttribute("value") ?? option.value;
+    for (const option of themeMenu.querySelectorAll<HTMLElement>("[data-theme-option]")) {
+        const value = option.getAttribute("data-theme-option");
         if (isThemeOptionKey(value)) {
             targets.push({ key: value, element: option });
         }
@@ -614,19 +622,21 @@ const getTranslationTargets = (root: Document): PopupTranslationTargets => {
         return existing;
     }
 
-    const themeSelect = root.getElementById("themePreference");
+    const themeMenu = root.getElementById("themeMenu");
     const created: PopupTranslationTargets = {
         languageCode: root.getElementById("languageCode"),
         languageButton: root.getElementById("languageButton"),
         languageMenu: root.getElementById("languageMenu"),
-        themeLabel: themeSelect?.closest("label")?.querySelector<HTMLElement>("span") ?? null,
-        themeOptions: collectThemeOptions(themeSelect),
+        themeLabel: root.getElementById("themeLabel"),
+        themeValue: root.getElementById("themeValue"),
+        themeOptions: collectThemeOptions(themeMenu),
         reloadLabel: root.querySelector<HTMLElement>('label[for="reloadOnChangeEnabled"]'),
         reloadTooltipIcon: root.querySelector<HTMLElement>(".reload-row .info-icon"),
         maxVideosLabels: collectElementsBySelector(root, MAX_VIDEOS_LABEL_SELECTORS),
         maxVideosInputs: collectElementsById(root, MAX_VIDEOS_INPUT_IDS),
         decreaseMaxVideosButtons: collectElementsById(root, DECREASE_MAX_VIDEOS_BUTTON_IDS),
         increaseMaxVideosButtons: collectElementsById(root, INCREASE_MAX_VIDEOS_BUTTON_IDS),
+        newBadges: [...root.querySelectorAll<HTMLElement>("[data-badge]")],
         githubLink: root.querySelector<HTMLElement>("a.github"),
         sectionHeadings: collectSectionHeadings(root),
         featureLabels: collectFeatureLabels(root),
@@ -668,8 +678,16 @@ const applyThemeTranslations = (
         targets.themeLabel.textContent = dictionary.ui.theme;
     }
 
+    let selectedKey: ThemeOptionKey | null = null;
     for (const { key, element } of targets.themeOptions) {
         element.textContent = dictionary.ui.themeOptions[key];
+        if (element.getAttribute("aria-selected") === "true") {
+            selectedKey = key;
+        }
+    }
+
+    if (targets.themeValue && selectedKey) {
+        targets.themeValue.textContent = dictionary.ui.themeOptions[selectedKey];
     }
 };
 
@@ -697,6 +715,10 @@ const applyControlsTranslations = (
 
     for (const button of targets.increaseMaxVideosButtons) {
         button.setAttribute("aria-label", dictionary.ui.increaseMaxVideos);
+    }
+
+    for (const badge of targets.newBadges) {
+        badge.setAttribute("data-badge", dictionary.ui.newBadge);
     }
 
     if (targets.githubLink) {
