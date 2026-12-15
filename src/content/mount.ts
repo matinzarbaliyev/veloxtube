@@ -29,6 +29,7 @@ import { initVideoJoinButtonHider } from "./video/videoJoinButton"
 import { initVideoThanksButton } from "./video/showSupport"
 import { initVideoShareButtonHider } from "./video/videoShareButton"
 import { initRelatedVideosHider } from "./video/videoRelatedVideos"
+import { initVideoTopicBarHider } from "./video/videoTopicBar"
 import { initVideoMixes } from "./video/videoMixes"
 import { initVideoMetadata } from "./video/videoMetadata"
 import { initVideoCommentsHider } from "./video/videoComments"
@@ -68,6 +69,7 @@ const DEFAULTS = Object.freeze({
     videoThanksButtonEnabled: false,
     videoShareButtonEnabled: false,
     videoShowRelatedVideosEnabled: false,
+    videoTopicBarEnabled: false,
     videoMixesEnabled: false,
     videoMetadataEnabled: false,
     videoShowCommentsEnabled: false,
@@ -112,6 +114,7 @@ const FEATURES: Record<FlagKey, (enabled: boolean) => void> = {
     videoThanksButtonEnabled: initVideoThanksButton,
     videoShareButtonEnabled: initVideoShareButtonHider,
     videoShowRelatedVideosEnabled: initRelatedVideosHider,
+    videoTopicBarEnabled: initVideoTopicBarHider,
     videoMixesEnabled: initVideoMixes,
     videoMetadataEnabled: initVideoMetadata,
     videoShowCommentsEnabled: initVideoCommentsHider,
