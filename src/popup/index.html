@@ -158,6 +158,37 @@
         <hr />
 
         <h2 data-i18n-section="videoPage">Video Page</h2>
+        <div class="limit-row">
+            <label for="videoRelatedLimit">Max Videos</label>
+            <div class="limit-controls">
+                <button
+                    id="videoRelatedLimitDecrease"
+                    class="limit-btn"
+                    type="button"
+                    aria-label="Decrease max videos"
+                >
+                    &minus;
+                </button>
+                <input
+                    id="videoRelatedLimit"
+                    class="limit-input"
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="999"
+                    step="1"
+                    placeholder="Off"
+                />
+                <button
+                    id="videoRelatedLimitIncrease"
+                    class="limit-btn"
+                    type="button"
+                    aria-label="Increase max videos"
+                >
+                    +
+                </button>
+            </div>
+        </div>
         <label>
             <span>Hide Related Videos</span>
             <input id="videoShowRelatedVideosEnabled" type="checkbox" />

@@ -68,31 +68,32 @@ const LEGACY_THEME_KEY = "lightThemeEnabled" as const;
 const THEME_DEFAULT = "system" as const;
 
 const HOME_VIDEO_LIMIT_KEY = "homeVideoLimit" as const;
-const HOME_VIDEO_LIMIT_DEFAULT = 0;
-const HOME_VIDEO_LIMIT_MAX = 999;
+const VIDEO_RELATED_LIMIT_KEY = "videoRelatedLimit" as const;
+const VIDEO_LIMIT_DEFAULT = 0;
+const VIDEO_LIMIT_MAX = 999;
 const RELOAD_DEBOUNCE_MS = 350;
 const BLOCKED_LIMIT_KEYS = new Set(["-", "+", "e", "E", ".", ","]);
 
 type ThemePreference = "system" | "light" | "dark";
 
-const normalizeHomeVideoLimit = (value: unknown): number => {
+const normalizeVideoLimit = (value: unknown): number => {
     const parsed =
         typeof value === "number"
             ? value
             : typeof value === "string" && value.trim() !== ""
               ? Number(value)
-              : HOME_VIDEO_LIMIT_DEFAULT;
+              : VIDEO_LIMIT_DEFAULT;
 
     if (!Number.isFinite(parsed)) {
-        return HOME_VIDEO_LIMIT_DEFAULT;
+        return VIDEO_LIMIT_DEFAULT;
     }
 
     const wholeLimit = Math.floor(parsed);
-    if (wholeLimit <= HOME_VIDEO_LIMIT_DEFAULT) {
-        return HOME_VIDEO_LIMIT_DEFAULT;
+    if (wholeLimit <= VIDEO_LIMIT_DEFAULT) {
+        return VIDEO_LIMIT_DEFAULT;
     }
 
-    return Math.min(HOME_VIDEO_LIMIT_MAX, wholeLimit);
+    return Math.min(VIDEO_LIMIT_MAX, wholeLimit);
 };
 
 const DEFAULTS: Record<Key, boolean> = {
@@ -190,16 +191,12 @@ const languagePicker = getElement("languagePicker");
 const languageButton = getButton("languageButton");
 const languageMenu = getElement("languageMenu");
 const themeSelect = getSelect(THEME_KEY);
-const homeVideoLimitInput = getInput(HOME_VIDEO_LIMIT_KEY);
-const homeVideoLimitDecrease = getButton("homeVideoLimitDecrease");
-const homeVideoLimitIncrease = getButton("homeVideoLimitIncrease");
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
 const uiLanguage = detectBrowserLanguage();
 let currentLocale: LocaleCode = resolveInitialLocale(undefined, uiLanguage);
 let reloadOnChange = DEFAULTS.reloadOnChangeEnabled;
 let currentPreference: ThemePreference = THEME_DEFAULT;
-let currentHomeVideoLimit = HOME_VIDEO_LIMIT_DEFAULT;
 let reloadDebounceTimer: number | undefined;
 
 const openLanguageMenu = (): void => {
@@ -401,16 +398,6 @@ themeSelect.addEventListener("change", () => {
     applyTheme(preference);
 });
 
-const renderHomeVideoLimitButtons = (limit: number): void => {
-    homeVideoLimitDecrease.disabled = limit <= HOME_VIDEO_LIMIT_DEFAULT;
-    homeVideoLimitIncrease.disabled = limit >= HOME_VIDEO_LIMIT_MAX;
-};
-
-const renderHomeVideoLimit = (limit: number): void => {
-    homeVideoLimitInput.value = limit > HOME_VIDEO_LIMIT_DEFAULT ? String(limit) : "";
-    renderHomeVideoLimitButtons(limit);
-};
-
 const scheduleReloadTabIfEnabled = (): void => {
     if (reloadDebounceTimer !== undefined) {
         window.clearTimeout(reloadDebounceTimer);
@@ -427,51 +414,101 @@ const scheduleReloadTabIfEnabled = (): void => {
     }, RELOAD_DEBOUNCE_MS);
 };
 
-const persistHomeVideoLimit = (nextLimit: number): void => {
-    currentHomeVideoLimit = nextLimit;
-    renderHomeVideoLimitButtons(nextLimit);
-    const saved = browser.storage.local.set({ [HOME_VIDEO_LIMIT_KEY]: nextLimit });
+interface VideoLimitStepperConfig {
+    readonly input: HTMLInputElement;
+    readonly decreaseButton: HTMLButtonElement;
+    readonly increaseButton: HTMLButtonElement;
+    readonly loadLimit: () => Promise<unknown>;
+    readonly saveLimit: (nextLimit: number) => Promise<void>;
+}
 
-    if (reloadOnChange) {
-        void saved.then(scheduleReloadTabIfEnabled);
-    }
+const bindVideoLimitStepper = ({
+    input,
+    decreaseButton,
+    increaseButton,
+    loadLimit,
+    saveLimit,
+}: VideoLimitStepperConfig): void => {
+    let currentLimit = VIDEO_LIMIT_DEFAULT;
+
+    const renderButtons = (limit: number): void => {
+        decreaseButton.disabled = limit <= VIDEO_LIMIT_DEFAULT;
+        increaseButton.disabled = limit >= VIDEO_LIMIT_MAX;
+    };
+
+    const renderLimit = (limit: number): void => {
+        input.value = limit > VIDEO_LIMIT_DEFAULT ? String(limit) : "";
+        renderButtons(limit);
+    };
+
+    const persistLimit = (nextLimit: number): void => {
+        currentLimit = nextLimit;
+        renderButtons(nextLimit);
+        const saved = saveLimit(nextLimit);
+
+        if (reloadOnChange) {
+            void saved.then(scheduleReloadTabIfEnabled);
+        }
+    };
+
+    const commitLimit = (nextLimit: number): void => {
+        renderLimit(nextLimit);
+        persistLimit(nextLimit);
+    };
+
+    renderLimit(currentLimit);
+
+    void loadLimit().then((storedValue) => {
+        currentLimit = normalizeVideoLimit(storedValue);
+        renderLimit(currentLimit);
+    });
+
+    decreaseButton.addEventListener("click", () => {
+        commitLimit(Math.max(VIDEO_LIMIT_DEFAULT, currentLimit - 1));
+    });
+
+    increaseButton.addEventListener("click", () => {
+        commitLimit(Math.min(VIDEO_LIMIT_MAX, currentLimit + 1));
+    });
+
+    input.addEventListener("keydown", (event) => {
+        if (BLOCKED_LIMIT_KEYS.has(event.key)) {
+            event.preventDefault();
+        }
+    });
+
+    input.addEventListener("input", () => {
+        const nextLimit = normalizeVideoLimit(input.value);
+        persistLimit(nextLimit);
+    });
+
+    input.addEventListener("change", () => {
+        renderLimit(currentLimit);
+    });
+
+    input.addEventListener("blur", () => {
+        renderLimit(currentLimit);
+    });
 };
 
-const commitHomeVideoLimit = (nextLimit: number): void => {
-    renderHomeVideoLimit(nextLimit);
-    persistHomeVideoLimit(nextLimit);
-};
-
-renderHomeVideoLimit(currentHomeVideoLimit);
-
-void browser.storage.local.get([HOME_VIDEO_LIMIT_KEY]).then((stored) => {
-    currentHomeVideoLimit = normalizeHomeVideoLimit(stored[HOME_VIDEO_LIMIT_KEY]);
-    renderHomeVideoLimit(currentHomeVideoLimit);
+bindVideoLimitStepper({
+    input: getInput(HOME_VIDEO_LIMIT_KEY),
+    decreaseButton: getButton("homeVideoLimitDecrease"),
+    increaseButton: getButton("homeVideoLimitIncrease"),
+    loadLimit: () =>
+        browser.storage.local
+            .get([HOME_VIDEO_LIMIT_KEY])
+            .then((stored) => stored[HOME_VIDEO_LIMIT_KEY]),
+    saveLimit: (nextLimit) => browser.storage.local.set({ [HOME_VIDEO_LIMIT_KEY]: nextLimit }),
 });
 
-homeVideoLimitDecrease.addEventListener("click", () => {
-    commitHomeVideoLimit(Math.max(HOME_VIDEO_LIMIT_DEFAULT, currentHomeVideoLimit - 1));
-});
-
-homeVideoLimitIncrease.addEventListener("click", () => {
-    commitHomeVideoLimit(Math.min(HOME_VIDEO_LIMIT_MAX, currentHomeVideoLimit + 1));
-});
-
-homeVideoLimitInput.addEventListener("keydown", (event) => {
-    if (BLOCKED_LIMIT_KEYS.has(event.key)) {
-        event.preventDefault();
-    }
-});
-
-homeVideoLimitInput.addEventListener("input", () => {
-    const nextLimit = normalizeHomeVideoLimit(homeVideoLimitInput.value);
-    persistHomeVideoLimit(nextLimit);
-});
-
-homeVideoLimitInput.addEventListener("change", () => {
-    renderHomeVideoLimit(currentHomeVideoLimit);
-});
-
-homeVideoLimitInput.addEventListener("blur", () => {
-    renderHomeVideoLimit(currentHomeVideoLimit);
+bindVideoLimitStepper({
+    input: getInput(VIDEO_RELATED_LIMIT_KEY),
+    decreaseButton: getButton("videoRelatedLimitDecrease"),
+    increaseButton: getButton("videoRelatedLimitIncrease"),
+    loadLimit: () =>
+        browser.storage.local
+            .get([VIDEO_RELATED_LIMIT_KEY])
+            .then((stored) => stored[VIDEO_RELATED_LIMIT_KEY]),
+    saveLimit: (nextLimit) => browser.storage.local.set({ [VIDEO_RELATED_LIMIT_KEY]: nextLimit }),
 });

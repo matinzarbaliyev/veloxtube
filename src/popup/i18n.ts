@@ -515,16 +515,58 @@ interface PopupTranslationTargets {
     readonly themeOptions: readonly KeyedElement<ThemeOptionKey>[];
     readonly reloadLabel: HTMLElement | null;
     readonly reloadTooltipIcon: HTMLElement | null;
-    readonly maxVideosLabel: HTMLElement | null;
-    readonly maxVideosInput: HTMLElement | null;
-    readonly decreaseMaxVideosButton: HTMLElement | null;
-    readonly increaseMaxVideosButton: HTMLElement | null;
+    readonly maxVideosLabels: readonly HTMLElement[];
+    readonly maxVideosInputs: readonly HTMLElement[];
+    readonly decreaseMaxVideosButtons: readonly HTMLElement[];
+    readonly increaseMaxVideosButtons: readonly HTMLElement[];
     readonly githubLink: HTMLElement | null;
     readonly sectionHeadings: readonly KeyedElement<SectionKey>[];
     readonly featureLabels: readonly KeyedElement<FeatureToggleKey>[];
 }
 
+const MAX_VIDEOS_LABEL_SELECTORS = [
+    'label[for="homeVideoLimit"]',
+    'label[for="videoRelatedLimit"]',
+] as const;
+
+const MAX_VIDEOS_INPUT_IDS = ["homeVideoLimit", "videoRelatedLimit"] as const;
+
+const DECREASE_MAX_VIDEOS_BUTTON_IDS = [
+    "homeVideoLimitDecrease",
+    "videoRelatedLimitDecrease",
+] as const;
+
+const INCREASE_MAX_VIDEOS_BUTTON_IDS = [
+    "homeVideoLimitIncrease",
+    "videoRelatedLimitIncrease",
+] as const;
+
 const translationTargetsCache = new WeakMap<Document, PopupTranslationTargets>();
+
+const collectElementsBySelector = (
+    root: Document,
+    selectors: readonly string[],
+): HTMLElement[] => {
+    const elements: HTMLElement[] = [];
+    for (const selector of selectors) {
+        const element = root.querySelector<HTMLElement>(selector);
+        if (element) {
+            elements.push(element);
+        }
+    }
+    return elements;
+};
+
+const collectElementsById = (root: Document, ids: readonly string[]): HTMLElement[] => {
+    const elements: HTMLElement[] = [];
+    for (const id of ids) {
+        const element = root.getElementById(id);
+        if (element) {
+            elements.push(element);
+        }
+    }
+    return elements;
+};
 
 const collectThemeOptions = (themeSelect: HTMLElement | null): KeyedElement<ThemeOptionKey>[] => {
     if (!themeSelect) {
@@ -581,10 +623,10 @@ const getTranslationTargets = (root: Document): PopupTranslationTargets => {
         themeOptions: collectThemeOptions(themeSelect),
         reloadLabel: root.querySelector<HTMLElement>('label[for="reloadOnChangeEnabled"]'),
         reloadTooltipIcon: root.querySelector<HTMLElement>(".reload-row .info-icon"),
-        maxVideosLabel: root.querySelector<HTMLElement>('label[for="homeVideoLimit"]'),
-        maxVideosInput: root.getElementById("homeVideoLimit"),
-        decreaseMaxVideosButton: root.getElementById("homeVideoLimitDecrease"),
-        increaseMaxVideosButton: root.getElementById("homeVideoLimitIncrease"),
+        maxVideosLabels: collectElementsBySelector(root, MAX_VIDEOS_LABEL_SELECTORS),
+        maxVideosInputs: collectElementsById(root, MAX_VIDEOS_INPUT_IDS),
+        decreaseMaxVideosButtons: collectElementsById(root, DECREASE_MAX_VIDEOS_BUTTON_IDS),
+        increaseMaxVideosButtons: collectElementsById(root, INCREASE_MAX_VIDEOS_BUTTON_IDS),
         githubLink: root.querySelector<HTMLElement>("a.github"),
         sectionHeadings: collectSectionHeadings(root),
         featureLabels: collectFeatureLabels(root),
@@ -641,13 +683,21 @@ const applyControlsTranslations = (
 
     targets.reloadTooltipIcon?.setAttribute("data-tip", dictionary.ui.reloadTooltip);
 
-    if (targets.maxVideosLabel) {
-        targets.maxVideosLabel.textContent = dictionary.ui.maxVideos;
+    for (const label of targets.maxVideosLabels) {
+        label.textContent = dictionary.ui.maxVideos;
     }
 
-    targets.maxVideosInput?.setAttribute("placeholder", dictionary.ui.maxVideosOffPlaceholder);
-    targets.decreaseMaxVideosButton?.setAttribute("aria-label", dictionary.ui.decreaseMaxVideos);
-    targets.increaseMaxVideosButton?.setAttribute("aria-label", dictionary.ui.increaseMaxVideos);
+    for (const input of targets.maxVideosInputs) {
+        input.setAttribute("placeholder", dictionary.ui.maxVideosOffPlaceholder);
+    }
+
+    for (const button of targets.decreaseMaxVideosButtons) {
+        button.setAttribute("aria-label", dictionary.ui.decreaseMaxVideos);
+    }
+
+    for (const button of targets.increaseMaxVideosButtons) {
+        button.setAttribute("aria-label", dictionary.ui.increaseMaxVideos);
+    }
 
     if (targets.githubLink) {
         targets.githubLink.setAttribute("aria-label", dictionary.ui.githubRepo);

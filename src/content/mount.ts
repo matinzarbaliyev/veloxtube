@@ -36,6 +36,12 @@ import { initVideoCommentsHider } from "./video/videoComments"
 import { initvideoDescriptionHider } from "./video/videoDescription"
 import { initLiveChatHider } from "./video/videoLiveChat"
 import { initVideoMoreActionsHiders } from "./video/videoMoreActions"
+import {
+    DEFAULT_VIDEO_RELATED_LIMIT,
+    VIDEO_RELATED_LIMIT_KEY,
+    initVideoRelatedLimit,
+    normalizeVideoRelatedLimit,
+} from "./video/videoRelatedLimit"
 import { initChannelJoinButton } from "./channel/joinButton"
 import { initChannelWallpaperHider } from "./channel/channelWallpaper"
 import { initChannelFeaturedContentHider } from "./channel/channelFeaturedContent"
@@ -133,10 +139,18 @@ const HOME_FILTER_KEYS: readonly FlagKey[] = [
     "inFeedAdsEnabled",
 ]
 
+const VIDEO_RELATED_FILTER_KEYS: readonly FlagKey[] = [
+    "videoMixesEnabled",
+    "inFeedAdsEnabled",
+    "videoShowRelatedVideosEnabled",
+]
+
 let flags: Flags = { ...DEFAULTS }
 let applied: Flags | null = null
 let homeVideoLimit: number = DEFAULT_HOME_VIDEO_LIMIT
 let appliedHomeVideoLimit: number | null = null
+let videoRelatedLimit: number = DEFAULT_VIDEO_RELATED_LIMIT
+let appliedVideoRelatedLimit: number | null = null
 let scheduled = false
 let active = false
 let teardown: (() => void) | null = null
@@ -154,6 +168,14 @@ const runHomeVideoLimit = (): void => {
         initHomeVideoLimit(homeVideoLimit)
     } catch (error) {
         console.error(`VeloxTube: feature failed: ${HOME_VIDEO_LIMIT_KEY}`, error)
+    }
+}
+
+const runVideoRelatedLimit = (): void => {
+    try {
+        initVideoRelatedLimit(videoRelatedLimit)
+    } catch (error) {
+        console.error(`VeloxTube: feature failed: ${VIDEO_RELATED_LIMIT_KEY}`, error)
     }
 }
 
@@ -176,6 +198,9 @@ const apply = (): void => {
     const homeFilterChanged =
         currentApplied !== null &&
         HOME_FILTER_KEYS.some((key) => currentApplied[key] !== flags[key])
+    const videoRelatedFilterChanged =
+        currentApplied !== null &&
+        VIDEO_RELATED_FILTER_KEYS.some((key) => currentApplied[key] !== flags[key])
 
     for (const key of KEYS) {
         if (currentApplied === null || currentApplied[key] !== flags[key]) {
@@ -192,6 +217,15 @@ const apply = (): void => {
     ) {
         runHomeVideoLimit()
         appliedHomeVideoLimit = homeVideoLimit
+    }
+
+    if (
+        appliedVideoRelatedLimit === null ||
+        appliedVideoRelatedLimit !== videoRelatedLimit ||
+        (videoRelatedLimit > 0 && videoRelatedFilterChanged)
+    ) {
+        runVideoRelatedLimit()
+        appliedVideoRelatedLimit = videoRelatedLimit
     }
 }
 
@@ -228,6 +262,15 @@ const onStorageChanged: Parameters<typeof browser.storage.onChanged.addListener>
         }
     }
 
+    const relatedLimitChange = changes[VIDEO_RELATED_LIMIT_KEY]
+    if (relatedLimitChange) {
+        const nextRelatedLimit = normalizeVideoRelatedLimit(relatedLimitChange.newValue)
+        if (nextRelatedLimit !== videoRelatedLimit) {
+            videoRelatedLimit = nextRelatedLimit
+            dirty = true
+        }
+    }
+
     if (dirty) schedule()
 }
 
@@ -238,13 +281,15 @@ const mount = (): (() => void) => {
     browser.storage.onChanged.addListener(onStorageChanged)
 
     browser.storage.local
-        .get([...KEYS, HOME_VIDEO_LIMIT_KEY])
+        .get([...KEYS, HOME_VIDEO_LIMIT_KEY, VIDEO_RELATED_LIMIT_KEY])
         .then((stored) => {
             if (!active) return
             flags = hydrateFlags(stored)
             homeVideoLimit = normalizeHomeVideoLimit(stored[HOME_VIDEO_LIMIT_KEY])
+            videoRelatedLimit = normalizeVideoRelatedLimit(stored[VIDEO_RELATED_LIMIT_KEY])
             applied = null
             appliedHomeVideoLimit = null
+            appliedVideoRelatedLimit = null
             schedule()
         })
         .catch((error) => {
@@ -252,6 +297,7 @@ const mount = (): (() => void) => {
             if (!active) return
             applied = null
             appliedHomeVideoLimit = null
+            appliedVideoRelatedLimit = null
             schedule()
         })
 
@@ -259,8 +305,10 @@ const mount = (): (() => void) => {
         browser.storage.onChanged.removeListener(onStorageChanged)
         flags = { ...DEFAULTS }
         homeVideoLimit = DEFAULT_HOME_VIDEO_LIMIT
+        videoRelatedLimit = DEFAULT_VIDEO_RELATED_LIMIT
         applied = null
         appliedHomeVideoLimit = null
+        appliedVideoRelatedLimit = null
         apply()
         active = false
         teardown = null
