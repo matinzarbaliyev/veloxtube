@@ -47,6 +47,12 @@ import { initChannelWallpaperHider } from "./channel/channelWallpaper"
 import { initChannelFeaturedContentHider } from "./channel/channelFeaturedContent"
 import { initChannelShortsHider } from "./channel/channelShorts"
 import { initInFeedAds } from "./feeds/inFeedAds"
+import {
+    DEFAULT_VIDEO_PLAYBACK_SPEED,
+    VIDEO_PLAYBACK_SPEED_KEY,
+    initVideoPlaybackSpeed,
+    normalizeVideoPlaybackSpeed,
+} from "./extra/videoPlaybackSpeed"
 
 const DEFAULTS = Object.freeze({
     inFeedAdsEnabled: false,
@@ -151,6 +157,8 @@ let homeVideoLimit: number = DEFAULT_HOME_VIDEO_LIMIT
 let appliedHomeVideoLimit: number | null = null
 let videoRelatedLimit: number = DEFAULT_VIDEO_RELATED_LIMIT
 let appliedVideoRelatedLimit: number | null = null
+let videoPlaybackSpeed: number = DEFAULT_VIDEO_PLAYBACK_SPEED
+let appliedVideoPlaybackSpeed: number | null = null
 let scheduled = false
 let active = false
 let teardown: (() => void) | null = null
@@ -176,6 +184,14 @@ const runVideoRelatedLimit = (): void => {
         initVideoRelatedLimit(videoRelatedLimit)
     } catch (error) {
         console.error(`VeloxTube: feature failed: ${VIDEO_RELATED_LIMIT_KEY}`, error)
+    }
+}
+
+const runVideoPlaybackSpeed = (): void => {
+    try {
+        initVideoPlaybackSpeed(videoPlaybackSpeed)
+    } catch (error) {
+        console.error(`VeloxTube: feature failed: ${VIDEO_PLAYBACK_SPEED_KEY}`, error)
     }
 }
 
@@ -227,6 +243,14 @@ const apply = (): void => {
         runVideoRelatedLimit()
         appliedVideoRelatedLimit = videoRelatedLimit
     }
+
+    if (
+        appliedVideoPlaybackSpeed === null ||
+        appliedVideoPlaybackSpeed !== videoPlaybackSpeed
+    ) {
+        runVideoPlaybackSpeed()
+        appliedVideoPlaybackSpeed = videoPlaybackSpeed
+    }
 }
 
 const schedule = (): void => {
@@ -271,6 +295,15 @@ const onStorageChanged: Parameters<typeof browser.storage.onChanged.addListener>
         }
     }
 
+    const speedChange = changes[VIDEO_PLAYBACK_SPEED_KEY]
+    if (speedChange) {
+        const nextSpeed = normalizeVideoPlaybackSpeed(speedChange.newValue)
+        if (nextSpeed !== videoPlaybackSpeed) {
+            videoPlaybackSpeed = nextSpeed
+            dirty = true
+        }
+    }
+
     if (dirty) schedule()
 }
 
@@ -281,15 +314,17 @@ const mount = (): (() => void) => {
     browser.storage.onChanged.addListener(onStorageChanged)
 
     browser.storage.local
-        .get([...KEYS, HOME_VIDEO_LIMIT_KEY, VIDEO_RELATED_LIMIT_KEY])
+        .get([...KEYS, HOME_VIDEO_LIMIT_KEY, VIDEO_RELATED_LIMIT_KEY, VIDEO_PLAYBACK_SPEED_KEY])
         .then((stored) => {
             if (!active) return
             flags = hydrateFlags(stored)
             homeVideoLimit = normalizeHomeVideoLimit(stored[HOME_VIDEO_LIMIT_KEY])
             videoRelatedLimit = normalizeVideoRelatedLimit(stored[VIDEO_RELATED_LIMIT_KEY])
+            videoPlaybackSpeed = normalizeVideoPlaybackSpeed(stored[VIDEO_PLAYBACK_SPEED_KEY])
             applied = null
             appliedHomeVideoLimit = null
             appliedVideoRelatedLimit = null
+            appliedVideoPlaybackSpeed = null
             schedule()
         })
         .catch((error) => {
@@ -298,6 +333,7 @@ const mount = (): (() => void) => {
             applied = null
             appliedHomeVideoLimit = null
             appliedVideoRelatedLimit = null
+            appliedVideoPlaybackSpeed = null
             schedule()
         })
 
@@ -306,9 +342,11 @@ const mount = (): (() => void) => {
         flags = { ...DEFAULTS }
         homeVideoLimit = DEFAULT_HOME_VIDEO_LIMIT
         videoRelatedLimit = DEFAULT_VIDEO_RELATED_LIMIT
+        videoPlaybackSpeed = DEFAULT_VIDEO_PLAYBACK_SPEED
         applied = null
         appliedHomeVideoLimit = null
         appliedVideoRelatedLimit = null
+        appliedVideoPlaybackSpeed = null
         apply()
         active = false
         teardown = null
