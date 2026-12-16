@@ -1,7 +1,7 @@
 import { createStyleHider } from "../shared/styleHider"
 
 const HEADER_SCOPE =
-    'ytd-browse[page-subtype="channels"] :is(yt-page-header-renderer, yt-page-header-view-model, ytd-c4-tabbed-header-renderer)'
+    'ytd-browse[page-subtype="channels"] :is(ytd-tabbed-page-header, yt-page-header-renderer, yt-page-header-view-model, ytd-c4-tabbed-header-renderer)'
 
 const CHANNEL_INFO_TARGETS = [
     "yt-content-metadata-view-model",
