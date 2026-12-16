@@ -40,10 +40,7 @@ export const normalizeVideoPlaybackSpeed = (value: unknown): number => {
         return DEFAULT_VIDEO_PLAYBACK_SPEED
     }
 
-    const clamped = Math.min(
-        MAX_VIDEO_PLAYBACK_SPEED,
-        Math.max(MIN_VIDEO_PLAYBACK_SPEED, roundVideoSpeed(parsed)),
-    )
+    const clamped = Math.min(MAX_VIDEO_PLAYBACK_SPEED, Math.max(MIN_VIDEO_PLAYBACK_SPEED, parsed))
 
     if (clamped === NORMAL_VIDEO_PLAYBACK_SPEED) {
         return DEFAULT_VIDEO_PLAYBACK_SPEED

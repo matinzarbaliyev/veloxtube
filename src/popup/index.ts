@@ -98,10 +98,7 @@ const normalizeVideoSpeed = (value: unknown): number => {
         return VIDEO_SPEED_DEFAULT;
     }
 
-    const clamped = Math.min(
-        VIDEO_SPEED_MAX,
-        Math.max(VIDEO_SPEED_MIN, roundVideoSpeed(parsed)),
-    );
+    const clamped = Math.min(VIDEO_SPEED_MAX, Math.max(VIDEO_SPEED_MIN, parsed));
 
     return clamped === VIDEO_SPEED_NORMAL ? VIDEO_SPEED_DEFAULT : clamped;
 };
@@ -591,7 +588,7 @@ const bindVideoSpeedStepper = (): void => {
     };
 
     const renderSpeed = (speed: number): void => {
-        input.value = speed > VIDEO_SPEED_DEFAULT ? speed.toFixed(1) : "";
+        input.value = speed > VIDEO_SPEED_DEFAULT ? String(speed) : "";
         renderButtons(speed);
     };
 
@@ -637,11 +634,23 @@ const bindVideoSpeedStepper = (): void => {
 
     input.addEventListener("input", () => {
         const raw = input.value.trim();
-        if (raw.endsWith(".") || raw.endsWith(",") || raw === "1") {
+        if (raw === "") {
+            persistSpeed(VIDEO_SPEED_DEFAULT);
             return;
         }
-        const nextSpeed = normalizeVideoSpeed(raw);
-        persistSpeed(nextSpeed);
+        if (raw.endsWith(".") || raw.endsWith(",")) {
+            return;
+        }
+        const parsed = Number(raw.replace(",", "."));
+        if (
+            !Number.isFinite(parsed) ||
+            parsed < VIDEO_SPEED_MIN ||
+            parsed > VIDEO_SPEED_MAX ||
+            parsed === VIDEO_SPEED_NORMAL
+        ) {
+            return;
+        }
+        persistSpeed(parsed);
     });
 
     const finalizeInput = (): void => {
