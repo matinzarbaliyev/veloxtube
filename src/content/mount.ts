@@ -44,6 +44,12 @@ import {
 } from "./video/videoRelatedLimit"
 import { initChannelJoinButton } from "./channel/joinButton"
 import { initChannelWallpaperHider } from "./channel/channelWallpaper"
+import { initChannelInfoHider } from "./channel/channelInfo"
+import { initChannelHomeTabHider } from "./channel/channelHomeTab"
+import { initChannelVideosTabHider } from "./channel/channelVideosTab"
+import { initChannelShortsTabHider } from "./channel/channelShortsTab"
+import { initChannelPlaylistsTabHider } from "./channel/channelPlaylistsTab"
+import { initChannelPostsTabHider } from "./channel/channelPostsTab"
 import { initChannelFeaturedContentHider } from "./channel/channelFeaturedContent"
 import { initChannelShortsHider } from "./channel/channelShorts"
 import { initInFeedAds } from "./feeds/inFeedAds"
@@ -90,6 +96,12 @@ const DEFAULTS = Object.freeze({
     videoMoreActionsEnabled: false,
     channelJoinButtonEnabled: false,
     channelWallpaperEnabled: false,
+    channelInfoEnabled: false,
+    channelHomeTabEnabled: false,
+    channelVideosTabEnabled: false,
+    channelShortsTabEnabled: false,
+    channelPlaylistsTabEnabled: false,
+    channelPostsTabEnabled: false,
     channelFeaturedContentEnabled: false,
     channelShortsEnabled: false,
 } as const satisfies Record<string, boolean>)
@@ -135,6 +147,12 @@ const FEATURES: Record<FlagKey, (enabled: boolean) => void> = {
     videoMoreActionsEnabled: initVideoMoreActionsHiders,
     channelJoinButtonEnabled: initChannelJoinButton,
     channelWallpaperEnabled: initChannelWallpaperHider,
+    channelInfoEnabled: initChannelInfoHider,
+    channelHomeTabEnabled: initChannelHomeTabHider,
+    channelVideosTabEnabled: initChannelVideosTabHider,
+    channelShortsTabEnabled: initChannelShortsTabHider,
+    channelPlaylistsTabEnabled: initChannelPlaylistsTabHider,
+    channelPostsTabEnabled: initChannelPostsTabHider,
     channelFeaturedContentEnabled: initChannelFeaturedContentHider,
     channelShortsEnabled: initChannelShortsHider,
 }
