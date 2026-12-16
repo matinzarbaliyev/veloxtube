@@ -112,6 +112,9 @@ During that day, exntension is finally being approved!!!
 - **Hide Mixes on Video Page** — Hides auto-generated YouTube Mix and Radio cards from the Related Videos feed without affecting regular video recommendations or user playlists.
 - **Hide Video Details on Video Page** — Hides secondary metadata on Related Videos cards (channel names, view counts, upload timestamps, avatars, and badges like `New`, `4K`, `LIVE`, and `CC`), leaving only thumbnails with duration overlays and video titles visible.
 
+## 16 December 2026
+- **Extra Section & Video Speed Control (v0.13.2)** — Adds a new **Extra** section at the top of the popup with a **Video Speed** stepper (`0.1`–`16`, `Off` by default), supporting `0.1x` `−` / `+` steps as well as unrounded manual decimal entry (such as `1.25`) across all 5 popup locales (`EN`, `RU`, `TR`, `DE`, `FR`). Enforces playback rate directly on HTML5 `<video>` elements while leaving YouTube's built-in gear-menu settings untouched and skipping ad streams.
+
 ## Status
 - Sidebar related scripts: ✅
 - Video page related scripts: ✅
