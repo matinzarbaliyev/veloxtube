@@ -76,6 +76,36 @@ const VIDEO_LIMIT_MAX = 999;
 const RELOAD_DEBOUNCE_MS = 350;
 const BLOCKED_LIMIT_KEYS = new Set(["-", "+", "e", "E", ".", ","]);
 
+const VIDEO_PLAYBACK_SPEED_KEY = "videoPlaybackSpeed" as const;
+const VIDEO_SPEED_DEFAULT = 0;
+const VIDEO_SPEED_NORMAL = 1;
+const VIDEO_SPEED_MIN = 0.1;
+const VIDEO_SPEED_MAX = 16;
+const VIDEO_SPEED_STEP = 0.1;
+const BLOCKED_SPEED_KEYS = new Set(["-", "+", "e", "E"]);
+
+const roundVideoSpeed = (value: number): number => Math.round(value * 10) / 10;
+
+const normalizeVideoSpeed = (value: unknown): number => {
+    const parsed =
+        typeof value === "number"
+            ? value
+            : typeof value === "string" && value.trim() !== ""
+              ? Number(value.trim().replace(",", "."))
+              : VIDEO_SPEED_DEFAULT;
+
+    if (!Number.isFinite(parsed) || parsed <= VIDEO_SPEED_DEFAULT) {
+        return VIDEO_SPEED_DEFAULT;
+    }
+
+    const clamped = Math.min(
+        VIDEO_SPEED_MAX,
+        Math.max(VIDEO_SPEED_MIN, roundVideoSpeed(parsed)),
+    );
+
+    return clamped === VIDEO_SPEED_NORMAL ? VIDEO_SPEED_DEFAULT : clamped;
+};
+
 type ThemePreference = "system" | "light" | "dark";
 
 const normalizeVideoLimit = (value: unknown): number => {
@@ -548,3 +578,82 @@ bindVideoLimitStepper({
             .then((stored) => stored[VIDEO_RELATED_LIMIT_KEY]),
     saveLimit: (nextLimit) => browser.storage.local.set({ [VIDEO_RELATED_LIMIT_KEY]: nextLimit }),
 });
+
+const bindVideoSpeedStepper = (): void => {
+    const input = getInput(VIDEO_PLAYBACK_SPEED_KEY);
+    const decreaseButton = getButton("videoPlaybackSpeedDecrease");
+    const increaseButton = getButton("videoPlaybackSpeedIncrease");
+    let currentSpeed = VIDEO_SPEED_DEFAULT;
+
+    const renderButtons = (speed: number): void => {
+        decreaseButton.disabled = speed > VIDEO_SPEED_DEFAULT && speed <= VIDEO_SPEED_MIN;
+        increaseButton.disabled = speed >= VIDEO_SPEED_MAX;
+    };
+
+    const renderSpeed = (speed: number): void => {
+        input.value = speed > VIDEO_SPEED_DEFAULT ? speed.toFixed(1) : "";
+        renderButtons(speed);
+    };
+
+    const persistSpeed = (nextSpeed: number): void => {
+        currentSpeed = nextSpeed;
+        renderButtons(nextSpeed);
+        const saved = browser.storage.local.set({ [VIDEO_PLAYBACK_SPEED_KEY]: nextSpeed });
+
+        if (reloadOnChange) {
+            void saved.then(scheduleReloadTabIfEnabled);
+        }
+    };
+
+    const commitSpeed = (nextSpeed: number): void => {
+        renderSpeed(nextSpeed);
+        persistSpeed(nextSpeed);
+    };
+
+    renderSpeed(currentSpeed);
+
+    void browser.storage.local.get([VIDEO_PLAYBACK_SPEED_KEY]).then((stored) => {
+        currentSpeed = normalizeVideoSpeed(stored[VIDEO_PLAYBACK_SPEED_KEY]);
+        renderSpeed(currentSpeed);
+    });
+
+    decreaseButton.addEventListener("click", () => {
+        const base = currentSpeed === VIDEO_SPEED_DEFAULT ? VIDEO_SPEED_NORMAL : currentSpeed;
+        const rawNext = roundVideoSpeed(base - VIDEO_SPEED_STEP);
+        commitSpeed(rawNext === VIDEO_SPEED_NORMAL ? VIDEO_SPEED_DEFAULT : Math.max(VIDEO_SPEED_MIN, rawNext));
+    });
+
+    increaseButton.addEventListener("click", () => {
+        const base = currentSpeed === VIDEO_SPEED_DEFAULT ? VIDEO_SPEED_NORMAL : currentSpeed;
+        const rawNext = roundVideoSpeed(base + VIDEO_SPEED_STEP);
+        commitSpeed(rawNext === VIDEO_SPEED_NORMAL ? VIDEO_SPEED_DEFAULT : Math.min(VIDEO_SPEED_MAX, rawNext));
+    });
+
+    input.addEventListener("keydown", (event) => {
+        if (BLOCKED_SPEED_KEYS.has(event.key)) {
+            event.preventDefault();
+        }
+    });
+
+    input.addEventListener("input", () => {
+        const raw = input.value.trim();
+        if (raw.endsWith(".") || raw.endsWith(",") || raw === "1") {
+            return;
+        }
+        const nextSpeed = normalizeVideoSpeed(raw);
+        persistSpeed(nextSpeed);
+    });
+
+    const finalizeInput = (): void => {
+        const nextSpeed = normalizeVideoSpeed(input.value);
+        if (nextSpeed !== currentSpeed) {
+            persistSpeed(nextSpeed);
+        }
+        renderSpeed(currentSpeed);
+    };
+
+    input.addEventListener("change", finalizeInput);
+    input.addEventListener("blur", finalizeInput);
+};
+
+bindVideoSpeedStepper();

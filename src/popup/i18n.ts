@@ -16,6 +16,7 @@ export const THEME_OPTION_KEYS = ["system", "light", "dark"] as const;
 export type ThemeOptionKey = (typeof THEME_OPTION_KEYS)[number];
 
 export const SECTION_KEYS = [
+    "extra",
     "topBar",
     "homeFeed",
     "searchResults",
@@ -80,6 +81,9 @@ export interface PopupTranslations {
         readonly maxVideosOffPlaceholder: string;
         readonly decreaseMaxVideos: string;
         readonly increaseMaxVideos: string;
+        readonly videoSpeed: string;
+        readonly decreaseVideoSpeed: string;
+        readonly increaseVideoSpeed: string;
         readonly newBadge: string;
         readonly githubRepo: string;
     };
@@ -104,10 +108,14 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             maxVideosOffPlaceholder: "Off",
             decreaseMaxVideos: "Decrease max videos",
             increaseMaxVideos: "Increase max videos",
+            videoSpeed: "Video Speed",
+            decreaseVideoSpeed: "Decrease video speed",
+            increaseVideoSpeed: "Increase video speed",
             newBadge: "NEW",
             githubRepo: "GitHub repository",
         },
         sections: {
+            extra: "Extra",
             topBar: "Top Bar",
             homeFeed: "Home Feed",
             searchResults: "Search Results",
@@ -172,10 +180,14 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             maxVideosOffPlaceholder: "Выкл",
             decreaseMaxVideos: "Уменьшить лимит видео",
             increaseMaxVideos: "Увеличить лимит видео",
+            videoSpeed: "Скорость видео",
+            decreaseVideoSpeed: "Уменьшить скорость видео",
+            increaseVideoSpeed: "Увеличить скорость видео",
             newBadge: "НОВОЕ",
             githubRepo: "Репозиторий GitHub",
         },
         sections: {
+            extra: "Дополнительно",
             topBar: "Верхняя панель",
             homeFeed: "Главная лента",
             searchResults: "Результаты поиска",
@@ -240,10 +252,14 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             maxVideosOffPlaceholder: "Kapalı",
             decreaseMaxVideos: "Video sınırını azalt",
             increaseMaxVideos: "Video sınırını artır",
+            videoSpeed: "Video hızı",
+            decreaseVideoSpeed: "Video hızını azalt",
+            increaseVideoSpeed: "Video hızını artır",
             newBadge: "YENİ",
             githubRepo: "GitHub deposu",
         },
         sections: {
+            extra: "Ekstra",
             topBar: "Üst Çubuk",
             homeFeed: "Ana Akış",
             searchResults: "Arama Sonuçları",
@@ -308,10 +324,14 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             maxVideosOffPlaceholder: "Aus",
             decreaseMaxVideos: "Videolimit verringern",
             increaseMaxVideos: "Videolimit erhöhen",
+            videoSpeed: "Videotempo",
+            decreaseVideoSpeed: "Videotempo verringern",
+            increaseVideoSpeed: "Videotempo erhöhen",
             newBadge: "NEU",
             githubRepo: "GitHub-Repository",
         },
         sections: {
+            extra: "Extras",
             topBar: "Obere Leiste",
             homeFeed: "Startseite",
             searchResults: "Suchergebnisse",
@@ -376,10 +396,14 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             maxVideosOffPlaceholder: "Aucun",
             decreaseMaxVideos: "Réduire la limite de vidéos",
             increaseMaxVideos: "Augmenter la limite de vidéos",
+            videoSpeed: "Vitesse vidéo",
+            decreaseVideoSpeed: "Réduire la vitesse vidéo",
+            increaseVideoSpeed: "Augmenter la vitesse vidéo",
             newBadge: "NOUVEAU",
             githubRepo: "Dépôt GitHub",
         },
         sections: {
+            extra: "Extras",
             topBar: "Barre supérieure",
             homeFeed: "Flux d'accueil",
             searchResults: "Résultats de recherche",
@@ -526,6 +550,10 @@ interface PopupTranslationTargets {
     readonly maxVideosInputs: readonly HTMLElement[];
     readonly decreaseMaxVideosButtons: readonly HTMLElement[];
     readonly increaseMaxVideosButtons: readonly HTMLElement[];
+    readonly videoSpeedLabel: HTMLElement | null;
+    readonly videoSpeedInput: HTMLElement | null;
+    readonly decreaseVideoSpeedButton: HTMLElement | null;
+    readonly increaseVideoSpeedButton: HTMLElement | null;
     readonly newBadges: readonly HTMLElement[];
     readonly githubLink: HTMLElement | null;
     readonly sectionHeadings: readonly KeyedElement<SectionKey>[];
@@ -636,6 +664,10 @@ const getTranslationTargets = (root: Document): PopupTranslationTargets => {
         maxVideosInputs: collectElementsById(root, MAX_VIDEOS_INPUT_IDS),
         decreaseMaxVideosButtons: collectElementsById(root, DECREASE_MAX_VIDEOS_BUTTON_IDS),
         increaseMaxVideosButtons: collectElementsById(root, INCREASE_MAX_VIDEOS_BUTTON_IDS),
+        videoSpeedLabel: root.querySelector<HTMLElement>('label[for="videoPlaybackSpeed"]'),
+        videoSpeedInput: root.getElementById("videoPlaybackSpeed"),
+        decreaseVideoSpeedButton: root.getElementById("videoPlaybackSpeedDecrease"),
+        increaseVideoSpeedButton: root.getElementById("videoPlaybackSpeedIncrease"),
         newBadges: [...root.querySelectorAll<HTMLElement>("[data-badge]")],
         githubLink: root.querySelector<HTMLElement>("a.github"),
         sectionHeadings: collectSectionHeadings(root),
@@ -715,6 +747,22 @@ const applyControlsTranslations = (
 
     for (const button of targets.increaseMaxVideosButtons) {
         button.setAttribute("aria-label", dictionary.ui.increaseMaxVideos);
+    }
+
+    if (targets.videoSpeedLabel) {
+        targets.videoSpeedLabel.textContent = dictionary.ui.videoSpeed;
+    }
+
+    if (targets.videoSpeedInput) {
+        targets.videoSpeedInput.setAttribute("placeholder", dictionary.ui.maxVideosOffPlaceholder);
+    }
+
+    if (targets.decreaseVideoSpeedButton) {
+        targets.decreaseVideoSpeedButton.setAttribute("aria-label", dictionary.ui.decreaseVideoSpeed);
+    }
+
+    if (targets.increaseVideoSpeedButton) {
+        targets.increaseVideoSpeedButton.setAttribute("aria-label", dictionary.ui.increaseVideoSpeed);
     }
 
     for (const badge of targets.newBadges) {

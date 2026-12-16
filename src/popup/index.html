@@ -99,6 +99,40 @@
             <input id="reloadOnChangeEnabled" type="checkbox" />
         </div>
 
+        <h2 data-i18n-section="extra">Extra</h2>
+        <div class="limit-row">
+            <label for="videoPlaybackSpeed" data-badge="NEW">Video Speed</label>
+            <div class="limit-controls">
+                <button
+                    id="videoPlaybackSpeedDecrease"
+                    class="limit-btn"
+                    type="button"
+                    aria-label="Decrease video speed"
+                >
+                    &minus;
+                </button>
+                <input
+                    id="videoPlaybackSpeed"
+                    class="limit-input"
+                    type="number"
+                    inputmode="decimal"
+                    min="0.1"
+                    max="16"
+                    step="0.1"
+                    placeholder="Off"
+                />
+                <button
+                    id="videoPlaybackSpeedIncrease"
+                    class="limit-btn"
+                    type="button"
+                    aria-label="Increase video speed"
+                >
+                    +
+                </button>
+            </div>
+        </div>
+        <hr />
+
         <h2 data-i18n-section="topBar">Top Bar</h2>
         <label>
             <span>Hide YouTube Logo</span>
