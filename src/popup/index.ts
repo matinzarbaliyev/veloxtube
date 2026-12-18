@@ -9,6 +9,13 @@ import {
     type FeatureToggleKey,
     type LocaleCode,
 } from "./i18n";
+import {
+    SETTINGS_EXPORT_FILENAME,
+    SETTINGS_STORAGE_KEYS,
+    parseAndSanitizeSettingsImport,
+    serializeSettingsExport,
+    type VeloxTubeSettings,
+} from "./settingsTransfer";
 
 document.documentElement.dataset.theme = window.matchMedia("(prefers-color-scheme: dark)").matches
     ? "dark"
@@ -497,13 +504,17 @@ interface VideoLimitStepperConfig {
     readonly saveLimit: (nextLimit: number) => Promise<void>;
 }
 
+interface VideoLimitStepperHandle {
+    readonly hydrate: (value: unknown) => void;
+}
+
 const bindVideoLimitStepper = ({
     input,
     decreaseButton,
     increaseButton,
     loadLimit,
     saveLimit,
-}: VideoLimitStepperConfig): void => {
+}: VideoLimitStepperConfig): VideoLimitStepperHandle => {
     let currentLimit = VIDEO_LIMIT_DEFAULT;
 
     const renderButtons = (limit: number): void => {
@@ -514,6 +525,11 @@ const bindVideoLimitStepper = ({
     const renderLimit = (limit: number): void => {
         input.value = limit > VIDEO_LIMIT_DEFAULT ? String(limit) : "";
         renderButtons(limit);
+    };
+
+    const hydrate = (storedValue: unknown): void => {
+        currentLimit = normalizeVideoLimit(storedValue);
+        renderLimit(currentLimit);
     };
 
     const persistLimit = (nextLimit: number): void => {
@@ -533,10 +549,7 @@ const bindVideoLimitStepper = ({
 
     renderLimit(currentLimit);
 
-    void loadLimit().then((storedValue) => {
-        currentLimit = normalizeVideoLimit(storedValue);
-        renderLimit(currentLimit);
-    });
+    void loadLimit().then(hydrate);
 
     decreaseButton.addEventListener("click", () => {
         commitLimit(Math.max(VIDEO_LIMIT_DEFAULT, currentLimit - 1));
@@ -564,9 +577,11 @@ const bindVideoLimitStepper = ({
     input.addEventListener("blur", () => {
         renderLimit(currentLimit);
     });
+
+    return { hydrate };
 };
 
-bindVideoLimitStepper({
+const homeVideoLimitStepper = bindVideoLimitStepper({
     input: getInput(HOME_VIDEO_LIMIT_KEY),
     decreaseButton: getButton("homeVideoLimitDecrease"),
     increaseButton: getButton("homeVideoLimitIncrease"),
@@ -577,7 +592,7 @@ bindVideoLimitStepper({
     saveLimit: (nextLimit) => browser.storage.local.set({ [HOME_VIDEO_LIMIT_KEY]: nextLimit }),
 });
 
-bindVideoLimitStepper({
+const videoRelatedLimitStepper = bindVideoLimitStepper({
     input: getInput(VIDEO_RELATED_LIMIT_KEY),
     decreaseButton: getButton("videoRelatedLimitDecrease"),
     increaseButton: getButton("videoRelatedLimitIncrease"),
@@ -588,7 +603,7 @@ bindVideoLimitStepper({
     saveLimit: (nextLimit) => browser.storage.local.set({ [VIDEO_RELATED_LIMIT_KEY]: nextLimit }),
 });
 
-const bindVideoSpeedStepper = (): void => {
+const bindVideoSpeedStepper = (): VideoLimitStepperHandle => {
     const input = getInput(VIDEO_PLAYBACK_SPEED_KEY);
     const decreaseButton = getButton("videoPlaybackSpeedDecrease");
     const increaseButton = getButton("videoPlaybackSpeedIncrease");
@@ -602,6 +617,11 @@ const bindVideoSpeedStepper = (): void => {
     const renderSpeed = (speed: number): void => {
         input.value = speed > VIDEO_SPEED_DEFAULT ? String(speed) : "";
         renderButtons(speed);
+    };
+
+    const hydrate = (storedValue: unknown): void => {
+        currentSpeed = normalizeVideoSpeed(storedValue);
+        renderSpeed(currentSpeed);
     };
 
     const persistSpeed = (nextSpeed: number): void => {
@@ -622,8 +642,7 @@ const bindVideoSpeedStepper = (): void => {
     renderSpeed(currentSpeed);
 
     void browser.storage.local.get([VIDEO_PLAYBACK_SPEED_KEY]).then((stored) => {
-        currentSpeed = normalizeVideoSpeed(stored[VIDEO_PLAYBACK_SPEED_KEY]);
-        renderSpeed(currentSpeed);
+        hydrate(stored[VIDEO_PLAYBACK_SPEED_KEY]);
     });
 
     decreaseButton.addEventListener("click", () => {
@@ -675,6 +694,174 @@ const bindVideoSpeedStepper = (): void => {
 
     input.addEventListener("change", finalizeInput);
     input.addEventListener("blur", finalizeInput);
+
+    return { hydrate };
 };
 
-bindVideoSpeedStepper();
+const videoSpeedStepper = bindVideoSpeedStepper();
+
+interface SaveFileWritable {
+    write: (data: string) => Promise<void>;
+    close: () => Promise<void>;
+}
+
+interface SaveFileHandle {
+    createWritable: () => Promise<SaveFileWritable>;
+}
+
+type ShowSaveFilePickerFn = (options: {
+    suggestedName: string;
+    types: ReadonlyArray<{
+        description: string;
+        accept: Record<string, readonly string[]>;
+    }>;
+}) => Promise<SaveFileHandle>;
+
+const SETTINGS_TOAST_DURATION_MS = 2600;
+const BLOB_REVOKE_DELAY_MS = 10000;
+
+const saveSerializedSettings = async (serialized: string): Promise<void> => {
+    if (typeof browser !== "undefined" && typeof browser.downloads?.download === "function") {
+        const blob = new window.Blob([serialized], { type: "application/json" });
+        const objectUrl = window.URL.createObjectURL(blob);
+        try {
+            await browser.downloads.download({
+                url: objectUrl,
+                filename: SETTINGS_EXPORT_FILENAME,
+                conflictAction: "uniquify",
+                saveAs: false,
+            });
+            window.setTimeout(() => {
+                window.URL.revokeObjectURL(objectUrl);
+            }, BLOB_REVOKE_DELAY_MS);
+            return;
+        } catch (error) {
+            window.URL.revokeObjectURL(objectUrl);
+            throw error;
+        }
+    }
+
+    const picker = (window as Window & { showSaveFilePicker?: ShowSaveFilePickerFn })
+        .showSaveFilePicker;
+
+    if (typeof picker === "function") {
+        try {
+            const handle = await picker({
+                suggestedName: SETTINGS_EXPORT_FILENAME,
+                types: [
+                    {
+                        description: "JSON",
+                        accept: { "application/json": [".json"] },
+                    },
+                ],
+            });
+            const writable = await handle.createWritable();
+            await writable.write(serialized);
+            await writable.close();
+            return;
+        } catch (error) {
+            if (error instanceof Error && error.name === "AbortError") {
+                return;
+            }
+        }
+    }
+
+    const link = document.createElement("a");
+    link.href = `data:application/json;charset=utf-8,${encodeURIComponent(serialized)}`;
+    link.download = SETTINGS_EXPORT_FILENAME;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+};
+
+const applyImportedSettings = (imported: VeloxTubeSettings): void => {
+    for (const [key, input] of inputs) {
+        input.checked = imported[key];
+    }
+
+    reloadOnChange = imported.reloadOnChangeEnabled;
+
+    currentPreference = imported.themePreference;
+    applyTheme(currentPreference);
+    renderThemeSelection(currentPreference);
+
+    if (imported.languagePreference !== currentLocale) {
+        currentLocale = imported.languagePreference;
+        applyTranslations(document, currentLocale);
+        renderThemeSelection(currentPreference);
+    }
+
+    homeVideoLimitStepper.hydrate(imported.homeVideoLimit);
+    videoRelatedLimitStepper.hydrate(imported.videoRelatedLimit);
+    videoSpeedStepper.hydrate(imported.videoPlaybackSpeed);
+};
+
+const bindSettingsTransfer = (): void => {
+    const exportButton = getButton("exportSettingsBtn");
+    const importButton = getButton("importSettingsBtn");
+    const importInput = getInput("importSettingsInput");
+    const statusToast = getElement("settingsStatusToast");
+    let toastTimer: number | undefined;
+
+    const displayToast = (message: string, state: "success" | "error"): void => {
+        if (toastTimer !== undefined) {
+            window.clearTimeout(toastTimer);
+        }
+        statusToast.textContent = message;
+        statusToast.dataset.state = state;
+        statusToast.hidden = false;
+        toastTimer = window.setTimeout(() => {
+            toastTimer = undefined;
+            statusToast.hidden = true;
+        }, SETTINGS_TOAST_DURATION_MS);
+    };
+
+    const showSettingsStatus = (message: string): void => {
+        displayToast(message, "success");
+    };
+
+    const showSettingsError = (message: string): void => {
+        displayToast(message, "error");
+    };
+
+    exportButton.addEventListener("click", () => {
+        void browser.storage.local
+            .get([...SETTINGS_STORAGE_KEYS])
+            .then(async (stored) => {
+                const serialized = serializeSettingsExport(stored);
+                await saveSerializedSettings(serialized);
+                showSettingsStatus(TRANSLATIONS[currentLocale].ui.settingsExported);
+            })
+            .catch((error: unknown) => {
+                console.error("VeloxTube: settings export failed", error);
+            });
+    });
+
+    importButton.addEventListener("click", () => {
+        importInput.click();
+    });
+
+    importInput.addEventListener("change", () => {
+        const file = importInput.files?.[0];
+        importInput.value = "";
+        if (!file) {
+            return;
+        }
+
+        void file
+            .text()
+            .then(async (rawText) => {
+                const imported = parseAndSanitizeSettingsImport(rawText);
+                await browser.storage.local.set(imported);
+                applyImportedSettings(imported);
+                showSettingsStatus(TRANSLATIONS[currentLocale].ui.settingsImported);
+                scheduleReloadTabIfEnabled();
+            })
+            .catch((error: unknown) => {
+                showSettingsError(TRANSLATIONS[currentLocale].ui.settingsImportError);
+                console.error("VeloxTube: settings import failed", error);
+            });
+    });
+};
+
+bindSettingsTransfer();

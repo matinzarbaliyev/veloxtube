@@ -90,6 +90,12 @@ export interface PopupTranslations {
         readonly videoSpeed: string;
         readonly decreaseVideoSpeed: string;
         readonly increaseVideoSpeed: string;
+        readonly settingsTransfer: string;
+        readonly exportSettings: string;
+        readonly importSettings: string;
+        readonly settingsExported: string;
+        readonly settingsImported: string;
+        readonly settingsImportError: string;
         readonly newBadge: string;
         readonly githubRepo: string;
     };
@@ -117,6 +123,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             videoSpeed: "Video Speed",
             decreaseVideoSpeed: "Decrease video speed",
             increaseVideoSpeed: "Increase video speed",
+            settingsTransfer: "Settings",
+            exportSettings: "Export",
+            importSettings: "Import",
+            settingsExported: "Settings file saved to Downloads",
+            settingsImported: "Settings imported",
+            settingsImportError: "Invalid settings file",
             newBadge: "NEW",
             githubRepo: "GitHub repository",
         },
@@ -195,6 +207,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             videoSpeed: "Скорость видео",
             decreaseVideoSpeed: "Уменьшить скорость видео",
             increaseVideoSpeed: "Увеличить скорость видео",
+            settingsTransfer: "Настройки",
+            exportSettings: "Экспорт",
+            importSettings: "Импорт",
+            settingsExported: "Файл настроек сохранён в Загрузки",
+            settingsImported: "Настройки импортированы",
+            settingsImportError: "Неверный файл настроек",
             newBadge: "НОВОЕ",
             githubRepo: "Репозиторий GitHub",
         },
@@ -273,6 +291,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             videoSpeed: "Video hızı",
             decreaseVideoSpeed: "Video hızını azalt",
             increaseVideoSpeed: "Video hızını artır",
+            settingsTransfer: "Ayarlar",
+            exportSettings: "Dışa Aktar",
+            importSettings: "İçe Aktar",
+            settingsExported: "Ayar dosyası İndirilenler'e kaydedildi",
+            settingsImported: "Ayarlar içe aktarıldı",
+            settingsImportError: "Geçersiz ayar dosyası",
             newBadge: "YENİ",
             githubRepo: "GitHub deposu",
         },
@@ -351,6 +375,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             videoSpeed: "Videotempo",
             decreaseVideoSpeed: "Videotempo verringern",
             increaseVideoSpeed: "Videotempo erhöhen",
+            settingsTransfer: "Einstellungen",
+            exportSettings: "Export",
+            importSettings: "Import",
+            settingsExported: "Einstellungsdatei unter Downloads gespeichert",
+            settingsImported: "Einstellungen importiert",
+            settingsImportError: "Ungültige Einstellungsdatei",
             newBadge: "NEU",
             githubRepo: "GitHub-Repository",
         },
@@ -429,6 +459,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             videoSpeed: "Vitesse vidéo",
             decreaseVideoSpeed: "Réduire la vitesse vidéo",
             increaseVideoSpeed: "Augmenter la vitesse vidéo",
+            settingsTransfer: "Paramètres",
+            exportSettings: "Exporter",
+            importSettings: "Importer",
+            settingsExported: "Fichier de paramètres enregistré dans Téléchargements",
+            settingsImported: "Paramètres importés",
+            settingsImportError: "Fichier de paramètres invalide",
             newBadge: "NOUVEAU",
             githubRepo: "Dépôt GitHub",
         },
@@ -590,6 +626,9 @@ interface PopupTranslationTargets {
     readonly videoSpeedInput: HTMLElement | null;
     readonly decreaseVideoSpeedButton: HTMLElement | null;
     readonly increaseVideoSpeedButton: HTMLElement | null;
+    readonly settingsTransferLabel: HTMLElement | null;
+    readonly exportSettingsButton: HTMLElement | null;
+    readonly importSettingsButton: HTMLElement | null;
     readonly newBadges: readonly HTMLElement[];
     readonly githubLink: HTMLElement | null;
     readonly sectionHeadings: readonly KeyedElement<SectionKey>[];
@@ -704,6 +743,9 @@ const getTranslationTargets = (root: Document): PopupTranslationTargets => {
         videoSpeedInput: root.getElementById("videoPlaybackSpeed"),
         decreaseVideoSpeedButton: root.getElementById("videoPlaybackSpeedDecrease"),
         increaseVideoSpeedButton: root.getElementById("videoPlaybackSpeedIncrease"),
+        settingsTransferLabel: root.getElementById("settingsTransferLabel"),
+        exportSettingsButton: root.getElementById("exportSettingsBtn"),
+        importSettingsButton: root.getElementById("importSettingsBtn"),
         newBadges: [...root.querySelectorAll<HTMLElement>("[data-badge]")],
         githubLink: root.querySelector<HTMLElement>("a.github"),
         sectionHeadings: collectSectionHeadings(root),
@@ -799,6 +841,18 @@ const applyControlsTranslations = (
 
     if (targets.increaseVideoSpeedButton) {
         targets.increaseVideoSpeedButton.setAttribute("aria-label", dictionary.ui.increaseVideoSpeed);
+    }
+
+    if (targets.settingsTransferLabel) {
+        targets.settingsTransferLabel.textContent = dictionary.ui.settingsTransfer;
+    }
+
+    if (targets.exportSettingsButton) {
+        targets.exportSettingsButton.textContent = dictionary.ui.exportSettings;
+    }
+
+    if (targets.importSettingsButton) {
+        targets.importSettingsButton.textContent = dictionary.ui.importSettings;
     }
 
     for (const badge of targets.newBadges) {

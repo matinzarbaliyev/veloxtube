@@ -1,0 +1,170 @@
+import {
+    DEFAULT_LOCALE,
+    FEATURE_TOGGLE_KEYS,
+    LANGUAGE_KEY,
+    isLocaleCode,
+    isThemeOptionKey,
+    type FeatureToggleKey,
+    type LocaleCode,
+    type ThemeOptionKey,
+} from "./i18n";
+
+export const SETTINGS_EXPORT_FORMAT = "veloxtube-settings" as const;
+export const SETTINGS_EXPORT_VERSION = 1 as const;
+export const SETTINGS_EXPORT_FILENAME = "veloxtube-settings-v1.json" as const;
+
+const RELOAD_ON_CHANGE_KEY = "reloadOnChangeEnabled" as const;
+const THEME_KEY = "themePreference" as const;
+const THEME_DEFAULT: ThemeOptionKey = "system";
+
+const HOME_VIDEO_LIMIT_KEY = "homeVideoLimit" as const;
+const VIDEO_RELATED_LIMIT_KEY = "videoRelatedLimit" as const;
+const VIDEO_LIMIT_DEFAULT = 0;
+const VIDEO_LIMIT_MAX = 999;
+
+const VIDEO_PLAYBACK_SPEED_KEY = "videoPlaybackSpeed" as const;
+const VIDEO_SPEED_DEFAULT = 0;
+const VIDEO_SPEED_NORMAL = 1;
+const VIDEO_SPEED_MIN = 0.1;
+const VIDEO_SPEED_MAX = 16;
+
+export const BOOLEAN_SETTING_KEYS = [...FEATURE_TOGGLE_KEYS, RELOAD_ON_CHANGE_KEY] as const;
+export type BooleanSettingKey = FeatureToggleKey | typeof RELOAD_ON_CHANGE_KEY;
+
+export const SETTINGS_STORAGE_KEYS = [
+    ...BOOLEAN_SETTING_KEYS,
+    THEME_KEY,
+    LANGUAGE_KEY,
+    HOME_VIDEO_LIMIT_KEY,
+    VIDEO_RELATED_LIMIT_KEY,
+    VIDEO_PLAYBACK_SPEED_KEY,
+] as const;
+
+export type VeloxTubeSettings = {
+    readonly [K in BooleanSettingKey]: boolean;
+} & {
+    readonly [THEME_KEY]: ThemeOptionKey;
+    readonly [LANGUAGE_KEY]: LocaleCode;
+    readonly [HOME_VIDEO_LIMIT_KEY]: number;
+    readonly [VIDEO_RELATED_LIMIT_KEY]: number;
+    readonly [VIDEO_PLAYBACK_SPEED_KEY]: number;
+};
+
+export interface SettingsExportPayload {
+    readonly format: typeof SETTINGS_EXPORT_FORMAT;
+    readonly version: typeof SETTINGS_EXPORT_VERSION;
+    readonly exportedAt: string;
+    readonly settings: VeloxTubeSettings;
+}
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value);
+
+const normalizeVideoLimit = (value: unknown): number => {
+    const parsed =
+        typeof value === "number"
+            ? value
+            : typeof value === "string" && value.trim() !== ""
+              ? Number(value)
+              : VIDEO_LIMIT_DEFAULT;
+
+    if (!Number.isFinite(parsed)) {
+        return VIDEO_LIMIT_DEFAULT;
+    }
+
+    const wholeLimit = Math.floor(parsed);
+    if (wholeLimit <= VIDEO_LIMIT_DEFAULT) {
+        return VIDEO_LIMIT_DEFAULT;
+    }
+
+    return Math.min(VIDEO_LIMIT_MAX, wholeLimit);
+};
+
+const normalizeVideoSpeed = (value: unknown): number => {
+    const parsed =
+        typeof value === "number"
+            ? value
+            : typeof value === "string" && value.trim() !== ""
+              ? Number(value.trim().replace(",", "."))
+              : VIDEO_SPEED_DEFAULT;
+
+    if (!Number.isFinite(parsed) || parsed <= VIDEO_SPEED_DEFAULT) {
+        return VIDEO_SPEED_DEFAULT;
+    }
+
+    const clamped = Math.min(VIDEO_SPEED_MAX, Math.max(VIDEO_SPEED_MIN, parsed));
+
+    return clamped === VIDEO_SPEED_NORMAL ? VIDEO_SPEED_DEFAULT : clamped;
+};
+
+const getBooleanDefault = (key: BooleanSettingKey): boolean => key === RELOAD_ON_CHANGE_KEY;
+
+const sanitizeBooleanSettings = (
+    raw: Record<string, unknown>,
+): Record<BooleanSettingKey, boolean> => {
+    const result = {} as Record<BooleanSettingKey, boolean>;
+
+    for (const key of BOOLEAN_SETTING_KEYS) {
+        const value = raw[key];
+        result[key] = typeof value === "boolean" ? value : getBooleanDefault(key);
+    }
+
+    return result;
+};
+
+export const sanitizeSettings = (raw: Record<string, unknown>): VeloxTubeSettings => {
+    const booleans = sanitizeBooleanSettings(raw);
+    const rawTheme = raw[THEME_KEY];
+    const rawLanguage = raw[LANGUAGE_KEY];
+
+    return {
+        ...booleans,
+        [THEME_KEY]: isThemeOptionKey(rawTheme) ? rawTheme : THEME_DEFAULT,
+        [LANGUAGE_KEY]: isLocaleCode(rawLanguage) ? rawLanguage : DEFAULT_LOCALE,
+        [HOME_VIDEO_LIMIT_KEY]: normalizeVideoLimit(raw[HOME_VIDEO_LIMIT_KEY]),
+        [VIDEO_RELATED_LIMIT_KEY]: normalizeVideoLimit(raw[VIDEO_RELATED_LIMIT_KEY]),
+        [VIDEO_PLAYBACK_SPEED_KEY]: normalizeVideoSpeed(raw[VIDEO_PLAYBACK_SPEED_KEY]),
+    };
+};
+
+export const buildSettingsExport = (
+    stored: Record<string, unknown>,
+    exportedAt: string = new Date().toISOString(),
+): SettingsExportPayload => ({
+    format: SETTINGS_EXPORT_FORMAT,
+    version: SETTINGS_EXPORT_VERSION,
+    exportedAt,
+    settings: sanitizeSettings(stored),
+});
+
+export const serializeSettingsExport = (
+    stored: Record<string, unknown>,
+    exportedAt?: string,
+): string => JSON.stringify(buildSettingsExport(stored, exportedAt), null, 2);
+
+export const parseAndSanitizeSettingsImport = (rawText: string): VeloxTubeSettings => {
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(rawText);
+    } catch {
+        throw new Error("Invalid settings JSON");
+    }
+
+    if (!isPlainObject(parsed)) {
+        throw new Error("Settings payload must be a JSON object");
+    }
+
+    if (parsed.format !== SETTINGS_EXPORT_FORMAT) {
+        throw new Error("Unsupported settings format");
+    }
+
+    if (parsed.version !== SETTINGS_EXPORT_VERSION) {
+        throw new Error("Unsupported settings version");
+    }
+
+    if (!isPlainObject(parsed.settings)) {
+        throw new Error("Missing settings object");
+    }
+
+    return sanitizeSettings(parsed.settings);
+};

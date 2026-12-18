@@ -13,7 +13,7 @@
       }
     }
   },
-  "permissions": ["storage"],
+  "permissions": ["storage", "downloads"],
   "host_permissions": ["*://*.youtube.com/*"],
   "icons": {
     "16": "icons/icon.svg",

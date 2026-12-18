@@ -131,6 +131,19 @@
                 </button>
             </div>
         </div>
+        <div class="limit-row">
+            <span id="settingsTransferLabel">Settings</span>
+            <div class="settings-actions">
+                <button id="exportSettingsBtn" class="settings-btn" type="button">Export</button>
+                <button id="importSettingsBtn" class="settings-btn" type="button">Import</button>
+                <input
+                    id="importSettingsInput"
+                    type="file"
+                    accept=".json,application/json"
+                    hidden
+                />
+            </div>
+        </div>
         <hr />
 
         <h2 data-i18n-section="topBar">Top Bar</h2>
@@ -402,6 +415,7 @@
                 />
             </svg>
         </a>
+        <div id="settingsStatusToast" class="settings-toast" role="status" aria-live="polite" hidden></div>
         <script src="index.js"></script>
     </body>
 </html>

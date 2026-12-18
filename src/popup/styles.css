@@ -363,6 +363,61 @@ input.limit-input::-webkit-inner-spin-button {
     cursor: default;
 }
 
+.settings-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.settings-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-input);
+    color: var(--fg);
+    font: inherit;
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+}
+
+.settings-btn:hover {
+    border-color: var(--fg);
+}
+
+.settings-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.settings-toast {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 10px;
+    z-index: 20;
+    padding: 7px 10px;
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    background: var(--bg-input);
+    color: var(--fg);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+.settings-toast[data-state="error"] {
+    border-color: #e05252;
+}
+
 .info-icon {
     display: inline-flex;
     align-items: center;
