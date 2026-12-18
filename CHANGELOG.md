@@ -113,13 +113,16 @@ During that day, exntension is finally being approved!!!
 - **Hide Video Details on Video Page** — Hides secondary metadata on Related Videos cards (channel names, view counts, upload timestamps, avatars, and badges like `New`, `4K`, `LIVE`, and `CC`), leaving only thumbnails with duration overlays and video titles visible.
 
 ## 16 December 2026
-- **Extra Section & Video Speed Control (v0.13.2)** — Adds a new **Extra** section at the top of the popup with a **Video Speed** stepper (`0.1`–`16`, `Off` by default), supporting `0.1x` `−` / `+` steps as well as unrounded manual decimal entry (such as `1.25`) across all 5 popup locales (`EN`, `RU`, `TR`, `DE`, `FR`). Enforces playback rate directly on HTML5 `<video>` elements while leaving YouTube's built-in gear-menu settings untouched and skipping ad streams.
-- **Hide Channel Info (v0.14.0)** — Hides the channel header handle, subscriber count, video count, bio/description preview (`...more`), and external attribution links while preserving the channel avatar, title, verification badge, Subscribe button, and all shelf video metadata.
-- **Hide Home Tab on Channel Page (v0.14.0)** — Independently hides the **Home** navigation tab across all 5 supported locales (`EN`, `RU`, `TR`, `DE`, `FR`) and legacy layouts, and hides the active Home feed when selected without affecting other tabs.
-- **Hide Videos Tab on Channel Page (v0.14.0)** — Independently hides the **Videos** navigation tab across all 5 supported locales and hides its active feed when selected while keeping video shelves on the channel Home tab untouched.
-- **Hide Shorts Tab on Channel Page (v0.14.0)** — Independently hides the **Shorts** navigation tab (`Shorts` / `Courts`) and hides its active feed when selected, separate from the channel-feed Shorts shelf and sidebar Shorts toggles.
-- **Hide Playlists Tab on Channel Page (v0.14.0)** — Independently hides the **Playlists** navigation tab across all 5 supported locales and hides its active feed when selected.
-- **Hide Posts Tab on Channel Page (v0.14.0)** — Independently hides the **Posts** / **Community** navigation tab across all 5 supported locales and hides its active feed when selected while keeping the adjacent channel search button (`🔍`) intact and replacing YouTube's lagging tab slider with an instant CSS active underline.
+- **Extra Section & Video Speed Control** — Adds a new **Extra** section at the top of the popup with a **Video Speed** stepper (`0.1`–`16`, `Off` by default), supporting `0.1x` `−` / `+` steps as well as unrounded manual decimal entry (such as `1.25`) across all 5 popup locales (`EN`, `RU`, `TR`, `DE`, `FR`). Enforces playback rate directly on HTML5 `<video>` elements while leaving YouTube's built-in gear-menu settings untouched and skipping ad streams.
+- **Hide Channel Info** — Hides the channel header handle, subscriber count, video count, bio/description preview (`...more`), and external attribution links while preserving the channel avatar, title, verification badge, Subscribe button, and all shelf video metadata.
+- **Hide Home Tab on Channel Page** — Independently hides the **Home** navigation tab across all 5 supported locales (`EN`, `RU`, `TR`, `DE`, `FR`) and legacy layouts, and hides the active Home feed when selected without affecting other tabs.
+- **Hide Videos Tab on Channel Page** — Independently hides the **Videos** navigation tab across all 5 supported locales and hides its active feed when selected while keeping video shelves on the channel Home tab untouched.
+- **Hide Shorts Tab on Channel Page** — Independently hides the **Shorts** navigation tab (`Shorts` / `Courts`) and hides its active feed when selected, separate from the channel-feed Shorts shelf and sidebar Shorts toggles.
+- **Hide Playlists Tab on Channel Page** — Independently hides the **Playlists** navigation tab across all 5 supported locales and hides its active feed when selected.
+- **Hide Posts Tab on Channel Page** — Independently hides the **Posts** / **Community** navigation tab across all 5 supported locales.
+
+## 18 December 2026
+- **Export & Import Settings** — Now Users can share their settings with each other.
 
 ## Status
 - Sidebar related scripts: ✅
