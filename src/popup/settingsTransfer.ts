@@ -11,7 +11,28 @@ import {
 
 export const SETTINGS_EXPORT_FORMAT = "veloxtube-settings" as const;
 export const SETTINGS_EXPORT_VERSION = 1 as const;
-export const SETTINGS_EXPORT_FILENAME = "veloxtube-settings-v1.json" as const;
+export const SETTINGS_EXPORT_BASENAME = "veloxtube-settings-v1" as const;
+export const SETTINGS_EXPORT_EXTENSION = ".json" as const;
+export const SETTINGS_EXPORT_FILENAME = `${SETTINGS_EXPORT_BASENAME}${SETTINGS_EXPORT_EXTENSION}` as const;
+
+const INVALID_FILENAME_CHARS = new Set(["<", ">", ":", '"', "/", "\\", "|", "?", "*"]);
+
+const replaceInvalidFilenameChars = (value: string): string => {
+    let sanitized = "";
+    for (const char of value) {
+        const code = char.codePointAt(0) ?? 0;
+        sanitized += code < 32 || INVALID_FILENAME_CHARS.has(char) ? "-" : char;
+    }
+    return sanitized;
+};
+
+export const sanitizeExportFilename = (rawBaseName: string): string => {
+    const trimmed = rawBaseName.trim().replace(/\.json$/i, "");
+    const cleaned = replaceInvalidFilenameChars(trimmed).replace(/^[.\s]+|[.\s]+$/g, "");
+
+    const baseName = cleaned.length > 0 ? cleaned : SETTINGS_EXPORT_BASENAME;
+    return `${baseName}${SETTINGS_EXPORT_EXTENSION}`;
+};
 
 const RELOAD_ON_CHANGE_KEY = "reloadOnChangeEnabled" as const;
 const THEME_KEY = "themePreference" as const;

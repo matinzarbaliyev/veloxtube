@@ -415,6 +415,41 @@
                 />
             </svg>
         </a>
+        <div
+            id="exportFilenameModal"
+            class="export-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="exportFilenameTitle"
+            hidden
+        >
+            <div class="export-modal-card">
+                <div id="exportFilenameTitle" class="export-modal-title">Export Settings</div>
+                <div class="export-filename-field">
+                    <input
+                        id="exportFilenameInput"
+                        class="export-filename-input"
+                        type="text"
+                        value="veloxtube-settings-v1"
+                        spellcheck="false"
+                        autocomplete="off"
+                    />
+                    <span class="export-filename-ext" aria-hidden="true">.json</span>
+                </div>
+                <div class="export-modal-actions">
+                    <button id="exportFilenameCancelBtn" class="settings-btn" type="button">
+                        Cancel
+                    </button>
+                    <button
+                        id="exportFilenameConfirmBtn"
+                        class="settings-btn export-confirm-btn"
+                        type="button"
+                    >
+                        OK
+                    </button>
+                </div>
+            </div>
+        </div>
         <div id="settingsStatusToast" class="settings-toast" role="status" aria-live="polite" hidden></div>
         <script src="index.js"></script>
     </body>

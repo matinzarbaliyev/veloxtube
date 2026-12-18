@@ -10,9 +10,10 @@ import {
     type LocaleCode,
 } from "./i18n";
 import {
-    SETTINGS_EXPORT_FILENAME,
+    SETTINGS_EXPORT_BASENAME,
     SETTINGS_STORAGE_KEYS,
     parseAndSanitizeSettingsImport,
+    sanitizeExportFilename,
     serializeSettingsExport,
     type VeloxTubeSettings,
 } from "./settingsTransfer";
@@ -720,14 +721,14 @@ type ShowSaveFilePickerFn = (options: {
 const SETTINGS_TOAST_DURATION_MS = 2600;
 const BLOB_REVOKE_DELAY_MS = 10000;
 
-const saveSerializedSettings = async (serialized: string): Promise<void> => {
+const saveSerializedSettings = async (serialized: string, filename: string): Promise<void> => {
     if (typeof browser !== "undefined" && typeof browser.downloads?.download === "function") {
         const blob = new window.Blob([serialized], { type: "application/json" });
         const objectUrl = window.URL.createObjectURL(blob);
         try {
             await browser.downloads.download({
                 url: objectUrl,
-                filename: SETTINGS_EXPORT_FILENAME,
+                filename,
                 conflictAction: "uniquify",
                 saveAs: false,
             });
@@ -747,7 +748,7 @@ const saveSerializedSettings = async (serialized: string): Promise<void> => {
     if (typeof picker === "function") {
         try {
             const handle = await picker({
-                suggestedName: SETTINGS_EXPORT_FILENAME,
+                suggestedName: filename,
                 types: [
                     {
                         description: "JSON",
@@ -768,7 +769,7 @@ const saveSerializedSettings = async (serialized: string): Promise<void> => {
 
     const link = document.createElement("a");
     link.href = `data:application/json;charset=utf-8,${encodeURIComponent(serialized)}`;
-    link.download = SETTINGS_EXPORT_FILENAME;
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -800,6 +801,10 @@ const bindSettingsTransfer = (): void => {
     const exportButton = getButton("exportSettingsBtn");
     const importButton = getButton("importSettingsBtn");
     const importInput = getInput("importSettingsInput");
+    const exportModal = getElement("exportFilenameModal");
+    const exportFilenameInput = getInput("exportFilenameInput");
+    const exportCancelButton = getButton("exportFilenameCancelBtn");
+    const exportConfirmButton = getButton("exportFilenameConfirmBtn");
     const statusToast = getElement("settingsStatusToast");
     let toastTimer: number | undefined;
 
@@ -824,17 +829,53 @@ const bindSettingsTransfer = (): void => {
         displayToast(message, "error");
     };
 
-    exportButton.addEventListener("click", () => {
+    const openExportModal = (): void => {
+        exportFilenameInput.value = SETTINGS_EXPORT_BASENAME;
+        exportModal.hidden = false;
+        exportFilenameInput.focus();
+        exportFilenameInput.select();
+    };
+
+    const closeExportModal = (): void => {
+        exportModal.hidden = true;
+        exportButton.focus();
+    };
+
+    const confirmExport = (): void => {
+        const filename = sanitizeExportFilename(exportFilenameInput.value);
+        exportModal.hidden = true;
+        exportButton.focus();
+
         void browser.storage.local
             .get([...SETTINGS_STORAGE_KEYS])
             .then(async (stored) => {
                 const serialized = serializeSettingsExport(stored);
-                await saveSerializedSettings(serialized);
+                await saveSerializedSettings(serialized, filename);
                 showSettingsStatus(TRANSLATIONS[currentLocale].ui.settingsExported);
             })
             .catch((error: unknown) => {
                 console.error("VeloxTube: settings export failed", error);
             });
+    };
+
+    exportButton.addEventListener("click", openExportModal);
+    exportCancelButton.addEventListener("click", closeExportModal);
+    exportConfirmButton.addEventListener("click", confirmExport);
+
+    exportFilenameInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            confirmExport();
+        } else if (event.key === "Escape") {
+            event.preventDefault();
+            closeExportModal();
+        }
+    });
+
+    exportModal.addEventListener("click", (event) => {
+        if (event.target === exportModal) {
+            closeExportModal();
+        }
     });
 
     importButton.addEventListener("click", () => {

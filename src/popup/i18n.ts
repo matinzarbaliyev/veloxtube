@@ -96,6 +96,9 @@ export interface PopupTranslations {
         readonly settingsExported: string;
         readonly settingsImported: string;
         readonly settingsImportError: string;
+        readonly exportModalTitle: string;
+        readonly exportConfirm: string;
+        readonly exportCancel: string;
         readonly newBadge: string;
         readonly githubRepo: string;
     };
@@ -129,6 +132,9 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             settingsExported: "Settings file saved to Downloads",
             settingsImported: "Settings imported",
             settingsImportError: "Invalid settings file",
+            exportModalTitle: "Export Settings",
+            exportConfirm: "OK",
+            exportCancel: "Cancel",
             newBadge: "NEW",
             githubRepo: "GitHub repository",
         },
@@ -213,6 +219,9 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             settingsExported: "Файл настроек сохранён в Загрузки",
             settingsImported: "Настройки импортированы",
             settingsImportError: "Неверный файл настроек",
+            exportModalTitle: "Экспорт настроек",
+            exportConfirm: "ОК",
+            exportCancel: "Отмена",
             newBadge: "НОВОЕ",
             githubRepo: "Репозиторий GitHub",
         },
@@ -297,6 +306,9 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             settingsExported: "Ayar dosyası İndirilenler'e kaydedildi",
             settingsImported: "Ayarlar içe aktarıldı",
             settingsImportError: "Geçersiz ayar dosyası",
+            exportModalTitle: "Ayarları Dışa Aktar",
+            exportConfirm: "Tamam",
+            exportCancel: "İptal",
             newBadge: "YENİ",
             githubRepo: "GitHub deposu",
         },
@@ -381,6 +393,9 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             settingsExported: "Einstellungsdatei unter Downloads gespeichert",
             settingsImported: "Einstellungen importiert",
             settingsImportError: "Ungültige Einstellungsdatei",
+            exportModalTitle: "Einstellungen exportieren",
+            exportConfirm: "OK",
+            exportCancel: "Abbrechen",
             newBadge: "NEU",
             githubRepo: "GitHub-Repository",
         },
@@ -465,6 +480,9 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             settingsExported: "Fichier de paramètres enregistré dans Téléchargements",
             settingsImported: "Paramètres importés",
             settingsImportError: "Fichier de paramètres invalide",
+            exportModalTitle: "Exporter les paramètres",
+            exportConfirm: "OK",
+            exportCancel: "Annuler",
             newBadge: "NOUVEAU",
             githubRepo: "Dépôt GitHub",
         },
@@ -629,6 +647,9 @@ interface PopupTranslationTargets {
     readonly settingsTransferLabel: HTMLElement | null;
     readonly exportSettingsButton: HTMLElement | null;
     readonly importSettingsButton: HTMLElement | null;
+    readonly exportModalTitle: HTMLElement | null;
+    readonly exportConfirmButton: HTMLElement | null;
+    readonly exportCancelButton: HTMLElement | null;
     readonly newBadges: readonly HTMLElement[];
     readonly githubLink: HTMLElement | null;
     readonly sectionHeadings: readonly KeyedElement<SectionKey>[];
@@ -746,6 +767,9 @@ const getTranslationTargets = (root: Document): PopupTranslationTargets => {
         settingsTransferLabel: root.getElementById("settingsTransferLabel"),
         exportSettingsButton: root.getElementById("exportSettingsBtn"),
         importSettingsButton: root.getElementById("importSettingsBtn"),
+        exportModalTitle: root.getElementById("exportFilenameTitle"),
+        exportConfirmButton: root.getElementById("exportFilenameConfirmBtn"),
+        exportCancelButton: root.getElementById("exportFilenameCancelBtn"),
         newBadges: [...root.querySelectorAll<HTMLElement>("[data-badge]")],
         githubLink: root.querySelector<HTMLElement>("a.github"),
         sectionHeadings: collectSectionHeadings(root),
@@ -853,6 +877,18 @@ const applyControlsTranslations = (
 
     if (targets.importSettingsButton) {
         targets.importSettingsButton.textContent = dictionary.ui.importSettings;
+    }
+
+    if (targets.exportModalTitle) {
+        targets.exportModalTitle.textContent = dictionary.ui.exportModalTitle;
+    }
+
+    if (targets.exportConfirmButton) {
+        targets.exportConfirmButton.textContent = dictionary.ui.exportConfirm;
+    }
+
+    if (targets.exportCancelButton) {
+        targets.exportCancelButton.textContent = dictionary.ui.exportCancel;
     }
 
     for (const badge of targets.newBadges) {
