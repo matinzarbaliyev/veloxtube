@@ -124,8 +124,8 @@ During that day, exntension is finally being approved!!!
 ## 18 December 2026
 - **Export & Import Settings** — Now Users can share their settings with each other.
 
-## 19 December 2026 (v0.16.0)
-- **Auto-update** — Adds a background auto-update engine using `alarms` and `runtime.onUpdateAvailable` (with periodic update checks on Chromium) and a popup **Auto-update** toggle across all 5 locales.
+## 19 December 2026
+- **Auto-update** — Adds an **Auto-update** toggle in the popup across all 5 supported locales (`EN`, `RU`, `TR`, `DE`, `FR`) and a background engine using `alarms` to check for and apply store updates automatically.
 
 ## Status
 - Sidebar related scripts: ✅
