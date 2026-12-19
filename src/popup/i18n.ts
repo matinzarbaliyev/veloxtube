@@ -83,6 +83,8 @@ export interface PopupTranslations {
         readonly themeOptions: Readonly<Record<ThemeOptionKey, string>>;
         readonly reloadOnChange: string;
         readonly reloadTooltip: string;
+        readonly autoUpdate: string;
+        readonly autoUpdateTooltip: string;
         readonly maxVideos: string;
         readonly maxVideosOffPlaceholder: string;
         readonly decreaseMaxVideos: string;
@@ -119,6 +121,9 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             reloadOnChange: "Reload Tab on Change",
             reloadTooltip:
                 "On: the active YouTube tab reloads after each change. Off: changes apply live with no reload. Theme and language never reload.",
+            autoUpdate: "Auto-update",
+            autoUpdateTooltip:
+                "On: VeloxTube applies new versions from the Chrome Web Store / Firefox Add-ons as soon as they are found. Off: the browser updates it on its own schedule. Unpacked or temporary installs never update.",
             maxVideos: "Max Videos",
             maxVideosOffPlaceholder: "Off",
             decreaseMaxVideos: "Decrease max videos",
@@ -206,6 +211,9 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             reloadOnChange: "Обновлять вкладку",
             reloadTooltip:
                 "Вкл: активная вкладка YouTube перезагружается после каждого изменения. Выкл: изменения применяются сразу без перезагрузки. Тема и язык вкладку не перезагружают.",
+            autoUpdate: "Автообновление",
+            autoUpdateTooltip:
+                "Вкл: VeloxTube применяет новые версии из Chrome Web Store / Firefox Add-ons сразу после обнаружения. Выкл: браузер обновляет расширение по своему расписанию. Распакованные и временные установки не обновляются.",
             maxVideos: "Макс. видео",
             maxVideosOffPlaceholder: "Выкл",
             decreaseMaxVideos: "Уменьшить лимит видео",
@@ -293,6 +301,9 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             reloadOnChange: "Değişince sekmeyi yenile",
             reloadTooltip:
                 "Açık: Her değişiklikten sonra etkin YouTube sekmesi yenilenir. Kapalı: Değişiklikler yenilemeden anında uygulanır. Tema ve dil sekmeyi asla yenilemez.",
+            autoUpdate: "Otomatik güncelleme",
+            autoUpdateTooltip:
+                "Açık: VeloxTube, Chrome Web Store / Firefox Add-ons üzerinden bulunan yeni sürümleri hemen uygular. Kapalı: Tarayıcı kendi takvimine göre günceller. Paketsiz veya geçici kurulumlar güncellenmez.",
             maxVideos: "Maks. video",
             maxVideosOffPlaceholder: "Kapalı",
             decreaseMaxVideos: "Video sınırını azalt",
@@ -380,6 +391,9 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             reloadOnChange: "Tab bei Änderung neu laden",
             reloadTooltip:
                 "Ein: Der aktive YouTube-Tab wird nach jeder Änderung neu geladen. Aus: Änderungen gelten sofort ohne Neuladen. Design und Sprache laden nie neu.",
+            autoUpdate: "Auto-Update",
+            autoUpdateTooltip:
+                "Ein: VeloxTube wendet neue Versionen aus dem Chrome Web Store / Firefox Add-ons sofort nach dem Fund an. Aus: Der Browser aktualisiert nach eigenem Zeitplan. Entpackte oder temporäre Installationen werden nie aktualisiert.",
             maxVideos: "Max. Videos",
             maxVideosOffPlaceholder: "Aus",
             decreaseMaxVideos: "Videolimit verringern",
@@ -467,6 +481,9 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             reloadOnChange: "Actualiser l'onglet",
             reloadTooltip:
                 "Activé : l'onglet YouTube actif est actualisé après chaque modification. Désactivé : les changements s'appliquent en direct. Le thème et la langue n'actualisent jamais l'onglet.",
+            autoUpdate: "Mise à jour auto",
+            autoUpdateTooltip:
+                "Activé : VeloxTube applique les nouvelles versions du Chrome Web Store / Firefox Add-ons dès qu'elles sont détectées. Désactivé : le navigateur met à jour selon son propre calendrier. Les installations temporaires ou non empaquetées ne sont jamais mises à jour.",
             maxVideos: "Vidéos max.",
             maxVideosOffPlaceholder: "Aucun",
             decreaseMaxVideos: "Réduire la limite de vidéos",
@@ -636,6 +653,8 @@ interface PopupTranslationTargets {
     readonly themeOptions: readonly KeyedElement<ThemeOptionKey>[];
     readonly reloadLabel: HTMLElement | null;
     readonly reloadTooltipIcon: HTMLElement | null;
+    readonly autoUpdateLabel: HTMLElement | null;
+    readonly autoUpdateTooltipIcon: HTMLElement | null;
     readonly maxVideosLabels: readonly HTMLElement[];
     readonly maxVideosInputs: readonly HTMLElement[];
     readonly decreaseMaxVideosButtons: readonly HTMLElement[];
@@ -756,6 +775,8 @@ const getTranslationTargets = (root: Document): PopupTranslationTargets => {
         themeOptions: collectThemeOptions(themeMenu),
         reloadLabel: root.querySelector<HTMLElement>('label[for="reloadOnChangeEnabled"]'),
         reloadTooltipIcon: root.querySelector<HTMLElement>(".reload-row .info-icon"),
+        autoUpdateLabel: root.querySelector<HTMLElement>('label[for="autoUpdateEnabled"]'),
+        autoUpdateTooltipIcon: root.querySelector<HTMLElement>(".auto-update-row .info-icon"),
         maxVideosLabels: collectElementsBySelector(root, MAX_VIDEOS_LABEL_SELECTORS),
         maxVideosInputs: collectElementsById(root, MAX_VIDEOS_INPUT_IDS),
         decreaseMaxVideosButtons: collectElementsById(root, DECREASE_MAX_VIDEOS_BUTTON_IDS),
@@ -834,6 +855,12 @@ const applyControlsTranslations = (
     }
 
     targets.reloadTooltipIcon?.setAttribute("data-tip", dictionary.ui.reloadTooltip);
+
+    if (targets.autoUpdateLabel) {
+        targets.autoUpdateLabel.textContent = dictionary.ui.autoUpdate;
+    }
+
+    targets.autoUpdateTooltipIcon?.setAttribute("data-tip", dictionary.ui.autoUpdateTooltip);
 
     for (const label of targets.maxVideosLabels) {
         label.textContent = dictionary.ui.maxVideos;

@@ -10,6 +10,7 @@ VeloxTube is a minimal extension for Firefox and Chromium-based browsers (Chrome
 - Feeds: hides the topic bar and in-feed sponsored cards.
 - Video page: hides the Join, Thanks, and Share buttons.
 - Channel page: hides the Join button.
+- Auto-update: automatically applies store updates when found (toggleable in the popup).
 
 ## Privacy
 
@@ -22,6 +23,7 @@ The extension's manifest declares `data_collection_permissions.required: ["none"
 ## Permissions
 
 - `storage` — saves the toggle states locally.
+- `alarms` — schedules the periodic update check.
 - `*://*.youtube.com/*` — lets the content script hide elements on YouTube pages.
 
 No other permissions are requested.
@@ -64,6 +66,10 @@ To check a build, unpack the submitted archive and diff its files against the ma
 The build tools are esbuild 0.28.2 (MIT), web-ext 10.8.0 (MPL-2.0), and extension.js 4.4.0 (MIT), installed from npm as dev dependencies. No build step uses a commercial or web-based tool, and the extension loads no remote code at runtime. Package this repository as the source archive without `dist/`, `node_modules/`, `web-ext-artifacts/`, `released/`, or `.git/`; all of them are generated or local.
 
 The version is read from `src/manifest.json`. Bump it there and in `package.json` before every upload, because AMO and the Chrome Web Store reject a version number that already exists.
+
+### Verifying auto-update
+
+Install version N from a store or self-signed build, publish N+1, and check that the extension updates without a reinstall. In Chrome, `chrome://extensions` → "Update" forces a check. In Firefox, `about:addons` → gear → "Check for Updates".
 
 ## Disclaimer
 

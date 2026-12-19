@@ -1,3 +1,4 @@
+import { AUTO_UPDATE_DEFAULT, AUTO_UPDATE_KEY } from "../shared/autoUpdateKeys";
 import {
     DEFAULT_LOCALE,
     FEATURE_TOGGLE_KEYS,
@@ -49,8 +50,15 @@ const VIDEO_SPEED_NORMAL = 1;
 const VIDEO_SPEED_MIN = 0.1;
 const VIDEO_SPEED_MAX = 16;
 
-export const BOOLEAN_SETTING_KEYS = [...FEATURE_TOGGLE_KEYS, RELOAD_ON_CHANGE_KEY] as const;
-export type BooleanSettingKey = FeatureToggleKey | typeof RELOAD_ON_CHANGE_KEY;
+export const BOOLEAN_SETTING_KEYS = [
+    ...FEATURE_TOGGLE_KEYS,
+    RELOAD_ON_CHANGE_KEY,
+    AUTO_UPDATE_KEY,
+] as const;
+export type BooleanSettingKey =
+    | FeatureToggleKey
+    | typeof RELOAD_ON_CHANGE_KEY
+    | typeof AUTO_UPDATE_KEY;
 
 export const SETTINGS_STORAGE_KEYS = [
     ...BOOLEAN_SETTING_KEYS,
@@ -118,7 +126,17 @@ const normalizeVideoSpeed = (value: unknown): number => {
     return clamped === VIDEO_SPEED_NORMAL ? VIDEO_SPEED_DEFAULT : clamped;
 };
 
-const getBooleanDefault = (key: BooleanSettingKey): boolean => key === RELOAD_ON_CHANGE_KEY;
+const getBooleanDefault = (key: BooleanSettingKey): boolean => {
+    if (key === RELOAD_ON_CHANGE_KEY) {
+        return true;
+    }
+
+    if (key === AUTO_UPDATE_KEY) {
+        return AUTO_UPDATE_DEFAULT;
+    }
+
+    return false;
+};
 
 const sanitizeBooleanSettings = (
     raw: Record<string, unknown>,

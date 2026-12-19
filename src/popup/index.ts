@@ -1,3 +1,4 @@
+import { AUTO_UPDATE_DEFAULT, AUTO_UPDATE_KEY } from "../shared/autoUpdateKeys";
 import {
     DEFAULT_LOCALE,
     LANGUAGE_KEY,
@@ -67,13 +68,14 @@ const KEYS = [
     "sidebarSubscriptionsMenuEnabled",
     "inFeedAdsEnabled",
     "reloadOnChangeEnabled",
+    "autoUpdateEnabled",
 ] as const;
 
 type Key = (typeof KEYS)[number];
 type ExpectTrue<T extends true> = T;
 export type AssertFeatureKeysMatch = ExpectTrue<
-    Exclude<Key, "reloadOnChangeEnabled"> extends FeatureToggleKey
-        ? FeatureToggleKey extends Exclude<Key, "reloadOnChangeEnabled">
+    Exclude<Key, "reloadOnChangeEnabled" | typeof AUTO_UPDATE_KEY> extends FeatureToggleKey
+        ? FeatureToggleKey extends Exclude<Key, "reloadOnChangeEnabled" | typeof AUTO_UPDATE_KEY>
             ? true
             : false
         : false
@@ -184,6 +186,7 @@ const DEFAULTS: Record<Key, boolean> = {
     sidebarSubscriptionsMenuEnabled: false,
     inFeedAdsEnabled: false,
     reloadOnChangeEnabled: true,
+    [AUTO_UPDATE_KEY]: AUTO_UPDATE_DEFAULT,
 };
 
 const getElement = (id: string): HTMLElement => {
@@ -416,7 +419,7 @@ for (const [key, input] of inputs) {
 
         const saved = browser.storage.local.set({ [key]: input.checked });
 
-        if (key !== "reloadOnChangeEnabled" && reloadOnChange) {
+        if (key !== "reloadOnChangeEnabled" && key !== AUTO_UPDATE_KEY && reloadOnChange) {
             void saved.then(reloadTabIfEnabled);
         }
     });
