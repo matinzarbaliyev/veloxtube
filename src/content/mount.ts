@@ -1,64 +1,71 @@
-import { initHomeShorts } from "./home/homeShorts"
-import { initHomeMixes } from "./home/homeMixes"
-import { initHomeVideoMetadata } from "./home/homeVideoMetadata"
-import { initHomeProfilePictures } from "./home/homeProfilePictures"
-import { initYoutubeFeaturedHider } from "./home/youtubeFeatured"
-import { initHomeFeedHider } from "./home/homeReccommended"
-import { initSubcriptionsButtonHider } from "./home/homeSubcriptionsButton"
-import { initHomeYoutubePlayablesHider } from "./home/homeYoutubePlayables"
-import { initHomeTopicBarHider } from "./home/homeTopicBar"
+import { initHomeShorts } from "./home/homeShorts";
+import { initHomeMixes } from "./home/homeMixes";
+import { initHomeVideoMetadata } from "./home/homeVideoMetadata";
+import { initHomeProfilePictures } from "./home/homeProfilePictures";
+import { initYoutubeFeaturedHider } from "./home/youtubeFeatured";
+import { initHomeFeedHider } from "./home/homeReccommended";
+import { initSubcriptionsButtonHider } from "./home/homeSubcriptionsButton";
+import { initHomeYoutubePlayablesHider } from "./home/homeYoutubePlayables";
+import { initHomeTopicBarHider } from "./home/homeTopicBar";
 import {
     DEFAULT_HOME_VIDEO_LIMIT,
     HOME_VIDEO_LIMIT_KEY,
     initHomeVideoLimit,
     normalizeHomeVideoLimit,
-} from "./home/homeVideoLimit"
-import { initSearchShortsHider } from "./search/searchShorts"
-import { initSearchTopicBarHider } from "./search/searchTopicBar"
-import { initSearchChannelsHider } from "./search/searchChannels"
-import { initSearchAIGeneratedSummariesHider } from "./search/searchAIGeneratedSummaryOfVideo"
-import { initSidebarShorts } from "./sidebar/sidebarShorts"
-import { initSidebarFooter } from "./sidebar/sidebarFooter"
-import { initMoreFromYouTube } from "./sidebar/moreFromYouTube"
-import { initExploreMenu } from "./sidebar/exploreMenu"
-import { initSubcriptionsMenuHider } from "./sidebar/sidebarSubscriptons"
-import { initTopLogo } from "./masthead/topLogo"
-import { initNotificationBell } from "./masthead/notificationBell"
-import { initMicButton } from "./masthead/micButton"
-import { initVideoJoinButtonHider } from "./video/videoJoinButton"
-import { initVideoThanksButton } from "./video/showSupport"
-import { initVideoShareButtonHider } from "./video/videoShareButton"
-import { initRelatedVideosHider } from "./video/videoRelatedVideos"
-import { initVideoTopicBarHider } from "./video/videoTopicBar"
-import { initVideoMixes } from "./video/videoMixes"
-import { initVideoMetadata } from "./video/videoMetadata"
-import { initVideoCommentsHider } from "./video/videoComments"
-import { initvideoDescriptionHider } from "./video/videoDescription"
-import { initLiveChatHider } from "./video/videoLiveChat"
-import { initVideoMoreActionsHiders } from "./video/videoMoreActions"
+} from "./home/homeVideoLimit";
+import {
+    DEFAULT_HOME_VIDEO_DURATION,
+    HOME_MAX_DURATION_KEY,
+    HOME_MIN_DURATION_KEY,
+    initHomeVideoDuration,
+    normalizeHomeVideoDuration,
+} from "./home/homeVideoDuration";
+import { initSearchShortsHider } from "./search/searchShorts";
+import { initSearchTopicBarHider } from "./search/searchTopicBar";
+import { initSearchChannelsHider } from "./search/searchChannels";
+import { initSearchAIGeneratedSummariesHider } from "./search/searchAIGeneratedSummaryOfVideo";
+import { initSidebarShorts } from "./sidebar/sidebarShorts";
+import { initSidebarFooter } from "./sidebar/sidebarFooter";
+import { initMoreFromYouTube } from "./sidebar/moreFromYouTube";
+import { initExploreMenu } from "./sidebar/exploreMenu";
+import { initSubcriptionsMenuHider } from "./sidebar/sidebarSubscriptons";
+import { initTopLogo } from "./masthead/topLogo";
+import { initNotificationBell } from "./masthead/notificationBell";
+import { initMicButton } from "./masthead/micButton";
+import { initVideoJoinButtonHider } from "./video/videoJoinButton";
+import { initVideoThanksButton } from "./video/showSupport";
+import { initVideoShareButtonHider } from "./video/videoShareButton";
+import { initRelatedVideosHider } from "./video/videoRelatedVideos";
+import { initVideoTopicBarHider } from "./video/videoTopicBar";
+import { initVideoMixes } from "./video/videoMixes";
+import { initVideoMetadata } from "./video/videoMetadata";
+import { initVideoCommentsHider } from "./video/videoComments";
+import { initvideoDescriptionHider } from "./video/videoDescription";
+import { initLiveChatHider } from "./video/videoLiveChat";
+import { initVideoMoreActionsHiders } from "./video/videoMoreActions";
 import {
     DEFAULT_VIDEO_RELATED_LIMIT,
     VIDEO_RELATED_LIMIT_KEY,
     initVideoRelatedLimit,
     normalizeVideoRelatedLimit,
-} from "./video/videoRelatedLimit"
-import { initChannelJoinButton } from "./channel/joinButton"
-import { initChannelWallpaperHider } from "./channel/channelWallpaper"
-import { initChannelInfoHider } from "./channel/channelInfo"
-import { initChannelHomeTabHider } from "./channel/channelHomeTab"
-import { initChannelVideosTabHider } from "./channel/channelVideosTab"
-import { initChannelShortsTabHider } from "./channel/channelShortsTab"
-import { initChannelPlaylistsTabHider } from "./channel/channelPlaylistsTab"
-import { initChannelPostsTabHider } from "./channel/channelPostsTab"
-import { initChannelFeaturedContentHider } from "./channel/channelFeaturedContent"
-import { initChannelShortsHider } from "./channel/channelShorts"
-import { initInFeedAds } from "./feeds/inFeedAds"
+} from "./video/videoRelatedLimit";
+import { initChannelJoinButton } from "./channel/joinButton";
+import { initChannelWallpaperHider } from "./channel/channelWallpaper";
+import { initChannelInfoHider } from "./channel/channelInfo";
+import { initChannelHomeTabHider } from "./channel/channelHomeTab";
+import { initChannelVideosTabHider } from "./channel/channelVideosTab";
+import { initChannelShortsTabHider } from "./channel/channelShortsTab";
+import { initChannelPlaylistsTabHider } from "./channel/channelPlaylistsTab";
+import { initChannelPostsTabHider } from "./channel/channelPostsTab";
+import { initChannelFeaturedContentHider } from "./channel/channelFeaturedContent";
+import { initChannelShortsHider } from "./channel/channelShorts";
+import { initInFeedAds } from "./feeds/inFeedAds";
 import {
     DEFAULT_VIDEO_PLAYBACK_SPEED,
     VIDEO_PLAYBACK_SPEED_KEY,
     initVideoPlaybackSpeed,
     normalizeVideoPlaybackSpeed,
-} from "./extra/videoPlaybackSpeed"
+} from "./extra/videoPlaybackSpeed";
 
 const DEFAULTS = Object.freeze({
     inFeedAdsEnabled: false,
@@ -104,12 +111,12 @@ const DEFAULTS = Object.freeze({
     channelPostsTabEnabled: false,
     channelFeaturedContentEnabled: false,
     channelShortsEnabled: false,
-} as const satisfies Record<string, boolean>)
+} as const satisfies Record<string, boolean>);
 
-type FlagKey = keyof typeof DEFAULTS
-type Flags = Record<FlagKey, boolean>
+type FlagKey = keyof typeof DEFAULTS;
+type Flags = Record<FlagKey, boolean>;
 
-const KEYS = Object.keys(DEFAULTS) as FlagKey[]
+const KEYS = Object.keys(DEFAULTS) as FlagKey[];
 
 const FEATURES: Record<FlagKey, (enabled: boolean) => void> = {
     inFeedAdsEnabled: initInFeedAds,
@@ -155,102 +162,133 @@ const FEATURES: Record<FlagKey, (enabled: boolean) => void> = {
     channelPostsTabEnabled: initChannelPostsTabHider,
     channelFeaturedContentEnabled: initChannelFeaturedContentHider,
     channelShortsEnabled: initChannelShortsHider,
-}
+};
 
 const HOME_FILTER_KEYS: readonly FlagKey[] = [
     "homeMixesEnabled",
     "homeShortsEnabled",
     "inFeedAdsEnabled",
-]
+];
 
 const VIDEO_RELATED_FILTER_KEYS: readonly FlagKey[] = [
     "videoMixesEnabled",
     "inFeedAdsEnabled",
     "videoShowRelatedVideosEnabled",
-]
+];
 
-let flags: Flags = { ...DEFAULTS }
-let applied: Flags | null = null
-let homeVideoLimit: number = DEFAULT_HOME_VIDEO_LIMIT
-let appliedHomeVideoLimit: number | null = null
-let videoRelatedLimit: number = DEFAULT_VIDEO_RELATED_LIMIT
-let appliedVideoRelatedLimit: number | null = null
-let videoPlaybackSpeed: number = DEFAULT_VIDEO_PLAYBACK_SPEED
-let appliedVideoPlaybackSpeed: number | null = null
-let scheduled = false
-let active = false
-let teardown: (() => void) | null = null
+let flags: Flags = { ...DEFAULTS };
+let applied: Flags | null = null;
+let homeVideoLimit: number = DEFAULT_HOME_VIDEO_LIMIT;
+let appliedHomeVideoLimit: number | null = null;
+let homeMinDuration: number = DEFAULT_HOME_VIDEO_DURATION;
+let homeMaxDuration: number = DEFAULT_HOME_VIDEO_DURATION;
+let appliedHomeMinDuration: number | null = null;
+let appliedHomeMaxDuration: number | null = null;
+let videoRelatedLimit: number = DEFAULT_VIDEO_RELATED_LIMIT;
+let appliedVideoRelatedLimit: number | null = null;
+let videoPlaybackSpeed: number = DEFAULT_VIDEO_PLAYBACK_SPEED;
+let appliedVideoPlaybackSpeed: number | null = null;
+let scheduled = false;
+let active = false;
+let teardown: (() => void) | null = null;
 
 const runFeature = (key: FlagKey): void => {
     try {
-        FEATURES[key](flags[key])
+        FEATURES[key](flags[key]);
     } catch (error) {
-        console.error(`VeloxTube: feature failed: ${key}`, error)
+        console.error(`VeloxTube: feature failed: ${key}`, error);
     }
-}
+};
 
 const runHomeVideoLimit = (): void => {
     try {
-        initHomeVideoLimit(homeVideoLimit)
+        initHomeVideoLimit(homeVideoLimit);
     } catch (error) {
-        console.error(`VeloxTube: feature failed: ${HOME_VIDEO_LIMIT_KEY}`, error)
+        console.error(`VeloxTube: feature failed: ${HOME_VIDEO_LIMIT_KEY}`, error);
     }
-}
+};
+
+const runHomeVideoDuration = (): void => {
+    try {
+        initHomeVideoDuration(homeMinDuration, homeMaxDuration);
+    } catch (error) {
+        console.error(
+            `VeloxTube: feature failed: ${HOME_MIN_DURATION_KEY}/${HOME_MAX_DURATION_KEY}`,
+            error,
+        );
+    }
+};
 
 const runVideoRelatedLimit = (): void => {
     try {
-        initVideoRelatedLimit(videoRelatedLimit)
+        initVideoRelatedLimit(videoRelatedLimit);
     } catch (error) {
-        console.error(`VeloxTube: feature failed: ${VIDEO_RELATED_LIMIT_KEY}`, error)
+        console.error(`VeloxTube: feature failed: ${VIDEO_RELATED_LIMIT_KEY}`, error);
     }
-}
+};
 
 const runVideoPlaybackSpeed = (): void => {
     try {
-        initVideoPlaybackSpeed(videoPlaybackSpeed)
+        initVideoPlaybackSpeed(videoPlaybackSpeed);
     } catch (error) {
-        console.error(`VeloxTube: feature failed: ${VIDEO_PLAYBACK_SPEED_KEY}`, error)
+        console.error(`VeloxTube: feature failed: ${VIDEO_PLAYBACK_SPEED_KEY}`, error);
     }
-}
+};
 
 const hydrateFlags = (stored: Record<string, unknown>): Flags => {
-    const nextFlags: Flags = { ...DEFAULTS }
+    const nextFlags: Flags = { ...DEFAULTS };
     for (const key of KEYS) {
-        const value = stored[key]
+        const value = stored[key];
         if (typeof value === "boolean") {
-            nextFlags[key] = value
+            nextFlags[key] = value;
         }
     }
-    return nextFlags
-}
+    return nextFlags;
+};
 
 const apply = (): void => {
-    scheduled = false
-    if (!active) return
+    scheduled = false;
+    if (!active) return;
 
-    const currentApplied = applied
+    const currentApplied = applied;
     const homeFilterChanged =
         currentApplied !== null &&
-        HOME_FILTER_KEYS.some((key) => currentApplied[key] !== flags[key])
+        HOME_FILTER_KEYS.some((key) => currentApplied[key] !== flags[key]);
     const videoRelatedFilterChanged =
         currentApplied !== null &&
-        VIDEO_RELATED_FILTER_KEYS.some((key) => currentApplied[key] !== flags[key])
+        VIDEO_RELATED_FILTER_KEYS.some((key) => currentApplied[key] !== flags[key]);
 
     for (const key of KEYS) {
         if (currentApplied === null || currentApplied[key] !== flags[key]) {
-            runFeature(key)
+            runFeature(key);
         }
     }
 
-    applied = flags
+    applied = flags;
+
+    const homeDurationChanged =
+        appliedHomeMinDuration !== null &&
+        appliedHomeMaxDuration !== null &&
+        (appliedHomeMinDuration !== homeMinDuration || appliedHomeMaxDuration !== homeMaxDuration);
+
+    if (
+        appliedHomeMinDuration === null ||
+        appliedHomeMaxDuration === null ||
+        appliedHomeMinDuration !== homeMinDuration ||
+        appliedHomeMaxDuration !== homeMaxDuration
+    ) {
+        runHomeVideoDuration();
+        appliedHomeMinDuration = homeMinDuration;
+        appliedHomeMaxDuration = homeMaxDuration;
+    }
 
     if (
         appliedHomeVideoLimit === null ||
         appliedHomeVideoLimit !== homeVideoLimit ||
-        (homeVideoLimit > 0 && homeFilterChanged)
+        (homeVideoLimit > 0 && (homeFilterChanged || homeDurationChanged))
     ) {
-        runHomeVideoLimit()
-        appliedHomeVideoLimit = homeVideoLimit
+        runHomeVideoLimit();
+        appliedHomeVideoLimit = homeVideoLimit;
     }
 
     if (
@@ -258,119 +296,151 @@ const apply = (): void => {
         appliedVideoRelatedLimit !== videoRelatedLimit ||
         (videoRelatedLimit > 0 && videoRelatedFilterChanged)
     ) {
-        runVideoRelatedLimit()
-        appliedVideoRelatedLimit = videoRelatedLimit
+        runVideoRelatedLimit();
+        appliedVideoRelatedLimit = videoRelatedLimit;
     }
 
-    if (
-        appliedVideoPlaybackSpeed === null ||
-        appliedVideoPlaybackSpeed !== videoPlaybackSpeed
-    ) {
-        runVideoPlaybackSpeed()
-        appliedVideoPlaybackSpeed = videoPlaybackSpeed
+    if (appliedVideoPlaybackSpeed === null || appliedVideoPlaybackSpeed !== videoPlaybackSpeed) {
+        runVideoPlaybackSpeed();
+        appliedVideoPlaybackSpeed = videoPlaybackSpeed;
     }
-}
+};
 
 const schedule = (): void => {
-    if (scheduled || !active) return
-    scheduled = true
-    queueMicrotask(apply)
-}
+    if (scheduled || !active) return;
+    scheduled = true;
+    queueMicrotask(apply);
+};
 
 const onStorageChanged: Parameters<typeof browser.storage.onChanged.addListener>[0] = (
     changes,
     area,
 ) => {
-    if (area !== "local") return
+    if (area !== "local") return;
 
-    let dirty = false
+    let dirty = false;
     for (const key of KEYS) {
-        const change = changes[key]
-        if (!change) continue
+        const change = changes[key];
+        if (!change) continue;
 
-        const next = typeof change.newValue === "boolean" ? change.newValue : DEFAULTS[key]
+        const next = typeof change.newValue === "boolean" ? change.newValue : DEFAULTS[key];
         if (next !== flags[key]) {
-            flags = { ...flags, [key]: next }
-            dirty = true
+            flags = { ...flags, [key]: next };
+            dirty = true;
         }
     }
 
-    const limitChange = changes[HOME_VIDEO_LIMIT_KEY]
+    const limitChange = changes[HOME_VIDEO_LIMIT_KEY];
     if (limitChange) {
-        const nextLimit = normalizeHomeVideoLimit(limitChange.newValue)
+        const nextLimit = normalizeHomeVideoLimit(limitChange.newValue);
         if (nextLimit !== homeVideoLimit) {
-            homeVideoLimit = nextLimit
-            dirty = true
+            homeVideoLimit = nextLimit;
+            dirty = true;
         }
     }
 
-    const relatedLimitChange = changes[VIDEO_RELATED_LIMIT_KEY]
+    const minDurationChange = changes[HOME_MIN_DURATION_KEY];
+    if (minDurationChange) {
+        const nextMinDuration = normalizeHomeVideoDuration(minDurationChange.newValue);
+        if (nextMinDuration !== homeMinDuration) {
+            homeMinDuration = nextMinDuration;
+            dirty = true;
+        }
+    }
+
+    const maxDurationChange = changes[HOME_MAX_DURATION_KEY];
+    if (maxDurationChange) {
+        const nextMaxDuration = normalizeHomeVideoDuration(maxDurationChange.newValue);
+        if (nextMaxDuration !== homeMaxDuration) {
+            homeMaxDuration = nextMaxDuration;
+            dirty = true;
+        }
+    }
+
+    const relatedLimitChange = changes[VIDEO_RELATED_LIMIT_KEY];
     if (relatedLimitChange) {
-        const nextRelatedLimit = normalizeVideoRelatedLimit(relatedLimitChange.newValue)
+        const nextRelatedLimit = normalizeVideoRelatedLimit(relatedLimitChange.newValue);
         if (nextRelatedLimit !== videoRelatedLimit) {
-            videoRelatedLimit = nextRelatedLimit
-            dirty = true
+            videoRelatedLimit = nextRelatedLimit;
+            dirty = true;
         }
     }
 
-    const speedChange = changes[VIDEO_PLAYBACK_SPEED_KEY]
+    const speedChange = changes[VIDEO_PLAYBACK_SPEED_KEY];
     if (speedChange) {
-        const nextSpeed = normalizeVideoPlaybackSpeed(speedChange.newValue)
+        const nextSpeed = normalizeVideoPlaybackSpeed(speedChange.newValue);
         if (nextSpeed !== videoPlaybackSpeed) {
-            videoPlaybackSpeed = nextSpeed
-            dirty = true
+            videoPlaybackSpeed = nextSpeed;
+            dirty = true;
         }
     }
 
-    if (dirty) schedule()
-}
+    if (dirty) schedule();
+};
 
 const mount = (): (() => void) => {
-    if (teardown) return teardown
+    if (teardown) return teardown;
 
-    active = true
-    browser.storage.onChanged.addListener(onStorageChanged)
+    active = true;
+    browser.storage.onChanged.addListener(onStorageChanged);
 
     browser.storage.local
-        .get([...KEYS, HOME_VIDEO_LIMIT_KEY, VIDEO_RELATED_LIMIT_KEY, VIDEO_PLAYBACK_SPEED_KEY])
+        .get([
+            ...KEYS,
+            HOME_VIDEO_LIMIT_KEY,
+            HOME_MIN_DURATION_KEY,
+            HOME_MAX_DURATION_KEY,
+            VIDEO_RELATED_LIMIT_KEY,
+            VIDEO_PLAYBACK_SPEED_KEY,
+        ])
         .then((stored) => {
-            if (!active) return
-            flags = hydrateFlags(stored)
-            homeVideoLimit = normalizeHomeVideoLimit(stored[HOME_VIDEO_LIMIT_KEY])
-            videoRelatedLimit = normalizeVideoRelatedLimit(stored[VIDEO_RELATED_LIMIT_KEY])
-            videoPlaybackSpeed = normalizeVideoPlaybackSpeed(stored[VIDEO_PLAYBACK_SPEED_KEY])
-            applied = null
-            appliedHomeVideoLimit = null
-            appliedVideoRelatedLimit = null
-            appliedVideoPlaybackSpeed = null
-            schedule()
+            if (!active) return;
+            flags = hydrateFlags(stored);
+            homeVideoLimit = normalizeHomeVideoLimit(stored[HOME_VIDEO_LIMIT_KEY]);
+            homeMinDuration = normalizeHomeVideoDuration(stored[HOME_MIN_DURATION_KEY]);
+            homeMaxDuration = normalizeHomeVideoDuration(stored[HOME_MAX_DURATION_KEY]);
+            videoRelatedLimit = normalizeVideoRelatedLimit(stored[VIDEO_RELATED_LIMIT_KEY]);
+            videoPlaybackSpeed = normalizeVideoPlaybackSpeed(stored[VIDEO_PLAYBACK_SPEED_KEY]);
+            applied = null;
+            appliedHomeVideoLimit = null;
+            appliedHomeMinDuration = null;
+            appliedHomeMaxDuration = null;
+            appliedVideoRelatedLimit = null;
+            appliedVideoPlaybackSpeed = null;
+            schedule();
         })
         .catch((error) => {
-            console.error("VeloxTube: failed to read storage", error)
-            if (!active) return
-            applied = null
-            appliedHomeVideoLimit = null
-            appliedVideoRelatedLimit = null
-            appliedVideoPlaybackSpeed = null
-            schedule()
-        })
+            console.error("VeloxTube: failed to read storage", error);
+            if (!active) return;
+            applied = null;
+            appliedHomeVideoLimit = null;
+            appliedHomeMinDuration = null;
+            appliedHomeMaxDuration = null;
+            appliedVideoRelatedLimit = null;
+            appliedVideoPlaybackSpeed = null;
+            schedule();
+        });
 
     teardown = (): void => {
-        browser.storage.onChanged.removeListener(onStorageChanged)
-        flags = { ...DEFAULTS }
-        homeVideoLimit = DEFAULT_HOME_VIDEO_LIMIT
-        videoRelatedLimit = DEFAULT_VIDEO_RELATED_LIMIT
-        videoPlaybackSpeed = DEFAULT_VIDEO_PLAYBACK_SPEED
-        applied = null
-        appliedHomeVideoLimit = null
-        appliedVideoRelatedLimit = null
-        appliedVideoPlaybackSpeed = null
-        apply()
-        active = false
-        teardown = null
-    }
+        browser.storage.onChanged.removeListener(onStorageChanged);
+        flags = { ...DEFAULTS };
+        homeVideoLimit = DEFAULT_HOME_VIDEO_LIMIT;
+        homeMinDuration = DEFAULT_HOME_VIDEO_DURATION;
+        homeMaxDuration = DEFAULT_HOME_VIDEO_DURATION;
+        videoRelatedLimit = DEFAULT_VIDEO_RELATED_LIMIT;
+        videoPlaybackSpeed = DEFAULT_VIDEO_PLAYBACK_SPEED;
+        applied = null;
+        appliedHomeVideoLimit = null;
+        appliedHomeMinDuration = null;
+        appliedHomeMaxDuration = null;
+        appliedVideoRelatedLimit = null;
+        appliedVideoPlaybackSpeed = null;
+        apply();
+        active = false;
+        teardown = null;
+    };
 
-    return teardown
-}
+    return teardown;
+};
 
-export default mount
+export default mount;
