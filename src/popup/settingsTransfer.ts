@@ -160,14 +160,22 @@ export const sanitizeSettings = (raw: Record<string, unknown>): VeloxTubeSetting
     const booleans = sanitizeBooleanSettings(raw);
     const rawTheme = raw[THEME_KEY];
     const rawLanguage = raw[LANGUAGE_KEY];
+    const homeMinDuration = normalizeVideoLimit(raw[HOME_MIN_DURATION_KEY]);
+    const rawHomeMaxDuration = normalizeVideoLimit(raw[HOME_MAX_DURATION_KEY]);
+    const homeMaxDuration =
+        homeMinDuration > VIDEO_LIMIT_DEFAULT &&
+        rawHomeMaxDuration > VIDEO_LIMIT_DEFAULT &&
+        rawHomeMaxDuration < homeMinDuration
+            ? homeMinDuration
+            : rawHomeMaxDuration;
 
     return {
         ...booleans,
         [THEME_KEY]: isThemeOptionKey(rawTheme) ? rawTheme : THEME_DEFAULT,
         [LANGUAGE_KEY]: isLocaleCode(rawLanguage) ? rawLanguage : DEFAULT_LOCALE,
         [HOME_VIDEO_LIMIT_KEY]: normalizeVideoLimit(raw[HOME_VIDEO_LIMIT_KEY]),
-        [HOME_MIN_DURATION_KEY]: normalizeVideoLimit(raw[HOME_MIN_DURATION_KEY]),
-        [HOME_MAX_DURATION_KEY]: normalizeVideoLimit(raw[HOME_MAX_DURATION_KEY]),
+        [HOME_MIN_DURATION_KEY]: homeMinDuration,
+        [HOME_MAX_DURATION_KEY]: homeMaxDuration,
         [VIDEO_RELATED_LIMIT_KEY]: normalizeVideoLimit(raw[VIDEO_RELATED_LIMIT_KEY]),
         [VIDEO_PLAYBACK_SPEED_KEY]: normalizeVideoSpeed(raw[VIDEO_PLAYBACK_SPEED_KEY]),
     };

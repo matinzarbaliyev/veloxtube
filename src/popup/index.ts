@@ -512,10 +512,16 @@ interface VideoLimitStepperConfig {
     readonly increaseButton: HTMLButtonElement;
     readonly loadLimit: () => Promise<unknown>;
     readonly saveLimit: (nextLimit: number) => Promise<void>;
+    readonly clampInput?: (nextLimit: number) => number;
+    readonly stepUp?: (currentLimit: number) => number;
+    readonly stepDown?: (currentLimit: number) => number;
+    readonly onHydrate?: (limit: number) => void;
+    readonly onCommit?: (limit: number) => void;
 }
 
 interface VideoLimitStepperHandle {
     readonly hydrate: (value: unknown) => void;
+    readonly commit: (nextLimit: number) => void;
 }
 
 const bindVideoLimitStepper = ({
@@ -524,8 +530,18 @@ const bindVideoLimitStepper = ({
     increaseButton,
     loadLimit,
     saveLimit,
+    clampInput,
+    stepUp,
+    stepDown,
+    onHydrate,
+    onCommit,
 }: VideoLimitStepperConfig): VideoLimitStepperHandle => {
     let currentLimit = VIDEO_LIMIT_DEFAULT;
+
+    const sanitizeLimit = (value: unknown): number => {
+        const normalized = normalizeVideoLimit(value);
+        return clampInput ? clampInput(normalized) : normalized;
+    };
 
     const renderButtons = (limit: number): void => {
         decreaseButton.disabled = limit <= VIDEO_LIMIT_DEFAULT;
@@ -538,7 +554,8 @@ const bindVideoLimitStepper = ({
     };
 
     const hydrate = (storedValue: unknown): void => {
-        currentLimit = normalizeVideoLimit(storedValue);
+        currentLimit = sanitizeLimit(storedValue);
+        onHydrate?.(currentLimit);
         renderLimit(currentLimit);
     };
 
@@ -553,8 +570,10 @@ const bindVideoLimitStepper = ({
     };
 
     const commitLimit = (nextLimit: number): void => {
-        renderLimit(nextLimit);
-        persistLimit(nextLimit);
+        const clamped = clampInput ? clampInput(nextLimit) : nextLimit;
+        renderLimit(clamped);
+        persistLimit(clamped);
+        onCommit?.(clamped);
     };
 
     renderLimit(currentLimit);
@@ -562,11 +581,17 @@ const bindVideoLimitStepper = ({
     void loadLimit().then(hydrate);
 
     decreaseButton.addEventListener("click", () => {
-        commitLimit(Math.max(VIDEO_LIMIT_DEFAULT, currentLimit - 1));
+        const nextLimit = stepDown
+            ? stepDown(currentLimit)
+            : Math.max(VIDEO_LIMIT_DEFAULT, currentLimit - 1);
+        commitLimit(nextLimit);
     });
 
     increaseButton.addEventListener("click", () => {
-        commitLimit(Math.min(VIDEO_LIMIT_MAX, currentLimit + 1));
+        const nextLimit = stepUp
+            ? stepUp(currentLimit)
+            : Math.min(VIDEO_LIMIT_MAX, currentLimit + 1);
+        commitLimit(nextLimit);
     });
 
     input.addEventListener("keydown", (event) => {
@@ -576,8 +601,9 @@ const bindVideoLimitStepper = ({
     });
 
     input.addEventListener("input", () => {
-        const nextLimit = normalizeVideoLimit(input.value);
+        const nextLimit = sanitizeLimit(input.value);
         persistLimit(nextLimit);
+        onCommit?.(nextLimit);
     });
 
     input.addEventListener("change", () => {
@@ -588,7 +614,7 @@ const bindVideoLimitStepper = ({
         renderLimit(currentLimit);
     });
 
-    return { hydrate };
+    return { hydrate, commit: commitLimit };
 };
 
 const homeVideoLimitStepper = bindVideoLimitStepper({
@@ -602,6 +628,20 @@ const homeVideoLimitStepper = bindVideoLimitStepper({
     saveLimit: (nextLimit) => browser.storage.local.set({ [HOME_VIDEO_LIMIT_KEY]: nextLimit }),
 });
 
+let currentMinDuration = VIDEO_LIMIT_DEFAULT;
+let currentMaxDuration = VIDEO_LIMIT_DEFAULT;
+
+const clampMaxDurationToMin = (nextMax: number): number => {
+    const clamped =
+        nextMax > VIDEO_LIMIT_DEFAULT &&
+        currentMinDuration > VIDEO_LIMIT_DEFAULT &&
+        nextMax < currentMinDuration
+            ? currentMinDuration
+            : nextMax;
+    currentMaxDuration = clamped;
+    return clamped;
+};
+
 const homeMinDurationStepper = bindVideoLimitStepper({
     input: getInput(HOME_MIN_DURATION_KEY),
     decreaseButton: getButton("homeMinDurationDecrease"),
@@ -611,6 +651,19 @@ const homeMinDurationStepper = bindVideoLimitStepper({
             .get([HOME_MIN_DURATION_KEY])
             .then((stored) => stored[HOME_MIN_DURATION_KEY]),
     saveLimit: (nextLimit) => browser.storage.local.set({ [HOME_MIN_DURATION_KEY]: nextLimit }),
+    onHydrate: (limit) => {
+        currentMinDuration = limit;
+    },
+    onCommit: (nextMin) => {
+        currentMinDuration = nextMin;
+        if (
+            nextMin > VIDEO_LIMIT_DEFAULT &&
+            currentMaxDuration > VIDEO_LIMIT_DEFAULT &&
+            currentMaxDuration < nextMin
+        ) {
+            homeMaxDurationStepper.commit(nextMin);
+        }
+    },
 });
 
 const homeMaxDurationStepper = bindVideoLimitStepper({
@@ -618,10 +671,26 @@ const homeMaxDurationStepper = bindVideoLimitStepper({
     decreaseButton: getButton("homeMaxDurationDecrease"),
     increaseButton: getButton("homeMaxDurationIncrease"),
     loadLimit: () =>
-        browser.storage.local
-            .get([HOME_MAX_DURATION_KEY])
-            .then((stored) => stored[HOME_MAX_DURATION_KEY]),
+        browser.storage.local.get([HOME_MIN_DURATION_KEY, HOME_MAX_DURATION_KEY]).then((stored) => {
+            currentMinDuration = normalizeVideoLimit(stored[HOME_MIN_DURATION_KEY]);
+            return stored[HOME_MAX_DURATION_KEY];
+        }),
     saveLimit: (nextLimit) => browser.storage.local.set({ [HOME_MAX_DURATION_KEY]: nextLimit }),
+    clampInput: clampMaxDurationToMin,
+    stepUp: (currentMax) =>
+        currentMax === VIDEO_LIMIT_DEFAULT && currentMinDuration > VIDEO_LIMIT_DEFAULT
+            ? currentMinDuration
+            : Math.min(VIDEO_LIMIT_MAX, currentMax + 1),
+    stepDown: (currentMax) =>
+        currentMinDuration > VIDEO_LIMIT_DEFAULT && currentMax <= currentMinDuration
+            ? VIDEO_LIMIT_DEFAULT
+            : Math.max(VIDEO_LIMIT_DEFAULT, currentMax - 1),
+    onHydrate: (limit) => {
+        currentMaxDuration = limit;
+    },
+    onCommit: (nextMax) => {
+        currentMaxDuration = nextMax;
+    },
 });
 
 const videoRelatedLimitStepper = bindVideoLimitStepper({
@@ -635,7 +704,7 @@ const videoRelatedLimitStepper = bindVideoLimitStepper({
     saveLimit: (nextLimit) => browser.storage.local.set({ [VIDEO_RELATED_LIMIT_KEY]: nextLimit }),
 });
 
-const bindVideoSpeedStepper = (): VideoLimitStepperHandle => {
+const bindVideoSpeedStepper = (): { readonly hydrate: (value: unknown) => void } => {
     const input = getInput(VIDEO_PLAYBACK_SPEED_KEY);
     const decreaseButton = getButton("videoPlaybackSpeedDecrease");
     const increaseButton = getButton("videoPlaybackSpeedIncrease");
