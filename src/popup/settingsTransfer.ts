@@ -165,8 +165,10 @@ export const sanitizeSettings = (raw: Record<string, unknown>): VeloxTubeSetting
     const homeMaxDuration =
         homeMinDuration > VIDEO_LIMIT_DEFAULT &&
         rawHomeMaxDuration > VIDEO_LIMIT_DEFAULT &&
-        rawHomeMaxDuration < homeMinDuration
-            ? homeMinDuration
+        rawHomeMaxDuration <= homeMinDuration
+            ? homeMinDuration >= VIDEO_LIMIT_MAX
+                ? VIDEO_LIMIT_DEFAULT
+                : homeMinDuration + 1
             : rawHomeMaxDuration;
 
     return {

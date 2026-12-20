@@ -631,12 +631,15 @@ const homeVideoLimitStepper = bindVideoLimitStepper({
 let currentMinDuration = VIDEO_LIMIT_DEFAULT;
 let currentMaxDuration = VIDEO_LIMIT_DEFAULT;
 
+const resolveMinRequiredMaxDuration = (minDuration: number): number =>
+    minDuration >= VIDEO_LIMIT_MAX ? VIDEO_LIMIT_DEFAULT : minDuration + 1;
+
 const clampMaxDurationToMin = (nextMax: number): number => {
     const clamped =
         nextMax > VIDEO_LIMIT_DEFAULT &&
         currentMinDuration > VIDEO_LIMIT_DEFAULT &&
-        nextMax < currentMinDuration
-            ? currentMinDuration
+        nextMax <= currentMinDuration
+            ? resolveMinRequiredMaxDuration(currentMinDuration)
             : nextMax;
     currentMaxDuration = clamped;
     return clamped;
@@ -659,9 +662,9 @@ const homeMinDurationStepper = bindVideoLimitStepper({
         if (
             nextMin > VIDEO_LIMIT_DEFAULT &&
             currentMaxDuration > VIDEO_LIMIT_DEFAULT &&
-            currentMaxDuration < nextMin
+            currentMaxDuration <= nextMin
         ) {
-            homeMaxDurationStepper.commit(nextMin);
+            homeMaxDurationStepper.commit(resolveMinRequiredMaxDuration(nextMin));
         }
     },
 });
@@ -679,10 +682,10 @@ const homeMaxDurationStepper = bindVideoLimitStepper({
     clampInput: clampMaxDurationToMin,
     stepUp: (currentMax) =>
         currentMax === VIDEO_LIMIT_DEFAULT && currentMinDuration > VIDEO_LIMIT_DEFAULT
-            ? currentMinDuration
+            ? resolveMinRequiredMaxDuration(currentMinDuration)
             : Math.min(VIDEO_LIMIT_MAX, currentMax + 1),
     stepDown: (currentMax) =>
-        currentMinDuration > VIDEO_LIMIT_DEFAULT && currentMax <= currentMinDuration
+        currentMinDuration > VIDEO_LIMIT_DEFAULT && currentMax <= currentMinDuration + 1
             ? VIDEO_LIMIT_DEFAULT
             : Math.max(VIDEO_LIMIT_DEFAULT, currentMax - 1),
     onHydrate: (limit) => {
