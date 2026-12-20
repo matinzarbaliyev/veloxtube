@@ -127,6 +127,9 @@ During that day, exntension is finally being approved!!!
 ## 19 December 2026
 - **Auto-update** — Adds an **Auto-update** toggle in the popup across all 5 supported locales (`EN`, `RU`, `TR`, `DE`, `FR`) and a background engine using `alarms` to check for and apply store updates automatically.
 
+## 20 December 2026
+- **Home Feed Video Duration Filter (`Min Minutes` & `Max Minutes`)** — Lets users filter Home feed videos by duration using `Min Minutes` (`12` by default, user-adjustable down to `Off`) and `Max Minutes` (`Off` by default, always at least 1 minute above `Min Minutes` when both are active) 
+
 ## Status
 - Sidebar related scripts: ✅
 - Video page related scripts: ✅
