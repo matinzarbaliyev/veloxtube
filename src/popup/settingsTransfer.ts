@@ -43,6 +43,7 @@ const THEME_DEFAULT: ThemeOptionKey = "system";
 const HOME_VIDEO_LIMIT_KEY = "homeVideoLimit" as const;
 const HOME_MIN_DURATION_KEY = "homeMinDuration" as const;
 const HOME_MAX_DURATION_KEY = "homeMaxDuration" as const;
+const HOME_MIN_DURATION_DEFAULT = 12;
 const VIDEO_RELATED_LIMIT_KEY = "videoRelatedLimit" as const;
 const VIDEO_LIMIT_DEFAULT = 0;
 const VIDEO_LIMIT_MAX = 999;
@@ -160,7 +161,10 @@ export const sanitizeSettings = (raw: Record<string, unknown>): VeloxTubeSetting
     const booleans = sanitizeBooleanSettings(raw);
     const rawTheme = raw[THEME_KEY];
     const rawLanguage = raw[LANGUAGE_KEY];
-    const homeMinDuration = normalizeVideoLimit(raw[HOME_MIN_DURATION_KEY]);
+    const rawMinDuration = raw[HOME_MIN_DURATION_KEY];
+    const homeMinDuration = normalizeVideoLimit(
+        rawMinDuration === undefined ? HOME_MIN_DURATION_DEFAULT : rawMinDuration,
+    );
     const rawHomeMaxDuration = normalizeVideoLimit(raw[HOME_MAX_DURATION_KEY]);
     const homeMaxDuration =
         homeMinDuration > VIDEO_LIMIT_DEFAULT &&

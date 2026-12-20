@@ -14,6 +14,7 @@ import {
     normalizeHomeVideoLimit,
 } from "./home/homeVideoLimit";
 import {
+    DEFAULT_HOME_MIN_DURATION,
     DEFAULT_HOME_VIDEO_DURATION,
     HOME_MAX_DURATION_KEY,
     HOME_MIN_DURATION_KEY,
@@ -180,7 +181,7 @@ let flags: Flags = { ...DEFAULTS };
 let applied: Flags | null = null;
 let homeVideoLimit: number = DEFAULT_HOME_VIDEO_LIMIT;
 let appliedHomeVideoLimit: number | null = null;
-let homeMinDuration: number = DEFAULT_HOME_VIDEO_DURATION;
+let homeMinDuration: number = DEFAULT_HOME_MIN_DURATION;
 let homeMaxDuration: number = DEFAULT_HOME_VIDEO_DURATION;
 let appliedHomeMinDuration: number | null = null;
 let appliedHomeMaxDuration: number | null = null;
@@ -341,7 +342,9 @@ const onStorageChanged: Parameters<typeof browser.storage.onChanged.addListener>
 
     const minDurationChange = changes[HOME_MIN_DURATION_KEY];
     if (minDurationChange) {
-        const nextMinDuration = normalizeHomeVideoDuration(minDurationChange.newValue);
+        const nextMinDuration = normalizeHomeVideoDuration(
+            minDurationChange.newValue ?? DEFAULT_HOME_MIN_DURATION,
+        );
         if (nextMinDuration !== homeMinDuration) {
             homeMinDuration = nextMinDuration;
             dirty = true;
@@ -397,7 +400,9 @@ const mount = (): (() => void) => {
             if (!active) return;
             flags = hydrateFlags(stored);
             homeVideoLimit = normalizeHomeVideoLimit(stored[HOME_VIDEO_LIMIT_KEY]);
-            homeMinDuration = normalizeHomeVideoDuration(stored[HOME_MIN_DURATION_KEY]);
+            homeMinDuration = normalizeHomeVideoDuration(
+                stored[HOME_MIN_DURATION_KEY] ?? DEFAULT_HOME_MIN_DURATION,
+            );
             homeMaxDuration = normalizeHomeVideoDuration(stored[HOME_MAX_DURATION_KEY]);
             videoRelatedLimit = normalizeVideoRelatedLimit(stored[VIDEO_RELATED_LIMIT_KEY]);
             videoPlaybackSpeed = normalizeVideoPlaybackSpeed(stored[VIDEO_PLAYBACK_SPEED_KEY]);

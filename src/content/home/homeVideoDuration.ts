@@ -1,6 +1,7 @@
 export const HOME_MIN_DURATION_KEY = "homeMinDuration" as const;
 export const HOME_MAX_DURATION_KEY = "homeMaxDuration" as const;
 export const DEFAULT_HOME_VIDEO_DURATION = 0;
+export const DEFAULT_HOME_MIN_DURATION = 12;
 export const MAX_HOME_VIDEO_DURATION = 999;
 export const HOME_DURATION_HIDDEN_ATTR = "data-veloxtube-duration-hidden" as const;
 export const HOME_FILTER_SYNC_EVENT = "veloxtube:home-filter-sync" as const;

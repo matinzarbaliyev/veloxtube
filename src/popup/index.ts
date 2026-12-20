@@ -88,6 +88,7 @@ const THEME_DEFAULT = "system" as const;
 const HOME_VIDEO_LIMIT_KEY = "homeVideoLimit" as const;
 const HOME_MIN_DURATION_KEY = "homeMinDuration" as const;
 const HOME_MAX_DURATION_KEY = "homeMaxDuration" as const;
+const HOME_MIN_DURATION_DEFAULT = 12;
 const VIDEO_RELATED_LIMIT_KEY = "videoRelatedLimit" as const;
 const VIDEO_LIMIT_DEFAULT = 0;
 const VIDEO_LIMIT_MAX = 999;
@@ -628,7 +629,7 @@ const homeVideoLimitStepper = bindVideoLimitStepper({
     saveLimit: (nextLimit) => browser.storage.local.set({ [HOME_VIDEO_LIMIT_KEY]: nextLimit }),
 });
 
-let currentMinDuration = VIDEO_LIMIT_DEFAULT;
+let currentMinDuration = HOME_MIN_DURATION_DEFAULT;
 let currentMaxDuration = VIDEO_LIMIT_DEFAULT;
 
 const resolveMinRequiredMaxDuration = (minDuration: number): number =>
@@ -652,7 +653,7 @@ const homeMinDurationStepper = bindVideoLimitStepper({
     loadLimit: () =>
         browser.storage.local
             .get([HOME_MIN_DURATION_KEY])
-            .then((stored) => stored[HOME_MIN_DURATION_KEY]),
+            .then((stored) => stored[HOME_MIN_DURATION_KEY] ?? HOME_MIN_DURATION_DEFAULT),
     saveLimit: (nextLimit) => browser.storage.local.set({ [HOME_MIN_DURATION_KEY]: nextLimit }),
     onHydrate: (limit) => {
         currentMinDuration = limit;
@@ -675,7 +676,9 @@ const homeMaxDurationStepper = bindVideoLimitStepper({
     increaseButton: getButton("homeMaxDurationIncrease"),
     loadLimit: () =>
         browser.storage.local.get([HOME_MIN_DURATION_KEY, HOME_MAX_DURATION_KEY]).then((stored) => {
-            currentMinDuration = normalizeVideoLimit(stored[HOME_MIN_DURATION_KEY]);
+            currentMinDuration = normalizeVideoLimit(
+                stored[HOME_MIN_DURATION_KEY] ?? HOME_MIN_DURATION_DEFAULT,
+            );
             return stored[HOME_MAX_DURATION_KEY];
         }),
     saveLimit: (nextLimit) => browser.storage.local.set({ [HOME_MAX_DURATION_KEY]: nextLimit }),
