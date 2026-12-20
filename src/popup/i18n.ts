@@ -89,6 +89,12 @@ export interface PopupTranslations {
         readonly maxVideosOffPlaceholder: string;
         readonly decreaseMaxVideos: string;
         readonly increaseMaxVideos: string;
+        readonly minMinutes: string;
+        readonly maxMinutes: string;
+        readonly decreaseMinMinutes: string;
+        readonly increaseMinMinutes: string;
+        readonly decreaseMaxMinutes: string;
+        readonly increaseMaxMinutes: string;
         readonly videoSpeed: string;
         readonly decreaseVideoSpeed: string;
         readonly increaseVideoSpeed: string;
@@ -128,6 +134,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             maxVideosOffPlaceholder: "Off",
             decreaseMaxVideos: "Decrease max videos",
             increaseMaxVideos: "Increase max videos",
+            minMinutes: "Min Minutes",
+            maxMinutes: "Max Minutes",
+            decreaseMinMinutes: "Decrease min minutes",
+            increaseMinMinutes: "Increase min minutes",
+            decreaseMaxMinutes: "Decrease max minutes",
+            increaseMaxMinutes: "Increase max minutes",
             videoSpeed: "Video Speed",
             decreaseVideoSpeed: "Decrease video speed",
             increaseVideoSpeed: "Increase video speed",
@@ -218,6 +230,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             maxVideosOffPlaceholder: "Выкл",
             decreaseMaxVideos: "Уменьшить лимит видео",
             increaseMaxVideos: "Увеличить лимит видео",
+            minMinutes: "Мин. минут",
+            maxMinutes: "Макс. минут",
+            decreaseMinMinutes: "Уменьшить мин. минут",
+            increaseMinMinutes: "Увеличить мин. минут",
+            decreaseMaxMinutes: "Уменьшить макс. минут",
+            increaseMaxMinutes: "Увеличить макс. минут",
             videoSpeed: "Скорость видео",
             decreaseVideoSpeed: "Уменьшить скорость видео",
             increaseVideoSpeed: "Увеличить скорость видео",
@@ -308,6 +326,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             maxVideosOffPlaceholder: "Kapalı",
             decreaseMaxVideos: "Video sınırını azalt",
             increaseMaxVideos: "Video sınırını artır",
+            minMinutes: "Min. dakika",
+            maxMinutes: "Maks. dakika",
+            decreaseMinMinutes: "Alt dakika sınırını azalt",
+            increaseMinMinutes: "Alt dakika sınırını artır",
+            decreaseMaxMinutes: "Üst dakika sınırını azalt",
+            increaseMaxMinutes: "Üst dakika sınırını artır",
             videoSpeed: "Video hızı",
             decreaseVideoSpeed: "Video hızını azalt",
             increaseVideoSpeed: "Video hızını artır",
@@ -398,6 +422,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             maxVideosOffPlaceholder: "Aus",
             decreaseMaxVideos: "Videolimit verringern",
             increaseMaxVideos: "Videolimit erhöhen",
+            minMinutes: "Min. Minuten",
+            maxMinutes: "Max. Minuten",
+            decreaseMinMinutes: "Mindestminuten verringern",
+            increaseMinMinutes: "Mindestminuten erhöhen",
+            decreaseMaxMinutes: "Höchstminuten verringern",
+            increaseMaxMinutes: "Höchstminuten erhöhen",
             videoSpeed: "Videotempo",
             decreaseVideoSpeed: "Videotempo verringern",
             increaseVideoSpeed: "Videotempo erhöhen",
@@ -488,6 +518,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             maxVideosOffPlaceholder: "Aucun",
             decreaseMaxVideos: "Réduire la limite de vidéos",
             increaseMaxVideos: "Augmenter la limite de vidéos",
+            minMinutes: "Minutes min.",
+            maxMinutes: "Minutes max.",
+            decreaseMinMinutes: "Réduire la durée min.",
+            increaseMinMinutes: "Augmenter la durée min.",
+            decreaseMaxMinutes: "Réduire la durée max.",
+            increaseMaxMinutes: "Augmenter la durée max.",
             videoSpeed: "Vitesse vidéo",
             decreaseVideoSpeed: "Réduire la vitesse vidéo",
             increaseVideoSpeed: "Augmenter la vitesse vidéo",
@@ -659,6 +695,12 @@ interface PopupTranslationTargets {
     readonly maxVideosInputs: readonly HTMLElement[];
     readonly decreaseMaxVideosButtons: readonly HTMLElement[];
     readonly increaseMaxVideosButtons: readonly HTMLElement[];
+    readonly minMinutesLabel: HTMLElement | null;
+    readonly maxMinutesLabel: HTMLElement | null;
+    readonly decreaseMinMinutesButton: HTMLElement | null;
+    readonly increaseMinMinutesButton: HTMLElement | null;
+    readonly decreaseMaxMinutesButton: HTMLElement | null;
+    readonly increaseMaxMinutesButton: HTMLElement | null;
     readonly videoSpeedLabel: HTMLElement | null;
     readonly videoSpeedInput: HTMLElement | null;
     readonly decreaseVideoSpeedButton: HTMLElement | null;
@@ -680,7 +722,12 @@ const MAX_VIDEOS_LABEL_SELECTORS = [
     'label[for="videoRelatedLimit"]',
 ] as const;
 
-const MAX_VIDEOS_INPUT_IDS = ["homeVideoLimit", "videoRelatedLimit"] as const;
+const MAX_VIDEOS_INPUT_IDS = [
+    "homeVideoLimit",
+    "homeMinDuration",
+    "homeMaxDuration",
+    "videoRelatedLimit",
+] as const;
 
 const DECREASE_MAX_VIDEOS_BUTTON_IDS = [
     "homeVideoLimitDecrease",
@@ -694,10 +741,7 @@ const INCREASE_MAX_VIDEOS_BUTTON_IDS = [
 
 const translationTargetsCache = new WeakMap<Document, PopupTranslationTargets>();
 
-const collectElementsBySelector = (
-    root: Document,
-    selectors: readonly string[],
-): HTMLElement[] => {
+const collectElementsBySelector = (root: Document, selectors: readonly string[]): HTMLElement[] => {
     const elements: HTMLElement[] = [];
     for (const selector of selectors) {
         const element = root.querySelector<HTMLElement>(selector);
@@ -781,6 +825,12 @@ const getTranslationTargets = (root: Document): PopupTranslationTargets => {
         maxVideosInputs: collectElementsById(root, MAX_VIDEOS_INPUT_IDS),
         decreaseMaxVideosButtons: collectElementsById(root, DECREASE_MAX_VIDEOS_BUTTON_IDS),
         increaseMaxVideosButtons: collectElementsById(root, INCREASE_MAX_VIDEOS_BUTTON_IDS),
+        minMinutesLabel: root.querySelector<HTMLElement>('label[for="homeMinDuration"]'),
+        maxMinutesLabel: root.querySelector<HTMLElement>('label[for="homeMaxDuration"]'),
+        decreaseMinMinutesButton: root.getElementById("homeMinDurationDecrease"),
+        increaseMinMinutesButton: root.getElementById("homeMinDurationIncrease"),
+        decreaseMaxMinutesButton: root.getElementById("homeMaxDurationDecrease"),
+        increaseMaxMinutesButton: root.getElementById("homeMaxDurationIncrease"),
         videoSpeedLabel: root.querySelector<HTMLElement>('label[for="videoPlaybackSpeed"]'),
         videoSpeedInput: root.getElementById("videoPlaybackSpeed"),
         decreaseVideoSpeedButton: root.getElementById("videoPlaybackSpeedDecrease"),
@@ -878,6 +928,42 @@ const applyControlsTranslations = (
         button.setAttribute("aria-label", dictionary.ui.increaseMaxVideos);
     }
 
+    if (targets.minMinutesLabel) {
+        targets.minMinutesLabel.textContent = dictionary.ui.minMinutes;
+    }
+
+    if (targets.maxMinutesLabel) {
+        targets.maxMinutesLabel.textContent = dictionary.ui.maxMinutes;
+    }
+
+    if (targets.decreaseMinMinutesButton) {
+        targets.decreaseMinMinutesButton.setAttribute(
+            "aria-label",
+            dictionary.ui.decreaseMinMinutes,
+        );
+    }
+
+    if (targets.increaseMinMinutesButton) {
+        targets.increaseMinMinutesButton.setAttribute(
+            "aria-label",
+            dictionary.ui.increaseMinMinutes,
+        );
+    }
+
+    if (targets.decreaseMaxMinutesButton) {
+        targets.decreaseMaxMinutesButton.setAttribute(
+            "aria-label",
+            dictionary.ui.decreaseMaxMinutes,
+        );
+    }
+
+    if (targets.increaseMaxMinutesButton) {
+        targets.increaseMaxMinutesButton.setAttribute(
+            "aria-label",
+            dictionary.ui.increaseMaxMinutes,
+        );
+    }
+
     if (targets.videoSpeedLabel) {
         targets.videoSpeedLabel.textContent = dictionary.ui.videoSpeed;
     }
@@ -887,11 +973,17 @@ const applyControlsTranslations = (
     }
 
     if (targets.decreaseVideoSpeedButton) {
-        targets.decreaseVideoSpeedButton.setAttribute("aria-label", dictionary.ui.decreaseVideoSpeed);
+        targets.decreaseVideoSpeedButton.setAttribute(
+            "aria-label",
+            dictionary.ui.decreaseVideoSpeed,
+        );
     }
 
     if (targets.increaseVideoSpeedButton) {
-        targets.increaseVideoSpeedButton.setAttribute("aria-label", dictionary.ui.increaseVideoSpeed);
+        targets.increaseVideoSpeedButton.setAttribute(
+            "aria-label",
+            dictionary.ui.increaseVideoSpeed,
+        );
     }
 
     if (targets.settingsTransferLabel) {

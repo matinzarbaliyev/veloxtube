@@ -86,6 +86,8 @@ const LEGACY_THEME_KEY = "lightThemeEnabled" as const;
 const THEME_DEFAULT = "system" as const;
 
 const HOME_VIDEO_LIMIT_KEY = "homeVideoLimit" as const;
+const HOME_MIN_DURATION_KEY = "homeMinDuration" as const;
+const HOME_MAX_DURATION_KEY = "homeMaxDuration" as const;
 const VIDEO_RELATED_LIMIT_KEY = "videoRelatedLimit" as const;
 const VIDEO_LIMIT_DEFAULT = 0;
 const VIDEO_LIMIT_MAX = 999;
@@ -273,8 +275,7 @@ const bindDropdownPicker = (
         openMenu();
         const options = getOptions();
         const selected =
-            options.find((option) => option.getAttribute("aria-selected") === "true") ??
-            options[0];
+            options.find((option) => option.getAttribute("aria-selected") === "true") ?? options[0];
         selected?.focus();
     };
 
@@ -425,11 +426,16 @@ for (const [key, input] of inputs) {
     });
 }
 
-const themeOptionButtons = [...themeMenu.querySelectorAll<HTMLButtonElement>("[data-theme-option]")];
+const themeOptionButtons = [
+    ...themeMenu.querySelectorAll<HTMLButtonElement>("[data-theme-option]"),
+];
 
 const renderThemeSelection = (preference: ThemePreference): void => {
     for (const option of themeOptionButtons) {
-        option.setAttribute("aria-selected", String(option.getAttribute("data-theme-option") === preference));
+        option.setAttribute(
+            "aria-selected",
+            String(option.getAttribute("data-theme-option") === preference),
+        );
     }
     themeValue.textContent = TRANSLATIONS[currentLocale].ui.themeOptions[preference];
 };
@@ -596,6 +602,28 @@ const homeVideoLimitStepper = bindVideoLimitStepper({
     saveLimit: (nextLimit) => browser.storage.local.set({ [HOME_VIDEO_LIMIT_KEY]: nextLimit }),
 });
 
+const homeMinDurationStepper = bindVideoLimitStepper({
+    input: getInput(HOME_MIN_DURATION_KEY),
+    decreaseButton: getButton("homeMinDurationDecrease"),
+    increaseButton: getButton("homeMinDurationIncrease"),
+    loadLimit: () =>
+        browser.storage.local
+            .get([HOME_MIN_DURATION_KEY])
+            .then((stored) => stored[HOME_MIN_DURATION_KEY]),
+    saveLimit: (nextLimit) => browser.storage.local.set({ [HOME_MIN_DURATION_KEY]: nextLimit }),
+});
+
+const homeMaxDurationStepper = bindVideoLimitStepper({
+    input: getInput(HOME_MAX_DURATION_KEY),
+    decreaseButton: getButton("homeMaxDurationDecrease"),
+    increaseButton: getButton("homeMaxDurationIncrease"),
+    loadLimit: () =>
+        browser.storage.local
+            .get([HOME_MAX_DURATION_KEY])
+            .then((stored) => stored[HOME_MAX_DURATION_KEY]),
+    saveLimit: (nextLimit) => browser.storage.local.set({ [HOME_MAX_DURATION_KEY]: nextLimit }),
+});
+
 const videoRelatedLimitStepper = bindVideoLimitStepper({
     input: getInput(VIDEO_RELATED_LIMIT_KEY),
     decreaseButton: getButton("videoRelatedLimitDecrease"),
@@ -652,13 +680,21 @@ const bindVideoSpeedStepper = (): VideoLimitStepperHandle => {
     decreaseButton.addEventListener("click", () => {
         const base = currentSpeed === VIDEO_SPEED_DEFAULT ? VIDEO_SPEED_NORMAL : currentSpeed;
         const rawNext = roundVideoSpeed(base - VIDEO_SPEED_STEP);
-        commitSpeed(rawNext === VIDEO_SPEED_NORMAL ? VIDEO_SPEED_DEFAULT : Math.max(VIDEO_SPEED_MIN, rawNext));
+        commitSpeed(
+            rawNext === VIDEO_SPEED_NORMAL
+                ? VIDEO_SPEED_DEFAULT
+                : Math.max(VIDEO_SPEED_MIN, rawNext),
+        );
     });
 
     increaseButton.addEventListener("click", () => {
         const base = currentSpeed === VIDEO_SPEED_DEFAULT ? VIDEO_SPEED_NORMAL : currentSpeed;
         const rawNext = roundVideoSpeed(base + VIDEO_SPEED_STEP);
-        commitSpeed(rawNext === VIDEO_SPEED_NORMAL ? VIDEO_SPEED_DEFAULT : Math.min(VIDEO_SPEED_MAX, rawNext));
+        commitSpeed(
+            rawNext === VIDEO_SPEED_NORMAL
+                ? VIDEO_SPEED_DEFAULT
+                : Math.min(VIDEO_SPEED_MAX, rawNext),
+        );
     });
 
     input.addEventListener("keydown", (event) => {
@@ -796,6 +832,8 @@ const applyImportedSettings = (imported: VeloxTubeSettings): void => {
     }
 
     homeVideoLimitStepper.hydrate(imported.homeVideoLimit);
+    homeMinDurationStepper.hydrate(imported.homeMinDuration);
+    homeMaxDurationStepper.hydrate(imported.homeMaxDuration);
     videoRelatedLimitStepper.hydrate(imported.videoRelatedLimit);
     videoSpeedStepper.hydrate(imported.videoPlaybackSpeed);
 };

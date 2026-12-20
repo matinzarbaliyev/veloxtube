@@ -14,7 +14,8 @@ export const SETTINGS_EXPORT_FORMAT = "veloxtube-settings" as const;
 export const SETTINGS_EXPORT_VERSION = 1 as const;
 export const SETTINGS_EXPORT_BASENAME = "veloxtube-settings-v1" as const;
 export const SETTINGS_EXPORT_EXTENSION = ".json" as const;
-export const SETTINGS_EXPORT_FILENAME = `${SETTINGS_EXPORT_BASENAME}${SETTINGS_EXPORT_EXTENSION}` as const;
+export const SETTINGS_EXPORT_FILENAME =
+    `${SETTINGS_EXPORT_BASENAME}${SETTINGS_EXPORT_EXTENSION}` as const;
 
 const INVALID_FILENAME_CHARS = new Set(["<", ">", ":", '"', "/", "\\", "|", "?", "*"]);
 
@@ -40,6 +41,8 @@ const THEME_KEY = "themePreference" as const;
 const THEME_DEFAULT: ThemeOptionKey = "system";
 
 const HOME_VIDEO_LIMIT_KEY = "homeVideoLimit" as const;
+const HOME_MIN_DURATION_KEY = "homeMinDuration" as const;
+const HOME_MAX_DURATION_KEY = "homeMaxDuration" as const;
 const VIDEO_RELATED_LIMIT_KEY = "videoRelatedLimit" as const;
 const VIDEO_LIMIT_DEFAULT = 0;
 const VIDEO_LIMIT_MAX = 999;
@@ -56,15 +59,15 @@ export const BOOLEAN_SETTING_KEYS = [
     AUTO_UPDATE_KEY,
 ] as const;
 export type BooleanSettingKey =
-    | FeatureToggleKey
-    | typeof RELOAD_ON_CHANGE_KEY
-    | typeof AUTO_UPDATE_KEY;
+    FeatureToggleKey | typeof RELOAD_ON_CHANGE_KEY | typeof AUTO_UPDATE_KEY;
 
 export const SETTINGS_STORAGE_KEYS = [
     ...BOOLEAN_SETTING_KEYS,
     THEME_KEY,
     LANGUAGE_KEY,
     HOME_VIDEO_LIMIT_KEY,
+    HOME_MIN_DURATION_KEY,
+    HOME_MAX_DURATION_KEY,
     VIDEO_RELATED_LIMIT_KEY,
     VIDEO_PLAYBACK_SPEED_KEY,
 ] as const;
@@ -75,6 +78,8 @@ export type VeloxTubeSettings = {
     readonly [THEME_KEY]: ThemeOptionKey;
     readonly [LANGUAGE_KEY]: LocaleCode;
     readonly [HOME_VIDEO_LIMIT_KEY]: number;
+    readonly [HOME_MIN_DURATION_KEY]: number;
+    readonly [HOME_MAX_DURATION_KEY]: number;
     readonly [VIDEO_RELATED_LIMIT_KEY]: number;
     readonly [VIDEO_PLAYBACK_SPEED_KEY]: number;
 };
@@ -161,6 +166,8 @@ export const sanitizeSettings = (raw: Record<string, unknown>): VeloxTubeSetting
         [THEME_KEY]: isThemeOptionKey(rawTheme) ? rawTheme : THEME_DEFAULT,
         [LANGUAGE_KEY]: isLocaleCode(rawLanguage) ? rawLanguage : DEFAULT_LOCALE,
         [HOME_VIDEO_LIMIT_KEY]: normalizeVideoLimit(raw[HOME_VIDEO_LIMIT_KEY]),
+        [HOME_MIN_DURATION_KEY]: normalizeVideoLimit(raw[HOME_MIN_DURATION_KEY]),
+        [HOME_MAX_DURATION_KEY]: normalizeVideoLimit(raw[HOME_MAX_DURATION_KEY]),
         [VIDEO_RELATED_LIMIT_KEY]: normalizeVideoLimit(raw[VIDEO_RELATED_LIMIT_KEY]),
         [VIDEO_PLAYBACK_SPEED_KEY]: normalizeVideoSpeed(raw[VIDEO_PLAYBACK_SPEED_KEY]),
     };

@@ -203,6 +203,68 @@
                 </button>
             </div>
         </div>
+        <div class="limit-row">
+            <label for="homeMinDuration" data-badge="NEW">Min Minutes</label>
+            <div class="limit-controls">
+                <button
+                    id="homeMinDurationDecrease"
+                    class="limit-btn"
+                    type="button"
+                    aria-label="Decrease min minutes"
+                >
+                    &minus;
+                </button>
+                <input
+                    id="homeMinDuration"
+                    class="limit-input"
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="999"
+                    step="1"
+                    placeholder="Off"
+                />
+                <button
+                    id="homeMinDurationIncrease"
+                    class="limit-btn"
+                    type="button"
+                    aria-label="Increase min minutes"
+                >
+                    +
+                </button>
+            </div>
+        </div>
+        <div class="limit-row">
+            <label for="homeMaxDuration" data-badge="NEW">Max Minutes</label>
+            <div class="limit-controls">
+                <button
+                    id="homeMaxDurationDecrease"
+                    class="limit-btn"
+                    type="button"
+                    aria-label="Decrease max minutes"
+                >
+                    &minus;
+                </button>
+                <input
+                    id="homeMaxDuration"
+                    class="limit-input"
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="999"
+                    step="1"
+                    placeholder="Off"
+                />
+                <button
+                    id="homeMaxDurationIncrease"
+                    class="limit-btn"
+                    type="button"
+                    aria-label="Increase max minutes"
+                >
+                    +
+                </button>
+            </div>
+        </div>
         <label>
             <span>Hide Entire Feed</span>
             <input id="homeHomeFeedEnabled" type="checkbox" />
@@ -460,7 +522,13 @@
                 </div>
             </div>
         </div>
-        <div id="settingsStatusToast" class="settings-toast" role="status" aria-live="polite" hidden></div>
+        <div
+            id="settingsStatusToast"
+            class="settings-toast"
+            role="status"
+            aria-live="polite"
+            hidden
+        ></div>
         <script src="index.js"></script>
     </body>
 </html>
