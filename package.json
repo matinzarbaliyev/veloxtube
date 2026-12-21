@@ -3,7 +3,7 @@
   "version": "0.16.0",
   "private": true,
   "type": "module",
-  "description": "Minimal YouTube cleanifier for Firefox and Chromium browsers.",
+  "description": "Hide YouTube Shorts, ads, comments, and recommendations. Filter home videos by duration, cap feeds, and control playback speed.",
   "engines": {
     "node": ">=20"
   },

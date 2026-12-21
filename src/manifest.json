@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "VeloxTube",
+  "name": "VeloxTube - Clean YouTube & Hide Shorts",
+  "short_name": "VeloxTube",
   "version": "0.16.0",
-  "description": "Minimal YouTube cleanifier for Firefox and Chromium browsers.",
+  "description": "Hide YouTube Shorts, ads, comments, and recommendations. Filter home videos by duration, cap feeds, and control playback speed.",
   "chromium:minimum_chrome_version": "148",
   "browser_specific_settings": {
     "gecko": {
