@@ -25,6 +25,13 @@ import { initSearchShortsHider } from "./search/searchShorts";
 import { initSearchTopicBarHider } from "./search/searchTopicBar";
 import { initSearchChannelsHider } from "./search/searchChannels";
 import { initSearchAIGeneratedSummariesHider } from "./search/searchAIGeneratedSummaryOfVideo";
+import {
+    DEFAULT_SEARCH_VIDEO_DURATION,
+    SEARCH_MAX_DURATION_KEY,
+    SEARCH_MIN_DURATION_KEY,
+    initSearchVideoDuration,
+    normalizeSearchVideoDuration,
+} from "./search/searchVideoDuration";
 import { initSidebarShorts } from "./sidebar/sidebarShorts";
 import { initSidebarFooter } from "./sidebar/sidebarFooter";
 import { initMoreFromYouTube } from "./sidebar/moreFromYouTube";
@@ -185,6 +192,10 @@ let homeMinDuration: number = DEFAULT_HOME_MIN_DURATION;
 let homeMaxDuration: number = DEFAULT_HOME_VIDEO_DURATION;
 let appliedHomeMinDuration: number | null = null;
 let appliedHomeMaxDuration: number | null = null;
+let searchMinDuration: number = DEFAULT_SEARCH_VIDEO_DURATION;
+let searchMaxDuration: number = DEFAULT_SEARCH_VIDEO_DURATION;
+let appliedSearchMinDuration: number | null = null;
+let appliedSearchMaxDuration: number | null = null;
 let videoRelatedLimit: number = DEFAULT_VIDEO_RELATED_LIMIT;
 let appliedVideoRelatedLimit: number | null = null;
 let videoPlaybackSpeed: number = DEFAULT_VIDEO_PLAYBACK_SPEED;
@@ -215,6 +226,17 @@ const runHomeVideoDuration = (): void => {
     } catch (error) {
         console.error(
             `VeloxTube: feature failed: ${HOME_MIN_DURATION_KEY}/${HOME_MAX_DURATION_KEY}`,
+            error,
+        );
+    }
+};
+
+const runSearchVideoDuration = (): void => {
+    try {
+        initSearchVideoDuration(searchMinDuration, searchMaxDuration);
+    } catch (error) {
+        console.error(
+            `VeloxTube: feature failed: ${SEARCH_MIN_DURATION_KEY}/${SEARCH_MAX_DURATION_KEY}`,
             error,
         );
     }
@@ -281,6 +303,17 @@ const apply = (): void => {
         runHomeVideoDuration();
         appliedHomeMinDuration = homeMinDuration;
         appliedHomeMaxDuration = homeMaxDuration;
+    }
+
+    if (
+        appliedSearchMinDuration === null ||
+        appliedSearchMaxDuration === null ||
+        appliedSearchMinDuration !== searchMinDuration ||
+        appliedSearchMaxDuration !== searchMaxDuration
+    ) {
+        runSearchVideoDuration();
+        appliedSearchMinDuration = searchMinDuration;
+        appliedSearchMaxDuration = searchMaxDuration;
     }
 
     if (
@@ -360,6 +393,28 @@ const onStorageChanged: Parameters<typeof browser.storage.onChanged.addListener>
         }
     }
 
+    const searchMinDurationChange = changes[SEARCH_MIN_DURATION_KEY];
+    if (searchMinDurationChange) {
+        const nextSearchMinDuration = normalizeSearchVideoDuration(
+            searchMinDurationChange.newValue,
+        );
+        if (nextSearchMinDuration !== searchMinDuration) {
+            searchMinDuration = nextSearchMinDuration;
+            dirty = true;
+        }
+    }
+
+    const searchMaxDurationChange = changes[SEARCH_MAX_DURATION_KEY];
+    if (searchMaxDurationChange) {
+        const nextSearchMaxDuration = normalizeSearchVideoDuration(
+            searchMaxDurationChange.newValue,
+        );
+        if (nextSearchMaxDuration !== searchMaxDuration) {
+            searchMaxDuration = nextSearchMaxDuration;
+            dirty = true;
+        }
+    }
+
     const relatedLimitChange = changes[VIDEO_RELATED_LIMIT_KEY];
     if (relatedLimitChange) {
         const nextRelatedLimit = normalizeVideoRelatedLimit(relatedLimitChange.newValue);
@@ -393,6 +448,8 @@ const mount = (): (() => void) => {
             HOME_VIDEO_LIMIT_KEY,
             HOME_MIN_DURATION_KEY,
             HOME_MAX_DURATION_KEY,
+            SEARCH_MIN_DURATION_KEY,
+            SEARCH_MAX_DURATION_KEY,
             VIDEO_RELATED_LIMIT_KEY,
             VIDEO_PLAYBACK_SPEED_KEY,
         ])
@@ -404,12 +461,16 @@ const mount = (): (() => void) => {
                 stored[HOME_MIN_DURATION_KEY] ?? DEFAULT_HOME_MIN_DURATION,
             );
             homeMaxDuration = normalizeHomeVideoDuration(stored[HOME_MAX_DURATION_KEY]);
+            searchMinDuration = normalizeSearchVideoDuration(stored[SEARCH_MIN_DURATION_KEY]);
+            searchMaxDuration = normalizeSearchVideoDuration(stored[SEARCH_MAX_DURATION_KEY]);
             videoRelatedLimit = normalizeVideoRelatedLimit(stored[VIDEO_RELATED_LIMIT_KEY]);
             videoPlaybackSpeed = normalizeVideoPlaybackSpeed(stored[VIDEO_PLAYBACK_SPEED_KEY]);
             applied = null;
             appliedHomeVideoLimit = null;
             appliedHomeMinDuration = null;
             appliedHomeMaxDuration = null;
+            appliedSearchMinDuration = null;
+            appliedSearchMaxDuration = null;
             appliedVideoRelatedLimit = null;
             appliedVideoPlaybackSpeed = null;
             schedule();
@@ -421,6 +482,8 @@ const mount = (): (() => void) => {
             appliedHomeVideoLimit = null;
             appliedHomeMinDuration = null;
             appliedHomeMaxDuration = null;
+            appliedSearchMinDuration = null;
+            appliedSearchMaxDuration = null;
             appliedVideoRelatedLimit = null;
             appliedVideoPlaybackSpeed = null;
             schedule();
@@ -432,12 +495,16 @@ const mount = (): (() => void) => {
         homeVideoLimit = DEFAULT_HOME_VIDEO_LIMIT;
         homeMinDuration = DEFAULT_HOME_VIDEO_DURATION;
         homeMaxDuration = DEFAULT_HOME_VIDEO_DURATION;
+        searchMinDuration = DEFAULT_SEARCH_VIDEO_DURATION;
+        searchMaxDuration = DEFAULT_SEARCH_VIDEO_DURATION;
         videoRelatedLimit = DEFAULT_VIDEO_RELATED_LIMIT;
         videoPlaybackSpeed = DEFAULT_VIDEO_PLAYBACK_SPEED;
         applied = null;
         appliedHomeVideoLimit = null;
         appliedHomeMinDuration = null;
         appliedHomeMaxDuration = null;
+        appliedSearchMinDuration = null;
+        appliedSearchMaxDuration = null;
         appliedVideoRelatedLimit = null;
         appliedVideoPlaybackSpeed = null;
         apply();
