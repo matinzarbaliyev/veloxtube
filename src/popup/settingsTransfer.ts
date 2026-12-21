@@ -46,6 +46,7 @@ const HOME_MAX_DURATION_KEY = "homeMaxDuration" as const;
 const HOME_MIN_DURATION_DEFAULT = 12;
 const SEARCH_MIN_DURATION_KEY = "searchMinDuration" as const;
 const SEARCH_MAX_DURATION_KEY = "searchMaxDuration" as const;
+const SEARCH_MIN_DURATION_DEFAULT = 12;
 const VIDEO_RELATED_LIMIT_KEY = "videoRelatedLimit" as const;
 const VIDEO_LIMIT_DEFAULT = 0;
 const VIDEO_LIMIT_MAX = 999;
@@ -187,7 +188,10 @@ export const sanitizeSettings = (raw: Record<string, unknown>): VeloxTubeSetting
         homeMinDuration,
         normalizeVideoLimit(raw[HOME_MAX_DURATION_KEY]),
     );
-    const searchMinDuration = normalizeVideoLimit(raw[SEARCH_MIN_DURATION_KEY]);
+    const rawSearchMinDuration = raw[SEARCH_MIN_DURATION_KEY];
+    const searchMinDuration = normalizeVideoLimit(
+        rawSearchMinDuration === undefined ? SEARCH_MIN_DURATION_DEFAULT : rawSearchMinDuration,
+    );
     const searchMaxDuration = sanitizeMaxDurationForMin(
         searchMinDuration,
         normalizeVideoLimit(raw[SEARCH_MAX_DURATION_KEY]),

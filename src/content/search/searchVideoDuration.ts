@@ -10,6 +10,7 @@ import {
 export const SEARCH_MIN_DURATION_KEY = "searchMinDuration" as const;
 export const SEARCH_MAX_DURATION_KEY = "searchMaxDuration" as const;
 export const DEFAULT_SEARCH_VIDEO_DURATION = DEFAULT_VIDEO_DURATION_MINUTES;
+export const DEFAULT_SEARCH_MIN_DURATION = 12;
 export const MAX_SEARCH_VIDEO_DURATION = MAX_VIDEO_DURATION_MINUTES;
 export const SEARCH_DURATION_HIDDEN_ATTR = "data-veloxtube-search-duration-hidden" as const;
 export const normalizeSearchVideoDuration = normalizeVideoDurationMinutes;

@@ -91,6 +91,7 @@ const HOME_MAX_DURATION_KEY = "homeMaxDuration" as const;
 const HOME_MIN_DURATION_DEFAULT = 12;
 const SEARCH_MIN_DURATION_KEY = "searchMinDuration" as const;
 const SEARCH_MAX_DURATION_KEY = "searchMaxDuration" as const;
+const SEARCH_MIN_DURATION_DEFAULT = 12;
 const VIDEO_RELATED_LIMIT_KEY = "videoRelatedLimit" as const;
 const VIDEO_LIMIT_DEFAULT = 0;
 const VIDEO_LIMIT_MAX = 999;
@@ -728,7 +729,7 @@ const { minStepper: searchMinDurationStepper, maxStepper: searchMaxDurationStepp
     bindDurationRangeSteppers({
         minKey: SEARCH_MIN_DURATION_KEY,
         maxKey: SEARCH_MAX_DURATION_KEY,
-        minDefault: VIDEO_LIMIT_DEFAULT,
+        minDefault: SEARCH_MIN_DURATION_DEFAULT,
         minDecreaseId: "searchMinDurationDecrease",
         minIncreaseId: "searchMinDurationIncrease",
         maxDecreaseId: "searchMaxDurationDecrease",

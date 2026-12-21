@@ -26,6 +26,7 @@ import { initSearchTopicBarHider } from "./search/searchTopicBar";
 import { initSearchChannelsHider } from "./search/searchChannels";
 import { initSearchAIGeneratedSummariesHider } from "./search/searchAIGeneratedSummaryOfVideo";
 import {
+    DEFAULT_SEARCH_MIN_DURATION,
     DEFAULT_SEARCH_VIDEO_DURATION,
     SEARCH_MAX_DURATION_KEY,
     SEARCH_MIN_DURATION_KEY,
@@ -192,7 +193,7 @@ let homeMinDuration: number = DEFAULT_HOME_MIN_DURATION;
 let homeMaxDuration: number = DEFAULT_HOME_VIDEO_DURATION;
 let appliedHomeMinDuration: number | null = null;
 let appliedHomeMaxDuration: number | null = null;
-let searchMinDuration: number = DEFAULT_SEARCH_VIDEO_DURATION;
+let searchMinDuration: number = DEFAULT_SEARCH_MIN_DURATION;
 let searchMaxDuration: number = DEFAULT_SEARCH_VIDEO_DURATION;
 let appliedSearchMinDuration: number | null = null;
 let appliedSearchMaxDuration: number | null = null;
@@ -396,7 +397,7 @@ const onStorageChanged: Parameters<typeof browser.storage.onChanged.addListener>
     const searchMinDurationChange = changes[SEARCH_MIN_DURATION_KEY];
     if (searchMinDurationChange) {
         const nextSearchMinDuration = normalizeSearchVideoDuration(
-            searchMinDurationChange.newValue,
+            searchMinDurationChange.newValue ?? DEFAULT_SEARCH_MIN_DURATION,
         );
         if (nextSearchMinDuration !== searchMinDuration) {
             searchMinDuration = nextSearchMinDuration;
@@ -461,7 +462,9 @@ const mount = (): (() => void) => {
                 stored[HOME_MIN_DURATION_KEY] ?? DEFAULT_HOME_MIN_DURATION,
             );
             homeMaxDuration = normalizeHomeVideoDuration(stored[HOME_MAX_DURATION_KEY]);
-            searchMinDuration = normalizeSearchVideoDuration(stored[SEARCH_MIN_DURATION_KEY]);
+            searchMinDuration = normalizeSearchVideoDuration(
+                stored[SEARCH_MIN_DURATION_KEY] ?? DEFAULT_SEARCH_MIN_DURATION,
+            );
             searchMaxDuration = normalizeSearchVideoDuration(stored[SEARCH_MAX_DURATION_KEY]);
             videoRelatedLimit = normalizeVideoRelatedLimit(stored[VIDEO_RELATED_LIMIT_KEY]);
             videoPlaybackSpeed = normalizeVideoPlaybackSpeed(stored[VIDEO_PLAYBACK_SPEED_KEY]);
