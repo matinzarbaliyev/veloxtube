@@ -89,6 +89,8 @@ const HOME_VIDEO_LIMIT_KEY = "homeVideoLimit" as const;
 const HOME_MIN_DURATION_KEY = "homeMinDuration" as const;
 const HOME_MAX_DURATION_KEY = "homeMaxDuration" as const;
 const HOME_MIN_DURATION_DEFAULT = 12;
+const SEARCH_MIN_DURATION_KEY = "searchMinDuration" as const;
+const SEARCH_MAX_DURATION_KEY = "searchMaxDuration" as const;
 const VIDEO_RELATED_LIMIT_KEY = "videoRelatedLimit" as const;
 const VIDEO_LIMIT_DEFAULT = 0;
 const VIDEO_LIMIT_MAX = 999;
@@ -629,75 +631,109 @@ const homeVideoLimitStepper = bindVideoLimitStepper({
     saveLimit: (nextLimit) => browser.storage.local.set({ [HOME_VIDEO_LIMIT_KEY]: nextLimit }),
 });
 
-let currentMinDuration = HOME_MIN_DURATION_DEFAULT;
-let currentMaxDuration = VIDEO_LIMIT_DEFAULT;
-
 const resolveMinRequiredMaxDuration = (minDuration: number): number =>
     minDuration >= VIDEO_LIMIT_MAX ? VIDEO_LIMIT_DEFAULT : minDuration + 1;
 
-const clampMaxDurationToMin = (nextMax: number): number => {
-    const clamped =
-        nextMax > VIDEO_LIMIT_DEFAULT &&
-        currentMinDuration > VIDEO_LIMIT_DEFAULT &&
-        nextMax <= currentMinDuration
-            ? resolveMinRequiredMaxDuration(currentMinDuration)
-            : nextMax;
-    currentMaxDuration = clamped;
-    return clamped;
+interface DurationRangeStepperConfig {
+    readonly minKey: string;
+    readonly maxKey: string;
+    readonly minDefault: number;
+    readonly minDecreaseId: string;
+    readonly minIncreaseId: string;
+    readonly maxDecreaseId: string;
+    readonly maxIncreaseId: string;
+}
+
+const bindDurationRangeSteppers = (config: DurationRangeStepperConfig) => {
+    let currentMin = config.minDefault;
+    let currentMax = VIDEO_LIMIT_DEFAULT;
+
+    const clampMaxDurationToMin = (nextMax: number): number => {
+        const clamped =
+            nextMax > VIDEO_LIMIT_DEFAULT &&
+            currentMin > VIDEO_LIMIT_DEFAULT &&
+            nextMax <= currentMin
+                ? resolveMinRequiredMaxDuration(currentMin)
+                : nextMax;
+        currentMax = clamped;
+        return clamped;
+    };
+
+    const minStepper = bindVideoLimitStepper({
+        input: getInput(config.minKey),
+        decreaseButton: getButton(config.minDecreaseId),
+        increaseButton: getButton(config.minIncreaseId),
+        loadLimit: () =>
+            browser.storage.local
+                .get([config.minKey])
+                .then((stored) => stored[config.minKey] ?? config.minDefault),
+        saveLimit: (nextLimit) => browser.storage.local.set({ [config.minKey]: nextLimit }),
+        onHydrate: (limit) => {
+            currentMin = limit;
+        },
+        onCommit: (nextMin) => {
+            currentMin = nextMin;
+            if (
+                nextMin > VIDEO_LIMIT_DEFAULT &&
+                currentMax > VIDEO_LIMIT_DEFAULT &&
+                currentMax <= nextMin
+            ) {
+                maxStepper.commit(resolveMinRequiredMaxDuration(nextMin));
+            }
+        },
+    });
+
+    const maxStepper = bindVideoLimitStepper({
+        input: getInput(config.maxKey),
+        decreaseButton: getButton(config.maxDecreaseId),
+        increaseButton: getButton(config.maxIncreaseId),
+        loadLimit: () =>
+            browser.storage.local.get([config.minKey, config.maxKey]).then((stored) => {
+                currentMin = normalizeVideoLimit(stored[config.minKey] ?? config.minDefault);
+                return stored[config.maxKey];
+            }),
+        saveLimit: (nextLimit) => browser.storage.local.set({ [config.maxKey]: nextLimit }),
+        clampInput: clampMaxDurationToMin,
+        stepUp: (currentMaxVal) =>
+            currentMaxVal === VIDEO_LIMIT_DEFAULT && currentMin > VIDEO_LIMIT_DEFAULT
+                ? resolveMinRequiredMaxDuration(currentMin)
+                : Math.min(VIDEO_LIMIT_MAX, currentMaxVal + 1),
+        stepDown: (currentMaxVal) =>
+            currentMin > VIDEO_LIMIT_DEFAULT && currentMaxVal <= currentMin + 1
+                ? VIDEO_LIMIT_DEFAULT
+                : Math.max(VIDEO_LIMIT_DEFAULT, currentMaxVal - 1),
+        onHydrate: (limit) => {
+            currentMax = limit;
+        },
+        onCommit: (nextMax) => {
+            currentMax = nextMax;
+        },
+    });
+
+    return { minStepper, maxStepper };
 };
 
-const homeMinDurationStepper = bindVideoLimitStepper({
-    input: getInput(HOME_MIN_DURATION_KEY),
-    decreaseButton: getButton("homeMinDurationDecrease"),
-    increaseButton: getButton("homeMinDurationIncrease"),
-    loadLimit: () =>
-        browser.storage.local
-            .get([HOME_MIN_DURATION_KEY])
-            .then((stored) => stored[HOME_MIN_DURATION_KEY] ?? HOME_MIN_DURATION_DEFAULT),
-    saveLimit: (nextLimit) => browser.storage.local.set({ [HOME_MIN_DURATION_KEY]: nextLimit }),
-    onHydrate: (limit) => {
-        currentMinDuration = limit;
-    },
-    onCommit: (nextMin) => {
-        currentMinDuration = nextMin;
-        if (
-            nextMin > VIDEO_LIMIT_DEFAULT &&
-            currentMaxDuration > VIDEO_LIMIT_DEFAULT &&
-            currentMaxDuration <= nextMin
-        ) {
-            homeMaxDurationStepper.commit(resolveMinRequiredMaxDuration(nextMin));
-        }
-    },
-});
+const { minStepper: homeMinDurationStepper, maxStepper: homeMaxDurationStepper } =
+    bindDurationRangeSteppers({
+        minKey: HOME_MIN_DURATION_KEY,
+        maxKey: HOME_MAX_DURATION_KEY,
+        minDefault: HOME_MIN_DURATION_DEFAULT,
+        minDecreaseId: "homeMinDurationDecrease",
+        minIncreaseId: "homeMinDurationIncrease",
+        maxDecreaseId: "homeMaxDurationDecrease",
+        maxIncreaseId: "homeMaxDurationIncrease",
+    });
 
-const homeMaxDurationStepper = bindVideoLimitStepper({
-    input: getInput(HOME_MAX_DURATION_KEY),
-    decreaseButton: getButton("homeMaxDurationDecrease"),
-    increaseButton: getButton("homeMaxDurationIncrease"),
-    loadLimit: () =>
-        browser.storage.local.get([HOME_MIN_DURATION_KEY, HOME_MAX_DURATION_KEY]).then((stored) => {
-            currentMinDuration = normalizeVideoLimit(
-                stored[HOME_MIN_DURATION_KEY] ?? HOME_MIN_DURATION_DEFAULT,
-            );
-            return stored[HOME_MAX_DURATION_KEY];
-        }),
-    saveLimit: (nextLimit) => browser.storage.local.set({ [HOME_MAX_DURATION_KEY]: nextLimit }),
-    clampInput: clampMaxDurationToMin,
-    stepUp: (currentMax) =>
-        currentMax === VIDEO_LIMIT_DEFAULT && currentMinDuration > VIDEO_LIMIT_DEFAULT
-            ? resolveMinRequiredMaxDuration(currentMinDuration)
-            : Math.min(VIDEO_LIMIT_MAX, currentMax + 1),
-    stepDown: (currentMax) =>
-        currentMinDuration > VIDEO_LIMIT_DEFAULT && currentMax <= currentMinDuration + 1
-            ? VIDEO_LIMIT_DEFAULT
-            : Math.max(VIDEO_LIMIT_DEFAULT, currentMax - 1),
-    onHydrate: (limit) => {
-        currentMaxDuration = limit;
-    },
-    onCommit: (nextMax) => {
-        currentMaxDuration = nextMax;
-    },
-});
+const { minStepper: searchMinDurationStepper, maxStepper: searchMaxDurationStepper } =
+    bindDurationRangeSteppers({
+        minKey: SEARCH_MIN_DURATION_KEY,
+        maxKey: SEARCH_MAX_DURATION_KEY,
+        minDefault: VIDEO_LIMIT_DEFAULT,
+        minDecreaseId: "searchMinDurationDecrease",
+        minIncreaseId: "searchMinDurationIncrease",
+        maxDecreaseId: "searchMaxDurationDecrease",
+        maxIncreaseId: "searchMaxDurationIncrease",
+    });
 
 const videoRelatedLimitStepper = bindVideoLimitStepper({
     input: getInput(VIDEO_RELATED_LIMIT_KEY),
@@ -909,6 +945,8 @@ const applyImportedSettings = (imported: VeloxTubeSettings): void => {
     homeVideoLimitStepper.hydrate(imported.homeVideoLimit);
     homeMinDurationStepper.hydrate(imported.homeMinDuration);
     homeMaxDurationStepper.hydrate(imported.homeMaxDuration);
+    searchMinDurationStepper.hydrate(imported.searchMinDuration);
+    searchMaxDurationStepper.hydrate(imported.searchMaxDuration);
     videoRelatedLimitStepper.hydrate(imported.videoRelatedLimit);
     videoSpeedStepper.hydrate(imported.videoPlaybackSpeed);
 };

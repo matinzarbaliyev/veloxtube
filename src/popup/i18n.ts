@@ -695,12 +695,12 @@ interface PopupTranslationTargets {
     readonly maxVideosInputs: readonly HTMLElement[];
     readonly decreaseMaxVideosButtons: readonly HTMLElement[];
     readonly increaseMaxVideosButtons: readonly HTMLElement[];
-    readonly minMinutesLabel: HTMLElement | null;
-    readonly maxMinutesLabel: HTMLElement | null;
-    readonly decreaseMinMinutesButton: HTMLElement | null;
-    readonly increaseMinMinutesButton: HTMLElement | null;
-    readonly decreaseMaxMinutesButton: HTMLElement | null;
-    readonly increaseMaxMinutesButton: HTMLElement | null;
+    readonly minMinutesLabels: readonly HTMLElement[];
+    readonly maxMinutesLabels: readonly HTMLElement[];
+    readonly decreaseMinMinutesButtons: readonly HTMLElement[];
+    readonly increaseMinMinutesButtons: readonly HTMLElement[];
+    readonly decreaseMaxMinutesButtons: readonly HTMLElement[];
+    readonly increaseMaxMinutesButtons: readonly HTMLElement[];
     readonly videoSpeedLabel: HTMLElement | null;
     readonly videoSpeedInput: HTMLElement | null;
     readonly decreaseVideoSpeedButton: HTMLElement | null;
@@ -726,7 +726,39 @@ const MAX_VIDEOS_INPUT_IDS = [
     "homeVideoLimit",
     "homeMinDuration",
     "homeMaxDuration",
+    "searchMinDuration",
+    "searchMaxDuration",
     "videoRelatedLimit",
+] as const;
+
+const MIN_MINUTES_LABEL_SELECTORS = [
+    'label[for="homeMinDuration"]',
+    'label[for="searchMinDuration"]',
+] as const;
+
+const MAX_MINUTES_LABEL_SELECTORS = [
+    'label[for="homeMaxDuration"]',
+    'label[for="searchMaxDuration"]',
+] as const;
+
+const DECREASE_MIN_MINUTES_BUTTON_IDS = [
+    "homeMinDurationDecrease",
+    "searchMinDurationDecrease",
+] as const;
+
+const INCREASE_MIN_MINUTES_BUTTON_IDS = [
+    "homeMinDurationIncrease",
+    "searchMinDurationIncrease",
+] as const;
+
+const DECREASE_MAX_MINUTES_BUTTON_IDS = [
+    "homeMaxDurationDecrease",
+    "searchMaxDurationDecrease",
+] as const;
+
+const INCREASE_MAX_MINUTES_BUTTON_IDS = [
+    "homeMaxDurationIncrease",
+    "searchMaxDurationIncrease",
 ] as const;
 
 const DECREASE_MAX_VIDEOS_BUTTON_IDS = [
@@ -825,12 +857,12 @@ const getTranslationTargets = (root: Document): PopupTranslationTargets => {
         maxVideosInputs: collectElementsById(root, MAX_VIDEOS_INPUT_IDS),
         decreaseMaxVideosButtons: collectElementsById(root, DECREASE_MAX_VIDEOS_BUTTON_IDS),
         increaseMaxVideosButtons: collectElementsById(root, INCREASE_MAX_VIDEOS_BUTTON_IDS),
-        minMinutesLabel: root.querySelector<HTMLElement>('label[for="homeMinDuration"]'),
-        maxMinutesLabel: root.querySelector<HTMLElement>('label[for="homeMaxDuration"]'),
-        decreaseMinMinutesButton: root.getElementById("homeMinDurationDecrease"),
-        increaseMinMinutesButton: root.getElementById("homeMinDurationIncrease"),
-        decreaseMaxMinutesButton: root.getElementById("homeMaxDurationDecrease"),
-        increaseMaxMinutesButton: root.getElementById("homeMaxDurationIncrease"),
+        minMinutesLabels: collectElementsBySelector(root, MIN_MINUTES_LABEL_SELECTORS),
+        maxMinutesLabels: collectElementsBySelector(root, MAX_MINUTES_LABEL_SELECTORS),
+        decreaseMinMinutesButtons: collectElementsById(root, DECREASE_MIN_MINUTES_BUTTON_IDS),
+        increaseMinMinutesButtons: collectElementsById(root, INCREASE_MIN_MINUTES_BUTTON_IDS),
+        decreaseMaxMinutesButtons: collectElementsById(root, DECREASE_MAX_MINUTES_BUTTON_IDS),
+        increaseMaxMinutesButtons: collectElementsById(root, INCREASE_MAX_MINUTES_BUTTON_IDS),
         videoSpeedLabel: root.querySelector<HTMLElement>('label[for="videoPlaybackSpeed"]'),
         videoSpeedInput: root.getElementById("videoPlaybackSpeed"),
         decreaseVideoSpeedButton: root.getElementById("videoPlaybackSpeedDecrease"),
@@ -928,40 +960,28 @@ const applyControlsTranslations = (
         button.setAttribute("aria-label", dictionary.ui.increaseMaxVideos);
     }
 
-    if (targets.minMinutesLabel) {
-        targets.minMinutesLabel.textContent = dictionary.ui.minMinutes;
+    for (const label of targets.minMinutesLabels) {
+        label.textContent = dictionary.ui.minMinutes;
     }
 
-    if (targets.maxMinutesLabel) {
-        targets.maxMinutesLabel.textContent = dictionary.ui.maxMinutes;
+    for (const label of targets.maxMinutesLabels) {
+        label.textContent = dictionary.ui.maxMinutes;
     }
 
-    if (targets.decreaseMinMinutesButton) {
-        targets.decreaseMinMinutesButton.setAttribute(
-            "aria-label",
-            dictionary.ui.decreaseMinMinutes,
-        );
+    for (const button of targets.decreaseMinMinutesButtons) {
+        button.setAttribute("aria-label", dictionary.ui.decreaseMinMinutes);
     }
 
-    if (targets.increaseMinMinutesButton) {
-        targets.increaseMinMinutesButton.setAttribute(
-            "aria-label",
-            dictionary.ui.increaseMinMinutes,
-        );
+    for (const button of targets.increaseMinMinutesButtons) {
+        button.setAttribute("aria-label", dictionary.ui.increaseMinMinutes);
     }
 
-    if (targets.decreaseMaxMinutesButton) {
-        targets.decreaseMaxMinutesButton.setAttribute(
-            "aria-label",
-            dictionary.ui.decreaseMaxMinutes,
-        );
+    for (const button of targets.decreaseMaxMinutesButtons) {
+        button.setAttribute("aria-label", dictionary.ui.decreaseMaxMinutes);
     }
 
-    if (targets.increaseMaxMinutesButton) {
-        targets.increaseMaxMinutesButton.setAttribute(
-            "aria-label",
-            dictionary.ui.increaseMaxMinutes,
-        );
+    for (const button of targets.increaseMaxMinutesButtons) {
+        button.setAttribute("aria-label", dictionary.ui.increaseMaxMinutes);
     }
 
     if (targets.videoSpeedLabel) {

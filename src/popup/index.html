@@ -204,7 +204,7 @@
             </div>
         </div>
         <div class="limit-row">
-            <label for="homeMinDuration" data-badge="NEW">Min Minutes</label>
+            <label for="homeMinDuration">Min Minutes</label>
             <div class="limit-controls">
                 <button
                     id="homeMinDurationDecrease"
@@ -235,7 +235,7 @@
             </div>
         </div>
         <div class="limit-row">
-            <label for="homeMaxDuration" data-badge="NEW">Max Minutes</label>
+            <label for="homeMaxDuration">Max Minutes</label>
             <div class="limit-controls">
                 <button
                     id="homeMaxDurationDecrease"
@@ -304,6 +304,68 @@
         <hr />
 
         <h2 data-i18n-section="searchResults">Search Results</h2>
+        <div class="limit-row">
+            <label for="searchMinDuration" data-badge="NEW">Min Minutes</label>
+            <div class="limit-controls">
+                <button
+                    id="searchMinDurationDecrease"
+                    class="limit-btn"
+                    type="button"
+                    aria-label="Decrease min minutes"
+                >
+                    &minus;
+                </button>
+                <input
+                    id="searchMinDuration"
+                    class="limit-input"
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="999"
+                    step="1"
+                    placeholder="Off"
+                />
+                <button
+                    id="searchMinDurationIncrease"
+                    class="limit-btn"
+                    type="button"
+                    aria-label="Increase min minutes"
+                >
+                    +
+                </button>
+            </div>
+        </div>
+        <div class="limit-row">
+            <label for="searchMaxDuration" data-badge="NEW">Max Minutes</label>
+            <div class="limit-controls">
+                <button
+                    id="searchMaxDurationDecrease"
+                    class="limit-btn"
+                    type="button"
+                    aria-label="Decrease max minutes"
+                >
+                    &minus;
+                </button>
+                <input
+                    id="searchMaxDuration"
+                    class="limit-input"
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="999"
+                    step="1"
+                    placeholder="Off"
+                />
+                <button
+                    id="searchMaxDurationIncrease"
+                    class="limit-btn"
+                    type="button"
+                    aria-label="Increase max minutes"
+                >
+                    +
+                </button>
+            </div>
+        </div>
         <label>
             <span>Hide Shorts</span>
             <input id="searchShortsEnabled" type="checkbox" />

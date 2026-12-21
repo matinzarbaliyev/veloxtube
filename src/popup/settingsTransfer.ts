@@ -44,6 +44,8 @@ const HOME_VIDEO_LIMIT_KEY = "homeVideoLimit" as const;
 const HOME_MIN_DURATION_KEY = "homeMinDuration" as const;
 const HOME_MAX_DURATION_KEY = "homeMaxDuration" as const;
 const HOME_MIN_DURATION_DEFAULT = 12;
+const SEARCH_MIN_DURATION_KEY = "searchMinDuration" as const;
+const SEARCH_MAX_DURATION_KEY = "searchMaxDuration" as const;
 const VIDEO_RELATED_LIMIT_KEY = "videoRelatedLimit" as const;
 const VIDEO_LIMIT_DEFAULT = 0;
 const VIDEO_LIMIT_MAX = 999;
@@ -69,6 +71,8 @@ export const SETTINGS_STORAGE_KEYS = [
     HOME_VIDEO_LIMIT_KEY,
     HOME_MIN_DURATION_KEY,
     HOME_MAX_DURATION_KEY,
+    SEARCH_MIN_DURATION_KEY,
+    SEARCH_MAX_DURATION_KEY,
     VIDEO_RELATED_LIMIT_KEY,
     VIDEO_PLAYBACK_SPEED_KEY,
 ] as const;
@@ -81,6 +85,8 @@ export type VeloxTubeSettings = {
     readonly [HOME_VIDEO_LIMIT_KEY]: number;
     readonly [HOME_MIN_DURATION_KEY]: number;
     readonly [HOME_MAX_DURATION_KEY]: number;
+    readonly [SEARCH_MIN_DURATION_KEY]: number;
+    readonly [SEARCH_MAX_DURATION_KEY]: number;
     readonly [VIDEO_RELATED_LIMIT_KEY]: number;
     readonly [VIDEO_PLAYBACK_SPEED_KEY]: number;
 };
@@ -157,23 +163,35 @@ const sanitizeBooleanSettings = (
     return result;
 };
 
+const sanitizeMaxDurationForMin = (minDuration: number, rawMaxDuration: number): number => {
+    if (
+        minDuration > VIDEO_LIMIT_DEFAULT &&
+        rawMaxDuration > VIDEO_LIMIT_DEFAULT &&
+        rawMaxDuration <= minDuration
+    ) {
+        return minDuration >= VIDEO_LIMIT_MAX ? VIDEO_LIMIT_DEFAULT : minDuration + 1;
+    }
+
+    return rawMaxDuration;
+};
+
 export const sanitizeSettings = (raw: Record<string, unknown>): VeloxTubeSettings => {
     const booleans = sanitizeBooleanSettings(raw);
     const rawTheme = raw[THEME_KEY];
     const rawLanguage = raw[LANGUAGE_KEY];
-    const rawMinDuration = raw[HOME_MIN_DURATION_KEY];
+    const rawHomeMinDuration = raw[HOME_MIN_DURATION_KEY];
     const homeMinDuration = normalizeVideoLimit(
-        rawMinDuration === undefined ? HOME_MIN_DURATION_DEFAULT : rawMinDuration,
+        rawHomeMinDuration === undefined ? HOME_MIN_DURATION_DEFAULT : rawHomeMinDuration,
     );
-    const rawHomeMaxDuration = normalizeVideoLimit(raw[HOME_MAX_DURATION_KEY]);
-    const homeMaxDuration =
-        homeMinDuration > VIDEO_LIMIT_DEFAULT &&
-        rawHomeMaxDuration > VIDEO_LIMIT_DEFAULT &&
-        rawHomeMaxDuration <= homeMinDuration
-            ? homeMinDuration >= VIDEO_LIMIT_MAX
-                ? VIDEO_LIMIT_DEFAULT
-                : homeMinDuration + 1
-            : rawHomeMaxDuration;
+    const homeMaxDuration = sanitizeMaxDurationForMin(
+        homeMinDuration,
+        normalizeVideoLimit(raw[HOME_MAX_DURATION_KEY]),
+    );
+    const searchMinDuration = normalizeVideoLimit(raw[SEARCH_MIN_DURATION_KEY]);
+    const searchMaxDuration = sanitizeMaxDurationForMin(
+        searchMinDuration,
+        normalizeVideoLimit(raw[SEARCH_MAX_DURATION_KEY]),
+    );
 
     return {
         ...booleans,
@@ -182,6 +200,8 @@ export const sanitizeSettings = (raw: Record<string, unknown>): VeloxTubeSetting
         [HOME_VIDEO_LIMIT_KEY]: normalizeVideoLimit(raw[HOME_VIDEO_LIMIT_KEY]),
         [HOME_MIN_DURATION_KEY]: homeMinDuration,
         [HOME_MAX_DURATION_KEY]: homeMaxDuration,
+        [SEARCH_MIN_DURATION_KEY]: searchMinDuration,
+        [SEARCH_MAX_DURATION_KEY]: searchMaxDuration,
         [VIDEO_RELATED_LIMIT_KEY]: normalizeVideoLimit(raw[VIDEO_RELATED_LIMIT_KEY]),
         [VIDEO_PLAYBACK_SPEED_KEY]: normalizeVideoSpeed(raw[VIDEO_PLAYBACK_SPEED_KEY]),
     };
