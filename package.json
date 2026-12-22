@@ -1,6 +1,6 @@
 {
   "name": "veloxtube",
-  "version": "0.16.1",
+  "version": "0.16.2",
   "private": true,
   "type": "module",
   "description": "Hide YouTube Shorts, ads, comments, and recommendations. Filter home videos by duration, cap feeds, and control playback speed.",

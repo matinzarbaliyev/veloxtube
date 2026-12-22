@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "VeloxTube: Make YouTube Distraction-Free",
   "short_name": "VeloxTube",
-  "version": "0.16.1",
+  "version": "0.16.2",
   "description": "Hide YouTube Shorts, ads, comments, and recommendations. Filter home videos by duration, cap feeds, and control playback speed.",
   "chromium:minimum_chrome_version": "148",
   "browser_specific_settings": {
