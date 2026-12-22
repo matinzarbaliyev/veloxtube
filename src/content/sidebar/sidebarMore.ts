@@ -6,9 +6,12 @@ const MORE_DESTINATION_LINKS = [
     'a[href^="/feed/podcasts"]',
     'a[href^="/feed/trending"]',
     'a[href^="/feed/explore"]',
+    'a[href^="/feed/charts"]',
     'a[href="/playables"]',
+    'a[href="/labs"]',
     'a[href^="/feed/storefront"]',
     'a[href^="/paid_memberships"]',
+    'a[href^="/channel_memberships"]',
     'a[href="/memberships"]',
     'a[href="/premium"]',
     'a[href^="/premium?"]',
@@ -31,6 +34,8 @@ const MORE_EXACT_TITLES = [
     '[aria-label="Plus" i]',
     '[title="Több" i]',
     '[aria-label="Több" i]',
+    '[title="Más" i]',
+    '[aria-label="Más" i]',
 ].join(", ");
 
 const CORE_GUIDE_EXCLUSIONS = [
@@ -42,7 +47,6 @@ const CORE_GUIDE_EXCLUSIONS = [
     'a[href^="/feed/subscriptions"]',
     'a[href^="/feed/channels"]',
     'a[href^="/@"]',
-    'a[href^="/channel/"]',
 ].join(", ");
 
 const MORE_TITLE_TEXTS = new Set([
@@ -60,7 +64,10 @@ const SIDEBAR_MORE_CSS = `
     ytd-guide-renderer ytd-guide-collapsible-section-entry-renderer:not(:has(${CORE_GUIDE_EXCLUSIONS})):has(${MORE_DESTINATION_LINKS}, #header-entry:is(${MORE_EXACT_TITLES}), #header-entry :is(${MORE_EXACT_TITLES})),
     ytd-guide-renderer ytd-guide-collapsible-entry-renderer:not(ytd-guide-collapsible-section-entry-renderer:has(${CORE_GUIDE_EXCLUSIONS}) *):not(:has(${CORE_GUIDE_EXCLUSIONS})):has(${MORE_DESTINATION_LINKS}, #expander-item:is(${MORE_EXACT_TITLES}), #expander-item :is(${MORE_EXACT_TITLES})),
     ytd-guide-renderer #sections > ytd-guide-section-renderer:not(:has(${CORE_GUIDE_EXCLUSIONS}, a[href^="/account"], a[href^="/reporthistory"])):has(${MORE_DESTINATION_LINKS}),
-    ytd-guide-renderer [${SIDEBAR_MORE_HIDDEN_ATTR}] {
+    ytd-mini-guide-renderer ytd-mini-guide-entry-renderer:not(:has(${CORE_GUIDE_EXCLUSIONS})):is(${MORE_EXACT_TITLES}),
+    ytd-mini-guide-renderer ytd-mini-guide-entry-renderer:not(:has(${CORE_GUIDE_EXCLUSIONS})):has(${MORE_EXACT_TITLES}),
+    ytd-guide-renderer [${SIDEBAR_MORE_HIDDEN_ATTR}],
+    ytd-mini-guide-renderer [${SIDEBAR_MORE_HIDDEN_ATTR}] {
         display: none !important;
     }
 `;
@@ -89,6 +96,9 @@ const isInsideProtectedSection = (element: Element): boolean => {
     );
 };
 
+const MORE_HEADER_DESCENDANTS =
+    "yt-formatted-string, yt-core-attributed-string, span, div, a, tp-yt-paper-item, button, [title], [aria-label]";
+
 const hasMoreTitle = (element: Element, headerSelector: string): boolean => {
     const headerNodes = element.querySelectorAll(headerSelector);
     for (const node of headerNodes) {
@@ -102,7 +112,10 @@ const hasMoreTitle = (element: Element, headerSelector: string): boolean => {
             return true;
         }
     }
-    return false;
+    return (
+        MORE_TITLE_TEXTS.has(normalizeText(element.getAttribute("title"))) ||
+        MORE_TITLE_TEXTS.has(normalizeText(element.getAttribute("aria-label")))
+    );
 };
 
 const markHidden = (element: Element): void => {
@@ -144,12 +157,30 @@ const syncSidebarMore = (): void => {
     }
 
     const guide = document.querySelector("ytd-guide-renderer");
-    if (!guide) {
+    const miniGuide = document.querySelector("ytd-mini-guide-renderer");
+    if (!guide && !miniGuide) {
         return;
     }
 
     syncing = true;
     try {
+        if (miniGuide) {
+            for (const entry of miniGuide.querySelectorAll("ytd-mini-guide-entry-renderer")) {
+                if (entry.querySelector(CORE_GUIDE_EXCLUSIONS) !== null) {
+                    continue;
+                }
+                if (
+                    MORE_TITLE_TEXTS.has(normalizeText(entry.textContent)) ||
+                    hasMoreTitle(entry, MORE_HEADER_DESCENDANTS)
+                ) {
+                    markHidden(entry);
+                }
+            }
+        }
+
+        if (!guide) {
+            return;
+        }
         for (const collapsibleSection of guide.querySelectorAll(
             "ytd-guide-collapsible-section-entry-renderer",
         )) {
@@ -160,7 +191,7 @@ const syncSidebarMore = (): void => {
                 collapsibleSection.querySelector(MORE_DESTINATION_LINKS) !== null ||
                 hasMoreTitle(
                     collapsibleSection,
-                    "#header-entry yt-formatted-string.title, #header-entry [title], #header-entry [aria-label]",
+                    `#header-entry, ${MORE_HEADER_DESCENDANTS}`,
                 )
             ) {
                 markHidden(collapsibleSection);
@@ -180,7 +211,7 @@ const syncSidebarMore = (): void => {
                 collapsibleEntry.querySelector(MORE_DESTINATION_LINKS) !== null ||
                 hasMoreTitle(
                     collapsibleEntry,
-                    "#expander-item yt-formatted-string.title, #expander-item [title], #expander-item [aria-label]",
+                    `#expander-item, ${MORE_HEADER_DESCENDANTS}`,
                 )
             ) {
                 markHidden(collapsibleEntry);
@@ -195,7 +226,10 @@ const syncSidebarMore = (): void => {
             ) {
                 continue;
             }
-            if (section.querySelector(MORE_DESTINATION_LINKS) !== null) {
+            if (
+                section.querySelector(MORE_DESTINATION_LINKS) !== null ||
+                hasMoreTitle(section, MORE_HEADER_DESCENDANTS)
+            ) {
                 markHidden(section);
             }
         }
@@ -209,10 +243,9 @@ const syncSidebarMore = (): void => {
             ) {
                 continue;
             }
-            const matchesTitle = hasMoreTitle(
-                entry,
-                "yt-formatted-string.title, a[title], [aria-label], [title]",
-            );
+            const matchesTitle =
+                MORE_TITLE_TEXTS.has(normalizeText(entry.textContent)) ||
+                hasMoreTitle(entry, MORE_HEADER_DESCENDANTS);
             if (!matchesTitle && entry.querySelector(MORE_DESTINATION_LINKS) === null) {
                 continue;
             }
@@ -268,6 +301,9 @@ const startObserving = (): void => {
         observer.observe(document.documentElement, {
             childList: true,
             subtree: true,
+            characterData: true,
+            attributes: true,
+            attributeFilter: ["href", "title", "aria-label", "hidden"],
         });
     }
 
