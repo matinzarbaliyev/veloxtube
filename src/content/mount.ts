@@ -35,8 +35,7 @@ import {
 } from "./search/searchVideoDuration";
 import { initSidebarShorts } from "./sidebar/sidebarShorts";
 import { initSidebarFooter } from "./sidebar/sidebarFooter";
-import { initMoreFromYouTube } from "./sidebar/moreFromYouTube";
-import { initExploreMenu } from "./sidebar/exploreMenu";
+import { initSidebarMore } from "./sidebar/sidebarMore";
 import { initSubcriptionsMenuHider } from "./sidebar/sidebarSubscriptons";
 import { initTopLogo } from "./masthead/topLogo";
 import { initNotificationBell } from "./masthead/notificationBell";
@@ -78,8 +77,7 @@ import {
 
 const DEFAULTS = Object.freeze({
     inFeedAdsEnabled: false,
-    moreFromYouTubeEnabled: false,
-    exploreMenuEnabled: false,
+    sidebarMoreEnabled: false,
     homeShortsEnabled: false,
     homeVideoMetadataEnabled: false,
     homeProfilePicturesEnabled: false,
@@ -129,8 +127,7 @@ const KEYS = Object.keys(DEFAULTS) as FlagKey[];
 
 const FEATURES: Record<FlagKey, (enabled: boolean) => void> = {
     inFeedAdsEnabled: initInFeedAds,
-    moreFromYouTubeEnabled: initMoreFromYouTube,
-    exploreMenuEnabled: initExploreMenu,
+    sidebarMoreEnabled: initSidebarMore,
     homeShortsEnabled: initHomeShorts,
     homeVideoMetadataEnabled: initHomeVideoMetadata,
     homeProfilePicturesEnabled: initHomeProfilePictures,
