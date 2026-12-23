@@ -130,6 +130,12 @@ During that day, exntension is finally being approved!!!
 ## 20 December 2026
 - **Home Feed Video Duration Filter (`Min Minutes` & `Max Minutes`)** — Lets users filter Home feed videos by duration using `Min Minutes` (`12` by default, user-adjustable down to `Off`) and `Max Minutes` (`Off` by default, always at least 1 minute above `Min Minutes` when both are active) 
 
+## 21 December 2026
+- **Search Feed Video Duration Filter (`Min Minutes` & `Max Minutes`)** — Lets users filter video feed videos by duration using `Min Minutes` (`12` by default, user-adjustable down to `Off`) and `Max Minutes` (`Off` by default, always at least 1 minute above `Min Minutes` when both are active) 
+
+## 22 December 2026
+- **Grayscale Thumbnails (Home Feed & Search Results)** — Adds independent **Grayscale Thumbnails** toggles (marked `NEW`) to both **Home Feed** and **Search Results**. Turns video and playlist thumbnails—including animated hover previews—pure black and white.
+
 ## Status
 - Sidebar related scripts: ✅
 - Video page related scripts: ✅
