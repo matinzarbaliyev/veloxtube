@@ -7,6 +7,7 @@ import { initHomeFeedHider } from "./home/homeReccommended";
 import { initSubcriptionsButtonHider } from "./home/homeSubcriptionsButton";
 import { initHomeYoutubePlayablesHider } from "./home/homeYoutubePlayables";
 import { initHomeTopicBarHider } from "./home/homeTopicBar";
+import { initHomeGrayscaleThumbnails } from "./home/homeGrayscaleThumbnails";
 import {
     DEFAULT_HOME_VIDEO_LIMIT,
     HOME_VIDEO_LIMIT_KEY,
@@ -25,6 +26,7 @@ import { initSearchShortsHider } from "./search/searchShorts";
 import { initSearchTopicBarHider } from "./search/searchTopicBar";
 import { initSearchChannelsHider } from "./search/searchChannels";
 import { initSearchAIGeneratedSummariesHider } from "./search/searchAIGeneratedSummaryOfVideo";
+import { initSearchGrayscaleThumbnails } from "./search/searchGrayscaleThumbnails";
 import {
     DEFAULT_SEARCH_MIN_DURATION,
     DEFAULT_SEARCH_VIDEO_DURATION,
@@ -87,10 +89,12 @@ const DEFAULTS = Object.freeze({
     homeSubscriptionsButtonEnabled: false,
     homeYoutubePlayablesEnabled: false,
     homeTopicBarEnabled: false,
+    homeGrayscaleThumbnailsEnabled: false,
     searchShortsEnabled: false,
     searchTopicBarEnabled: false,
     searchChannelsEnabled: false,
     searchAIGeneratedSummariesEnabled: false,
+    searchGrayscaleThumbnailsEnabled: false,
     sidebarShortsEnabled: false,
     sidebarFooterEnabled: false,
     sidebarSubscriptionsMenuEnabled: false,
@@ -137,10 +141,12 @@ const FEATURES: Record<FlagKey, (enabled: boolean) => void> = {
     homeSubscriptionsButtonEnabled: initSubcriptionsButtonHider,
     homeYoutubePlayablesEnabled: initHomeYoutubePlayablesHider,
     homeTopicBarEnabled: initHomeTopicBarHider,
+    homeGrayscaleThumbnailsEnabled: initHomeGrayscaleThumbnails,
     searchShortsEnabled: initSearchShortsHider,
     searchTopicBarEnabled: initSearchTopicBarHider,
     searchChannelsEnabled: initSearchChannelsHider,
     searchAIGeneratedSummariesEnabled: initSearchAIGeneratedSummariesHider,
+    searchGrayscaleThumbnailsEnabled: initSearchGrayscaleThumbnails,
     sidebarShortsEnabled: initSidebarShorts,
     sidebarFooterEnabled: initSidebarFooter,
     sidebarSubscriptionsMenuEnabled: initSubcriptionsMenuHider,
