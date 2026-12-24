@@ -589,6 +589,93 @@ export const extractInnertubeTranscriptConfig = (html: string): InnertubeTranscr
     };
 };
 
+const waitMs = (ms: number): Promise<void> =>
+    new Promise((resolve) => {
+        setTimeout(resolve, ms);
+    });
+
+const findVisibleTranscriptPanels = (doc: Document): Element[] =>
+    querySelectorAllDeep(doc, "ytd-engagement-panel-section-list-renderer").filter(
+        (panel) => panel.getAttribute("visibility") !== "ENGAGEMENT_PANEL_VISIBILITY_HIDDEN",
+    );
+
+const extractTranscriptViaAutoOpen = async (): Promise<string | null> => {
+    const previouslyVisiblePanels = new Set(findVisibleTranscriptPanels(document));
+    let transcriptButton = querySelectorAllDeep(
+        document,
+        "ytd-video-description-transcript-section-renderer button",
+    )[0] as HTMLElement | undefined;
+
+    let expandedDescription = false;
+    if (!transcriptButton) {
+        const expandButton = querySelectorAllDeep(
+            document,
+            "#description-inline-expander #expand, ytd-text-inline-expander #expand",
+        )[0] as HTMLElement | undefined;
+        if (expandButton) {
+            expandButton.click();
+            expandedDescription = true;
+            for (let attempt = 0; attempt < 20; attempt += 1) {
+                await waitMs(50);
+                transcriptButton = querySelectorAllDeep(
+                    document,
+                    "ytd-video-description-transcript-section-renderer button",
+                )[0] as HTMLElement | undefined;
+                if (transcriptButton) {
+                    break;
+                }
+            }
+        }
+    }
+
+    if (!transcriptButton) {
+        if (expandedDescription) {
+            const collapseButton = querySelectorAllDeep(
+                document,
+                "#description-inline-expander #collapse, ytd-text-inline-expander #collapse",
+            )[0] as HTMLElement | undefined;
+            collapseButton?.click();
+        }
+        return null;
+    }
+
+    const hideStyle = document.createElement("style");
+    hideStyle.textContent =
+        "ytd-engagement-panel-section-list-renderer { opacity: 0 !important; pointer-events: none !important; }";
+    (document.head ?? document.documentElement)?.appendChild(hideStyle);
+
+    try {
+        transcriptButton.click();
+        const deadline = Date.now() + 4000;
+        while (Date.now() < deadline) {
+            const text = extractTranscriptFromDom(document);
+            if (text) {
+                return text;
+            }
+            await waitMs(50);
+        }
+        return extractTranscriptFromDom(document);
+    } finally {
+        for (const panel of findVisibleTranscriptPanels(document)) {
+            if (!previouslyVisiblePanels.has(panel)) {
+                const closeButton = querySelectorAllDeep(
+                    panel,
+                    '#visibility-button button, button[aria-label*="Close" i]',
+                )[0] as HTMLElement | undefined;
+                closeButton?.click();
+            }
+        }
+        if (expandedDescription) {
+            const collapseButton = querySelectorAllDeep(
+                document,
+                "#description-inline-expander #collapse, ytd-text-inline-expander #collapse",
+            )[0] as HTMLElement | undefined;
+            collapseButton?.click();
+        }
+        hideStyle.remove();
+    }
+};
+
 const fetchInnertubeTranscript = async (html: string): Promise<string | null> => {
     const config = extractInnertubeTranscriptConfig(html);
     if (!config) {
@@ -636,32 +723,34 @@ export const extractCurrentVideoTranscript = async (): Promise<TranscriptExtract
         return { ok: true, text: domTranscript, title };
     }
 
+    const pageLang = document.documentElement.lang;
+
     try {
         const watchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
         const watchResponse = await fetch(watchUrl, { credentials: "same-origin" });
-        if (!watchResponse.ok) {
-            return { ok: false, reason: "fetch-failed" };
-        }
+        if (watchResponse.ok) {
+            const html = await watchResponse.text();
+            const htmlTracks = rankCaptionTracks(extractCaptionTracksFromHtml(html), pageLang);
+            for (const track of htmlTracks) {
+                const text = await fetchCaptionTrackTranscript(track);
+                if (text) {
+                    return { ok: true, text, title };
+                }
+            }
 
-        const html = await watchResponse.text();
-        const tracks = rankCaptionTracks(
-            extractCaptionTracksFromHtml(html),
-            document.documentElement.lang,
-        );
-        for (const track of tracks) {
-            const text = await fetchCaptionTrackTranscript(track);
-            if (text) {
-                return { ok: true, text, title };
+            const innertubeText = await fetchInnertubeTranscript(html);
+            if (innertubeText) {
+                return { ok: true, text: innertubeText, title };
             }
         }
-
-        const innertubeText = await fetchInnertubeTranscript(html);
-        if (innertubeText) {
-            return { ok: true, text: innertubeText, title };
-        }
-
-        return { ok: false, reason: "no-transcript" };
     } catch {
-        return { ok: false, reason: "fetch-failed" };
+        // Fall through to silent UI extraction fallback.
     }
+
+    const autoOpenedText = await extractTranscriptViaAutoOpen();
+    if (autoOpenedText) {
+        return { ok: true, text: autoOpenedText, title };
+    }
+
+    return { ok: false, reason: "no-transcript" };
 };
