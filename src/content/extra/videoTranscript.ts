@@ -411,12 +411,12 @@ const extractCaptionTracksFromHtml = (html: string): readonly CaptionTrack[] => 
 const normalizeLanguagePrimary = (lang: string): string =>
     lang.trim().toLowerCase().split("-")[0] ?? "";
 
-const selectBestCaptionTrack = (
+export const rankCaptionTracks = (
     tracks: readonly CaptionTrack[],
     pageLang: string,
-): CaptionTrack | null => {
+): CaptionTrack[] => {
     if (tracks.length === 0) {
-        return null;
+        return [];
     }
 
     const targetPrimary = normalizeLanguagePrimary(pageLang);
@@ -425,13 +425,13 @@ const selectBestCaptionTrack = (
         normalizeLanguagePrimary(track.languageCode ?? "") === targetPrimary;
     const isManual = (track: CaptionTrack): boolean => track.kind !== "asr";
 
-    return (
-        tracks.find((track) => isManual(track) && matchesPageLang(track)) ??
-        tracks.find((track) => matchesPageLang(track)) ??
-        tracks.find((track) => isManual(track)) ??
-        tracks[0] ??
-        null
-    );
+    const score = (track: CaptionTrack): number => {
+        const manualRank = isManual(track) ? 0 : 2;
+        const langRank = matchesPageLang(track) ? 0 : 1;
+        return manualRank + langRank;
+    };
+
+    return [...tracks].sort((a, b) => score(a) - score(b));
 };
 
 export const extractVideoIdFromLocation = (loc: Pick<Location, "pathname" | "search">): string | null => {
@@ -644,10 +644,12 @@ export const extractCurrentVideoTranscript = async (): Promise<TranscriptExtract
         }
 
         const html = await watchResponse.text();
-        const tracks = extractCaptionTracksFromHtml(html);
-        const bestTrack = selectBestCaptionTrack(tracks, document.documentElement.lang);
-        if (bestTrack) {
-            const text = await fetchCaptionTrackTranscript(bestTrack);
+        const tracks = rankCaptionTracks(
+            extractCaptionTracksFromHtml(html),
+            document.documentElement.lang,
+        );
+        for (const track of tracks) {
+            const text = await fetchCaptionTrackTranscript(track);
             if (text) {
                 return { ok: true, text, title };
             }
