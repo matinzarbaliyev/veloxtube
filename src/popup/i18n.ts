@@ -99,6 +99,13 @@ export interface PopupTranslations {
         readonly videoSpeed: string;
         readonly decreaseVideoSpeed: string;
         readonly increaseVideoSpeed: string;
+        readonly transcriptLabel: string;
+        readonly copyTranscript: string;
+        readonly downloadTranscript: string;
+        readonly transcriptCopied: string;
+        readonly transcriptDownloaded: string;
+        readonly transcriptNotVideoError: string;
+        readonly transcriptUnavailableError: string;
         readonly settingsTransfer: string;
         readonly exportSettings: string;
         readonly importSettings: string;
@@ -144,6 +151,13 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             videoSpeed: "Video Speed",
             decreaseVideoSpeed: "Decrease video speed",
             increaseVideoSpeed: "Increase video speed",
+            transcriptLabel: "Transcript",
+            copyTranscript: "Copy",
+            downloadTranscript: "Download",
+            transcriptCopied: "Transcript copied",
+            transcriptDownloaded: "Transcript saved to Downloads",
+            transcriptNotVideoError: "Open a YouTube video first",
+            transcriptUnavailableError: "No transcript available for this video",
             settingsTransfer: "Settings",
             exportSettings: "Export",
             importSettings: "Import",
@@ -241,6 +255,13 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             videoSpeed: "Скорость видео",
             decreaseVideoSpeed: "Уменьшить скорость видео",
             increaseVideoSpeed: "Увеличить скорость видео",
+            transcriptLabel: "Субтитры",
+            copyTranscript: "Копировать",
+            downloadTranscript: "Скачать",
+            transcriptCopied: "Текст субтитров скопирован",
+            transcriptDownloaded: "Субтитры сохранены в Загрузки",
+            transcriptNotVideoError: "Сначала откройте видео на YouTube",
+            transcriptUnavailableError: "Для этого видео нет субтитров",
             settingsTransfer: "Настройки",
             exportSettings: "Экспорт",
             importSettings: "Импорт",
@@ -338,6 +359,13 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             videoSpeed: "Video hızı",
             decreaseVideoSpeed: "Video hızını azalt",
             increaseVideoSpeed: "Video hızını artır",
+            transcriptLabel: "Transkript",
+            copyTranscript: "Kopyala",
+            downloadTranscript: "İndir",
+            transcriptCopied: "Transkript kopyalandı",
+            transcriptDownloaded: "Transkript İndirilenler'e kaydedildi",
+            transcriptNotVideoError: "Önce bir YouTube videosu açın",
+            transcriptUnavailableError: "Bu video için transkript bulunamadı",
             settingsTransfer: "Ayarlar",
             exportSettings: "Dışa Aktar",
             importSettings: "İçe Aktar",
@@ -435,6 +463,13 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             videoSpeed: "Videotempo",
             decreaseVideoSpeed: "Videotempo verringern",
             increaseVideoSpeed: "Videotempo erhöhen",
+            transcriptLabel: "Transkript",
+            copyTranscript: "Kopieren",
+            downloadTranscript: "Herunterladen",
+            transcriptCopied: "Transkript kopiert",
+            transcriptDownloaded: "Transkript unter Downloads gespeichert",
+            transcriptNotVideoError: "Öffne zuerst ein YouTube-Video",
+            transcriptUnavailableError: "Für dieses Video ist kein Transkript verfügbar",
             settingsTransfer: "Einstellungen",
             exportSettings: "Export",
             importSettings: "Import",
@@ -532,6 +567,13 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             videoSpeed: "Vitesse vidéo",
             decreaseVideoSpeed: "Réduire la vitesse vidéo",
             increaseVideoSpeed: "Augmenter la vitesse vidéo",
+            transcriptLabel: "Transcription",
+            copyTranscript: "Copier",
+            downloadTranscript: "Télécharger",
+            transcriptCopied: "Transcription copiée",
+            transcriptDownloaded: "Transcription enregistrée dans Téléchargements",
+            transcriptNotVideoError: "Ouvrez d'abord une vidéo YouTube",
+            transcriptUnavailableError: "Aucune transcription disponible pour cette vidéo",
             settingsTransfer: "Paramètres",
             exportSettings: "Exporter",
             importSettings: "Importer",
@@ -711,6 +753,9 @@ interface PopupTranslationTargets {
     readonly videoSpeedInput: HTMLElement | null;
     readonly decreaseVideoSpeedButton: HTMLElement | null;
     readonly increaseVideoSpeedButton: HTMLElement | null;
+    readonly transcriptLabel: HTMLElement | null;
+    readonly copyTranscriptButton: HTMLElement | null;
+    readonly downloadTranscriptButton: HTMLElement | null;
     readonly settingsTransferLabel: HTMLElement | null;
     readonly exportSettingsButton: HTMLElement | null;
     readonly importSettingsButton: HTMLElement | null;
@@ -873,6 +918,9 @@ const getTranslationTargets = (root: Document): PopupTranslationTargets => {
         videoSpeedInput: root.getElementById("videoPlaybackSpeed"),
         decreaseVideoSpeedButton: root.getElementById("videoPlaybackSpeedDecrease"),
         increaseVideoSpeedButton: root.getElementById("videoPlaybackSpeedIncrease"),
+        transcriptLabel: root.getElementById("transcriptLabel"),
+        copyTranscriptButton: root.getElementById("copyTranscriptBtn"),
+        downloadTranscriptButton: root.getElementById("downloadTranscriptBtn"),
         settingsTransferLabel: root.getElementById("settingsTransferLabel"),
         exportSettingsButton: root.getElementById("exportSettingsBtn"),
         importSettingsButton: root.getElementById("importSettingsBtn"),
@@ -1010,6 +1058,18 @@ const applyControlsTranslations = (
             "aria-label",
             dictionary.ui.increaseVideoSpeed,
         );
+    }
+
+    if (targets.transcriptLabel) {
+        targets.transcriptLabel.textContent = dictionary.ui.transcriptLabel;
+    }
+
+    if (targets.copyTranscriptButton) {
+        targets.copyTranscriptButton.textContent = dictionary.ui.copyTranscript;
+    }
+
+    if (targets.downloadTranscriptButton) {
+        targets.downloadTranscriptButton.textContent = dictionary.ui.downloadTranscript;
     }
 
     if (targets.settingsTransferLabel) {

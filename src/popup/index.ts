@@ -1,5 +1,9 @@
 import { AUTO_UPDATE_DEFAULT, AUTO_UPDATE_KEY } from "../shared/autoUpdateKeys";
 import {
+    EXTRACT_VIDEO_TRANSCRIPT_MESSAGE,
+    type TranscriptExtractionResult,
+} from "../content/extra/videoTranscript";
+import {
     DEFAULT_LOCALE,
     LANGUAGE_KEY,
     TRANSLATIONS,
@@ -873,10 +877,33 @@ type ShowSaveFilePickerFn = (options: {
 
 const SETTINGS_TOAST_DURATION_MS = 2600;
 const BLOB_REVOKE_DELAY_MS = 10000;
+const TRANSCRIPT_FORMAT_KEY = "transcriptFormat";
 
-const saveSerializedSettings = async (serialized: string, filename: string): Promise<void> => {
+type TranscriptFormat = "txt" | "md";
+
+let toastTimer: number | undefined;
+
+const showToast = (message: string, state: "success" | "error"): void => {
+    const statusToast = getElement("settingsStatusToast");
+    if (toastTimer !== undefined) {
+        window.clearTimeout(toastTimer);
+    }
+    statusToast.textContent = message;
+    statusToast.dataset.state = state;
+    statusToast.hidden = false;
+    toastTimer = window.setTimeout(() => {
+        toastTimer = undefined;
+        statusToast.hidden = true;
+    }, SETTINGS_TOAST_DURATION_MS);
+};
+
+const saveDownloadText = async (
+    content: string,
+    filename: string,
+    mimeType: string,
+): Promise<void> => {
     if (typeof browser !== "undefined" && typeof browser.downloads?.download === "function") {
-        const blob = new window.Blob([serialized], { type: "application/json" });
+        const blob = new window.Blob([content], { type: mimeType });
         const objectUrl = window.URL.createObjectURL(blob);
         try {
             await browser.downloads.download({
@@ -899,18 +926,23 @@ const saveSerializedSettings = async (serialized: string, filename: string): Pro
         .showSaveFilePicker;
 
     if (typeof picker === "function") {
+        const extension = filename.endsWith(".md")
+            ? ".md"
+            : filename.endsWith(".txt")
+              ? ".txt"
+              : ".json";
         try {
             const handle = await picker({
                 suggestedName: filename,
                 types: [
                     {
-                        description: "JSON",
-                        accept: { "application/json": [".json"] },
+                        description: extension.slice(1).toUpperCase(),
+                        accept: { [mimeType]: [extension] },
                     },
                 ],
             });
             const writable = await handle.createWritable();
-            await writable.write(serialized);
+            await writable.write(content);
             await writable.close();
             return;
         } catch (error) {
@@ -921,12 +953,15 @@ const saveSerializedSettings = async (serialized: string, filename: string): Pro
     }
 
     const link = document.createElement("a");
-    link.href = `data:application/json;charset=utf-8,${encodeURIComponent(serialized)}`;
+    link.href = `data:${mimeType};charset=utf-8,${encodeURIComponent(content)}`;
     link.download = filename;
     document.body.appendChild(link);
     link.click();
     link.remove();
 };
+
+const saveSerializedSettings = async (serialized: string, filename: string): Promise<void> =>
+    saveDownloadText(serialized, filename, "application/json");
 
 const applyImportedSettings = (imported: VeloxTubeSettings): void => {
     for (const [key, input] of inputs) {
@@ -962,28 +997,13 @@ const bindSettingsTransfer = (): void => {
     const exportFilenameInput = getInput("exportFilenameInput");
     const exportCancelButton = getButton("exportFilenameCancelBtn");
     const exportConfirmButton = getButton("exportFilenameConfirmBtn");
-    const statusToast = getElement("settingsStatusToast");
-    let toastTimer: number | undefined;
-
-    const displayToast = (message: string, state: "success" | "error"): void => {
-        if (toastTimer !== undefined) {
-            window.clearTimeout(toastTimer);
-        }
-        statusToast.textContent = message;
-        statusToast.dataset.state = state;
-        statusToast.hidden = false;
-        toastTimer = window.setTimeout(() => {
-            toastTimer = undefined;
-            statusToast.hidden = true;
-        }, SETTINGS_TOAST_DURATION_MS);
-    };
 
     const showSettingsStatus = (message: string): void => {
-        displayToast(message, "success");
+        showToast(message, "success");
     };
 
     const showSettingsError = (message: string): void => {
-        displayToast(message, "error");
+        showToast(message, "error");
     };
 
     const openExportModal = (): void => {
@@ -1063,3 +1083,182 @@ const bindSettingsTransfer = (): void => {
 };
 
 bindSettingsTransfer();
+
+const isTranscriptFormat = (value: unknown): value is TranscriptFormat =>
+    value === "txt" || value === "md";
+
+const isYouTubeWatchOrShortsUrl = (rawUrl: string | undefined): boolean => {
+    if (!rawUrl) {
+        return false;
+    }
+
+    try {
+        const parsed = new URL(rawUrl);
+        if (!parsed.hostname.endsWith("youtube.com")) {
+            return false;
+        }
+        if (parsed.pathname === "/watch") {
+            return Boolean(parsed.searchParams.get("v")?.trim());
+        }
+        return parsed.pathname.startsWith("/shorts/") && parsed.pathname.length > "/shorts/".length;
+    } catch {
+        return false;
+    }
+};
+
+const copyTextToClipboard = async (text: string): Promise<void> => {
+    if (typeof navigator.clipboard?.writeText === "function") {
+        await navigator.clipboard.writeText(text);
+        return;
+    }
+
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand("copy");
+    textarea.remove();
+};
+
+const isTranscriptExtractionResult = (value: unknown): value is TranscriptExtractionResult =>
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as { ok?: unknown }).ok === "boolean";
+
+const sanitizeTranscriptFilename = (title: string, format: TranscriptFormat): string => {
+    const base = sanitizeExportFilename(title).replace(/\.json$/i, "");
+    return `${base}-transcript.${format}`;
+};
+
+const bindTranscriptControls = (): void => {
+    const picker = getElement("transcriptFormatPicker");
+    const formatButton = getButton("transcriptFormatButton");
+    const formatValue = getElement("transcriptFormatValue");
+    const formatMenu = getElement("transcriptFormatMenu");
+    const copyButton = getButton("copyTranscriptBtn");
+    const downloadButton = getButton("downloadTranscriptBtn");
+    const formatOptions = [
+        ...formatMenu.querySelectorAll<HTMLButtonElement>("[data-transcript-format]"),
+    ];
+
+    let currentFormat: TranscriptFormat = "txt";
+
+    const renderFormatSelection = (format: TranscriptFormat): void => {
+        for (const option of formatOptions) {
+            option.setAttribute(
+                "aria-selected",
+                String(option.getAttribute("data-transcript-format") === format),
+            );
+        }
+        formatValue.textContent = `.${format}`;
+    };
+
+    const formatController = bindDropdownPicker(
+        picker,
+        formatButton,
+        formatMenu,
+        () => formatOptions,
+    );
+
+    const selectFormat = (nextFormat: TranscriptFormat): void => {
+        formatController.closeAndRestoreFocus();
+        if (nextFormat === currentFormat) {
+            return;
+        }
+        currentFormat = nextFormat;
+        renderFormatSelection(nextFormat);
+        void browser.storage.local.set({ [TRANSCRIPT_FORMAT_KEY]: nextFormat });
+    };
+
+    for (const option of formatOptions) {
+        option.addEventListener("click", () => {
+            const value = option.getAttribute("data-transcript-format");
+            if (isTranscriptFormat(value)) {
+                selectFormat(value);
+            }
+        });
+    }
+
+    void browser.storage.local
+        .get(TRANSCRIPT_FORMAT_KEY)
+        .then((stored) => {
+            const storedFormat = stored[TRANSCRIPT_FORMAT_KEY];
+            if (isTranscriptFormat(storedFormat)) {
+                currentFormat = storedFormat;
+                renderFormatSelection(storedFormat);
+            }
+        })
+        .catch((error: unknown) => {
+            console.error("VeloxTube: failed to read transcript format", error);
+        });
+
+    const requestActiveTabTranscript = async (): Promise<{
+        readonly text: string;
+        readonly title: string;
+    } | null> => {
+        const tabs = await browser.tabs.query({ active: true, currentWindow: true });
+        const activeTab = tabs[0];
+        if (!activeTab?.id || !isYouTubeWatchOrShortsUrl(activeTab.url)) {
+            showToast(TRANSLATIONS[currentLocale].ui.transcriptNotVideoError, "error");
+            return null;
+        }
+
+        try {
+            const rawResult: unknown = await browser.tabs.sendMessage(activeTab.id, {
+                type: EXTRACT_VIDEO_TRANSCRIPT_MESSAGE,
+            });
+            const result = isTranscriptExtractionResult(rawResult) ? rawResult : undefined;
+
+            if (!result?.ok) {
+                const message =
+                    result?.reason === "not-watch-page"
+                        ? TRANSLATIONS[currentLocale].ui.transcriptNotVideoError
+                        : TRANSLATIONS[currentLocale].ui.transcriptUnavailableError;
+                showToast(message, "error");
+                return null;
+            }
+
+            return { text: result.text, title: result.title };
+        } catch {
+            showToast(TRANSLATIONS[currentLocale].ui.transcriptUnavailableError, "error");
+            return null;
+        }
+    };
+
+    copyButton.addEventListener("click", () => {
+        void requestActiveTabTranscript()
+            .then(async (transcript) => {
+                if (!transcript) {
+                    return;
+                }
+                await copyTextToClipboard(transcript.text);
+                showToast(TRANSLATIONS[currentLocale].ui.transcriptCopied, "success");
+            })
+            .catch((error: unknown) => {
+                showToast(TRANSLATIONS[currentLocale].ui.transcriptUnavailableError, "error");
+                console.error("VeloxTube: transcript copy failed", error);
+            });
+    });
+
+    downloadButton.addEventListener("click", () => {
+        void requestActiveTabTranscript()
+            .then(async (transcript) => {
+                if (!transcript) {
+                    return;
+                }
+                const filename = sanitizeTranscriptFilename(transcript.title, currentFormat);
+                const mimeType = currentFormat === "md" ? "text/markdown" : "text/plain";
+                await saveDownloadText(transcript.text, filename, mimeType);
+                showToast(TRANSLATIONS[currentLocale].ui.transcriptDownloaded, "success");
+            })
+            .catch((error: unknown) => {
+                showToast(TRANSLATIONS[currentLocale].ui.transcriptUnavailableError, "error");
+                console.error("VeloxTube: transcript download failed", error);
+            });
+    });
+};
+
+bindTranscriptControls();

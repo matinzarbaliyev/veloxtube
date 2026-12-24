@@ -142,6 +142,55 @@
             </div>
         </div>
         <div class="limit-row">
+            <span id="transcriptLabel" data-badge="NEW">Transcript</span>
+            <div class="settings-actions">
+                <div id="transcriptFormatPicker" class="lang-picker">
+                    <button
+                        id="transcriptFormatButton"
+                        class="lang-btn"
+                        type="button"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-controls="transcriptFormatMenu"
+                        aria-labelledby="transcriptLabel transcriptFormatValue"
+                    >
+                        <span id="transcriptFormatValue" class="lang-code">.txt</span>
+                        <svg class="picker-chevron" viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M4 6l4 4 4-4" />
+                        </svg>
+                    </button>
+                    <div
+                        id="transcriptFormatMenu"
+                        class="lang-menu format-menu"
+                        role="listbox"
+                        aria-labelledby="transcriptLabel"
+                        hidden
+                    >
+                        <button
+                            type="button"
+                            class="lang-option"
+                            role="option"
+                            data-transcript-format="txt"
+                            aria-selected="true"
+                        >
+                            .txt
+                        </button>
+                        <button
+                            type="button"
+                            class="lang-option"
+                            role="option"
+                            data-transcript-format="md"
+                            aria-selected="false"
+                        >
+                            .md
+                        </button>
+                    </div>
+                </div>
+                <button id="copyTranscriptBtn" class="settings-btn" type="button">Copy</button>
+                <button id="downloadTranscriptBtn" class="settings-btn" type="button">Download</button>
+            </div>
+        </div>
+        <div class="limit-row">
             <span id="settingsTransferLabel">Settings</span>
             <div class="settings-actions">
                 <button id="exportSettingsBtn" class="settings-btn" type="button">Export</button>
@@ -290,7 +339,7 @@
             <input id="homeProfilePicturesEnabled" type="checkbox" />
         </label>
         <label>
-            <span data-badge="NEW">Grayscale Thumbnails</span>
+            <span>Grayscale Thumbnails</span>
             <input id="homeGrayscaleThumbnailsEnabled" type="checkbox" />
         </label>
         <label>
@@ -387,7 +436,7 @@
             <input id="searchAIGeneratedSummariesEnabled" type="checkbox" />
         </label>
         <label>
-            <span data-badge="NEW">Grayscale Thumbnails</span>
+            <span>Grayscale Thumbnails</span>
             <input id="searchGrayscaleThumbnailsEnabled" type="checkbox" />
         </label>
         <hr />

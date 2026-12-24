@@ -137,6 +137,10 @@ body {
     display: none;
 }
 
+.format-menu {
+    min-width: 68px;
+}
+
 .lang-option {
     display: flex;
     align-items: center;

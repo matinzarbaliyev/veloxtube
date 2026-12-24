@@ -76,6 +76,10 @@ import {
     initVideoPlaybackSpeed,
     normalizeVideoPlaybackSpeed,
 } from "./extra/videoPlaybackSpeed";
+import {
+    EXTRACT_VIDEO_TRANSCRIPT_MESSAGE,
+    extractCurrentVideoTranscript,
+} from "./extra/videoTranscript";
 
 const DEFAULTS = Object.freeze({
     inFeedAdsEnabled: false,
@@ -440,11 +444,25 @@ const onStorageChanged: Parameters<typeof browser.storage.onChanged.addListener>
     if (dirty) schedule();
 };
 
+const onRuntimeMessage: Parameters<typeof browser.runtime.onMessage.addListener>[0] = (
+    message: unknown,
+) => {
+    if (
+        typeof message === "object" &&
+        message !== null &&
+        (message as { type?: unknown }).type === EXTRACT_VIDEO_TRANSCRIPT_MESSAGE
+    ) {
+        return extractCurrentVideoTranscript();
+    }
+    return undefined;
+};
+
 const mount = (): (() => void) => {
     if (teardown) return teardown;
 
     active = true;
     browser.storage.onChanged.addListener(onStorageChanged);
+    browser.runtime.onMessage.addListener(onRuntimeMessage);
 
     browser.storage.local
         .get([
@@ -497,6 +515,7 @@ const mount = (): (() => void) => {
 
     teardown = (): void => {
         browser.storage.onChanged.removeListener(onStorageChanged);
+        browser.runtime.onMessage.removeListener(onRuntimeMessage);
         flags = { ...DEFAULTS };
         homeVideoLimit = DEFAULT_HOME_VIDEO_LIMIT;
         homeMinDuration = DEFAULT_HOME_VIDEO_DURATION;
