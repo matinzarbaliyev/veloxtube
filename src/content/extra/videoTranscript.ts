@@ -31,7 +31,8 @@ interface CaptionTrack {
 }
 
 const HTML_ENTITY_PATTERN = /&(?:amp|lt|gt|quot|apos|nbsp|#39|#(\d+)|#x([0-9a-fA-F]+));/gi;
-const LEADING_TIMESTAMP_PATTERN = /^\s*(?:\[?\d{1,2}:\d{2}(?::\d{2})?\]?)\s*[-–—]?\s*/;
+const LEADING_TIMESTAMP_PATTERN =
+    /^\s*(?:\[?\d{1,2}:\d{2}(?::\d{2})?\]?\s*[-–—]?\s*|\d+\s+(?:hours|hour(?!s)|minutes|minute(?!s)|seconds|second(?!s))(?:\s*,\s*\d+\s+(?:hours|hour(?!s)|minutes|minute(?!s)|seconds|second(?!s)))*(?=[A-Za-z]|$))/;
 
 const NAMED_ENTITIES: Readonly<Record<string, string>> = {
     amp: "&",
@@ -75,6 +76,8 @@ export const formatTranscriptSegments = (segments: readonly string[]): string =>
 };
 
 const PURE_TIMESTAMP_PATTERN = /^\s*(?:\[?\d{1,2}:\d{2}(?::\d{2})?\]?)\s*$/;
+const PURE_SPOKEN_TIMESTAMP_PATTERN =
+    /^\s*\d+\s+(?:hours?|minutes?|seconds?)(?:\s*,\s*\d+\s+(?:hours?|minutes?|seconds?))*\s*$/i;
 
 const isTimestampElement = (element: Element): boolean => {
     const className =
@@ -82,7 +85,42 @@ const isTimestampElement = (element: Element): boolean => {
             ? element.className
             : (element.getAttribute("class") ?? "");
     const lowerClass = className.toLowerCase();
-    return lowerClass.includes("timestamp") || lowerClass.includes("start-offset");
+    return (
+        lowerClass.includes("timestamp") ||
+        lowerClass.includes("start-offset") ||
+        lowerClass.includes("visually-hidden") ||
+        lowerClass.includes("sr-only") ||
+        lowerClass.includes("offscreen")
+    );
+};
+
+const collectTextWithoutTimestamps = (element: Element): string => {
+    const childNodes = element.childNodes;
+    if (!childNodes || childNodes.length === 0) {
+        return element.textContent ?? "";
+    }
+
+    let result = "";
+    for (const node of childNodes) {
+        if (node.nodeType === 3) {
+            result += node.textContent ?? "";
+            continue;
+        }
+        if (node.nodeType !== 1) {
+            continue;
+        }
+        const child = node as Element;
+        if (isTimestampElement(child)) {
+            continue;
+        }
+        const childText = child.textContent ?? "";
+        if (PURE_TIMESTAMP_PATTERN.test(childText) || PURE_SPOKEN_TIMESTAMP_PATTERN.test(childText)) {
+            continue;
+        }
+        result += collectTextWithoutTimestamps(child);
+    }
+
+    return result;
 };
 
 const readViewModelSegmentText = (segment: Element): string => {
@@ -95,6 +133,11 @@ const readViewModelSegmentText = (segment: Element): string => {
         return primaryText;
     }
 
+    const filteredText = collectTextWithoutTimestamps(segment).trim();
+    if (filteredText.length > 0) {
+        return filteredText;
+    }
+
     const attributedNodes = segment.querySelectorAll(
         ".yt-core-attributed-string, yt-attributed-string",
     );
@@ -104,7 +147,11 @@ const readViewModelSegmentText = (segment: Element): string => {
             continue;
         }
         const text = node.textContent ?? "";
-        if (text.trim().length > 0 && !PURE_TIMESTAMP_PATTERN.test(text)) {
+        if (
+            text.trim().length > 0 &&
+            !PURE_TIMESTAMP_PATTERN.test(text) &&
+            !PURE_SPOKEN_TIMESTAMP_PATTERN.test(text)
+        ) {
             parts.push(text);
         }
     }
