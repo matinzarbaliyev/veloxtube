@@ -1,7 +1,9 @@
 import { AUTO_UPDATE_DEFAULT, AUTO_UPDATE_KEY } from "../shared/autoUpdateKeys";
 import {
     EXTRACT_VIDEO_TRANSCRIPT_MESSAGE,
+    buildTranscriptFilename,
     type TranscriptExtractionResult,
+    type TranscriptFormat,
 } from "../content/extra/videoTranscript";
 import {
     DEFAULT_LOCALE,
@@ -879,8 +881,6 @@ const SETTINGS_TOAST_DURATION_MS = 2600;
 const BLOB_REVOKE_DELAY_MS = 10000;
 const TRANSCRIPT_FORMAT_KEY = "transcriptFormat";
 
-type TranscriptFormat = "txt" | "md";
-
 let toastTimer: number | undefined;
 
 const showToast = (message: string, state: "success" | "error"): void => {
@@ -1128,11 +1128,6 @@ const isTranscriptExtractionResult = (value: unknown): value is TranscriptExtrac
     value !== null &&
     typeof (value as { ok?: unknown }).ok === "boolean";
 
-const sanitizeTranscriptFilename = (title: string, format: TranscriptFormat): string => {
-    const base = sanitizeExportFilename(title).replace(/\.json$/i, "");
-    return `${base}-transcript.${format}`;
-};
-
 const bindTranscriptControls = (): void => {
     const picker = getElement("transcriptFormatPicker");
     const formatButton = getButton("transcriptFormatButton");
@@ -1249,7 +1244,7 @@ const bindTranscriptControls = (): void => {
                 if (!transcript) {
                     return;
                 }
-                const filename = sanitizeTranscriptFilename(transcript.title, currentFormat);
+                const filename = buildTranscriptFilename(transcript.title, currentFormat);
                 const mimeType = currentFormat === "md" ? "text/markdown" : "text/plain";
                 await saveDownloadText(transcript.text, filename, mimeType);
                 showToast(TRANSLATIONS[currentLocale].ui.transcriptDownloaded, "success");

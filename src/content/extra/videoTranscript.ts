@@ -1,5 +1,16 @@
 export const EXTRACT_VIDEO_TRANSCRIPT_MESSAGE = "veloxtube:extract-transcript" as const;
 
+export type TranscriptFormat = "txt" | "md";
+
+export const buildTranscriptFilename = (title: string, format: TranscriptFormat): string => {
+    const cleaned = title
+        .trim()
+        .replace(/[<>:"/\\|?*]/g, "-")
+        .replace(/^[.\s]+|[.\s]+$/g, "");
+    const base = cleaned.length > 0 ? cleaned : "video";
+    return `${base}-transcript.${format}`;
+};
+
 export type TranscriptFailureReason = "not-watch-page" | "no-transcript" | "fetch-failed";
 
 export type TranscriptExtractionResult =
