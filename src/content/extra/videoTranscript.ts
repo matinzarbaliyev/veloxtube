@@ -94,10 +94,57 @@ const isTimestampElement = (element: Element): boolean => {
     );
 };
 
-const collectTextWithoutTimestamps = (element: Element): string => {
-    const childNodes = element.childNodes;
+const getShadowRoot = (node: object): ShadowRoot | null =>
+    (node as { shadowRoot?: ShadowRoot | null }).shadowRoot ?? null;
+
+const collectShadowRoots = (root: Document | Element | ShadowRoot): ShadowRoot[] => {
+    const roots: ShadowRoot[] = [];
+    const visited = new Set<object>();
+
+    const visit = (node: object): void => {
+        if (visited.has(node)) {
+            return;
+        }
+        visited.add(node);
+
+        const shadow = getShadowRoot(node);
+        if (shadow) {
+            roots.push(shadow);
+            visit(shadow);
+        }
+
+        const children = (node as { children?: ArrayLike<Element> }).children;
+        if (!children) {
+            return;
+        }
+        for (let i = 0; i < children.length; i += 1) {
+            const child = children[i];
+            if (child) {
+                visit(child);
+            }
+        }
+    };
+
+    visit(root);
+    return roots;
+};
+
+const querySelectorAllDeep = (
+    root: Document | Element | ShadowRoot,
+    selector: string,
+): Element[] => {
+    const results: Element[] = Array.from(root.querySelectorAll(selector));
+    for (const shadow of collectShadowRoots(root)) {
+        results.push(...shadow.querySelectorAll(selector));
+    }
+    return results;
+};
+
+const collectTextWithoutTimestamps = (element: Element | ShadowRoot): string => {
+    const source = getShadowRoot(element) ?? element;
+    const childNodes = source.childNodes;
     if (!childNodes || childNodes.length === 0) {
-        return element.textContent ?? "";
+        return source.textContent ?? "";
     }
 
     let result = "";
@@ -124,21 +171,23 @@ const collectTextWithoutTimestamps = (element: Element): string => {
 };
 
 const readViewModelSegmentText = (segment: Element): string => {
+    const searchRoot = getShadowRoot(segment) ?? segment;
     const primaryNode =
-        segment.querySelector(".segment-text") ??
-        segment.querySelector('[class*="segment-text"]') ??
-        segment.querySelector('yt-formatted-string:not([class*="timestamp"])');
+        querySelectorAllDeep(searchRoot, ".segment-text")[0] ??
+        querySelectorAllDeep(searchRoot, '[class*="segment-text"]')[0] ??
+        querySelectorAllDeep(searchRoot, 'yt-formatted-string:not([class*="timestamp"])')[0];
     const primaryText = primaryNode?.textContent?.trim() ?? "";
     if (primaryText.length > 0) {
         return primaryText;
     }
 
-    const filteredText = collectTextWithoutTimestamps(segment).trim();
+    const filteredText = collectTextWithoutTimestamps(searchRoot).trim();
     if (filteredText.length > 0) {
         return filteredText;
     }
 
-    const attributedNodes = segment.querySelectorAll(
+    const attributedNodes = querySelectorAllDeep(
+        searchRoot,
         ".yt-core-attributed-string, yt-attributed-string",
     );
     const parts: string[] = [];
@@ -159,25 +208,27 @@ const readViewModelSegmentText = (segment: Element): string => {
         return parts.join(" ");
     }
 
-    return segment.textContent ?? "";
+    return searchRoot.textContent ?? "";
 };
 
 const readLegacySegmentText = (segment: Element): string => {
+    const searchRoot = getShadowRoot(segment) ?? segment;
     const textNode =
-        segment.querySelector("yt-formatted-string.segment-text") ??
-        segment.querySelector(".segment-text");
+        querySelectorAllDeep(searchRoot, "yt-formatted-string.segment-text")[0] ??
+        querySelectorAllDeep(searchRoot, ".segment-text")[0];
     const text = textNode?.textContent?.trim() ?? "";
     if (text.length > 0) {
         return text;
     }
-    return segment.textContent ?? "";
+    return searchRoot.textContent ?? "";
 };
 
 const collectSegmentsFromContainer = (container: Element): string[] => {
     const segments: string[] = [];
 
-    const viewModelNodes = container.querySelectorAll(
-        "transcript-segment-view-model, ytm-transcript-segment-view-model",
+    const viewModelNodes = querySelectorAllDeep(
+        container,
+        "transcript-segment-view-model, ytm-transcript-segment-view-model, yt-transcript-segment-view-model",
     );
     if (viewModelNodes.length > 0) {
         for (const node of viewModelNodes) {
@@ -191,7 +242,7 @@ const collectSegmentsFromContainer = (container: Element): string[] => {
         }
     }
 
-    const legacyNodes = container.querySelectorAll("ytd-transcript-segment-renderer");
+    const legacyNodes = querySelectorAllDeep(container, "ytd-transcript-segment-renderer");
     for (const node of legacyNodes) {
         const text = readLegacySegmentText(node);
         if (text.trim().length > 0) {
@@ -203,7 +254,7 @@ const collectSegmentsFromContainer = (container: Element): string[] => {
 };
 
 export const extractTranscriptFromDom = (root: Document | Element = document): string | null => {
-    const panels = root.querySelectorAll("ytd-engagement-panel-section-list-renderer");
+    const panels = querySelectorAllDeep(root, "ytd-engagement-panel-section-list-renderer");
     let segments: string[] = [];
 
     for (const panel of panels) {
@@ -442,6 +493,137 @@ const fetchCaptionTrackTranscript = async (track: CaptionTrack): Promise<string 
     return parseXmlTranscript(xmlText);
 };
 
+const readTextRuns = (value: unknown): string => {
+    if (typeof value !== "object" || value === null) {
+        return "";
+    }
+    const record = value as { simpleText?: unknown; runs?: unknown };
+    if (typeof record.simpleText === "string") {
+        return record.simpleText;
+    }
+    if (!Array.isArray(record.runs)) {
+        return "";
+    }
+    let text = "";
+    for (const run of record.runs) {
+        if (typeof run === "object" && run !== null) {
+            const runText = (run as { text?: unknown }).text;
+            if (typeof runText === "string") {
+                text += runText;
+            }
+        }
+    }
+    return text;
+};
+
+export const parseInnertubeTranscript = (payload: unknown): string | null => {
+    if (typeof payload !== "object" || payload === null) {
+        return null;
+    }
+
+    const segments: string[] = [];
+    const visited = new Set<object>();
+
+    const visit = (node: unknown): void => {
+        if (typeof node !== "object" || node === null || visited.has(node)) {
+            return;
+        }
+        visited.add(node);
+
+        if (Array.isArray(node)) {
+            for (const item of node) {
+                visit(item);
+            }
+            return;
+        }
+
+        const record = node as Record<string, unknown>;
+        if (typeof record.transcriptSegmentRenderer === "object" && record.transcriptSegmentRenderer !== null) {
+            const snippet = (record.transcriptSegmentRenderer as { snippet?: unknown }).snippet;
+            const text = readTextRuns(snippet);
+            if (text.trim().length > 0) {
+                segments.push(text);
+            }
+            return;
+        }
+
+        if (typeof record.transcriptCueRenderer === "object" && record.transcriptCueRenderer !== null) {
+            const cue = (record.transcriptCueRenderer as { cue?: unknown }).cue;
+            const text = readTextRuns(cue);
+            if (text.trim().length > 0) {
+                segments.push(text);
+            }
+            return;
+        }
+
+        for (const value of Object.values(record)) {
+            visit(value);
+        }
+    };
+
+    visit(payload);
+    const formatted = formatTranscriptSegments(segments);
+    return formatted.length > 0 ? formatted : null;
+};
+
+export interface InnertubeTranscriptConfig {
+    readonly params: string;
+    readonly apiKey: string | null;
+    readonly clientVersion: string;
+}
+
+export const extractInnertubeTranscriptConfig = (html: string): InnertubeTranscriptConfig | null => {
+    const paramsMatch = html.match(/"getTranscriptEndpoint"\s*:\s*\{\s*"params"\s*:\s*"([^"]+)"/);
+    const params = paramsMatch?.[1]?.trim() ?? "";
+    if (params.length === 0) {
+        return null;
+    }
+
+    const apiKeyMatch = html.match(/"INNERTUBE_API_KEY"\s*:\s*"([^"]+)"/);
+    const clientVersionMatch = html.match(/"INNERTUBE_CLIENT_VERSION"\s*:\s*"([^"]+)"/);
+
+    return {
+        params,
+        apiKey: apiKeyMatch?.[1]?.trim() || null,
+        clientVersion: clientVersionMatch?.[1]?.trim() || "2.20250101.00.00",
+    };
+};
+
+const fetchInnertubeTranscript = async (html: string): Promise<string | null> => {
+    const config = extractInnertubeTranscriptConfig(html);
+    if (!config) {
+        return null;
+    }
+
+    const endpoint = config.apiKey
+        ? `https://www.youtube.com/youtubei/v1/get_transcript?key=${encodeURIComponent(config.apiKey)}&prettyPrint=false`
+        : "https://www.youtube.com/youtubei/v1/get_transcript?prettyPrint=false";
+
+    try {
+        const response = await fetch(endpoint, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                context: {
+                    client: {
+                        clientName: "WEB",
+                        clientVersion: config.clientVersion,
+                    },
+                },
+                params: config.params,
+            }),
+        });
+        if (!response.ok) {
+            return null;
+        }
+        const payload: unknown = await response.json();
+        return parseInnertubeTranscript(payload);
+    } catch {
+        return null;
+    }
+};
+
 export const extractCurrentVideoTranscript = async (): Promise<TranscriptExtractionResult> => {
     const videoId = extractVideoIdFromLocation(window.location);
     if (!videoId) {
@@ -464,16 +646,19 @@ export const extractCurrentVideoTranscript = async (): Promise<TranscriptExtract
         const html = await watchResponse.text();
         const tracks = extractCaptionTracksFromHtml(html);
         const bestTrack = selectBestCaptionTrack(tracks, document.documentElement.lang);
-        if (!bestTrack) {
-            return { ok: false, reason: "no-transcript" };
+        if (bestTrack) {
+            const text = await fetchCaptionTrackTranscript(bestTrack);
+            if (text) {
+                return { ok: true, text, title };
+            }
         }
 
-        const text = await fetchCaptionTrackTranscript(bestTrack);
-        if (!text) {
-            return { ok: false, reason: "no-transcript" };
+        const innertubeText = await fetchInnertubeTranscript(html);
+        if (innertubeText) {
+            return { ok: true, text: innertubeText, title };
         }
 
-        return { ok: true, text, title };
+        return { ok: false, reason: "no-transcript" };
     } catch {
         return { ok: false, reason: "fetch-failed" };
     }
