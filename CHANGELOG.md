@@ -136,6 +136,9 @@ During that day, exntension is finally being approved!!!
 ## 22 December 2026
 - **Grayscale Thumbnails (Home Feed & Search Results)** — Adds independent **Grayscale Thumbnails** toggles (marked `NEW`) to both **Home Feed** and **Search Results**. Turns video and playlist thumbnails—including animated hover previews—pure black and white.
 
+## 24 December 2026
+- **Video Transcript Extractor (`Copy` & `Download`)** — Adds a **Transcript** row to the **Extra** section of the popup with a `.txt` / `.md` format selector, **Copy**, and **Download** buttons across all 5 supported locales (`EN`, `RU`, `TR`, `DE`, `FR`). Extracts timestamp-free transcripts from open YouTube transcript panels or background `captionTracks` (`json3` / XML) payloads without altering spoken text.
+
 ## Status
 - Sidebar related scripts: ✅
 - Video page related scripts: ✅

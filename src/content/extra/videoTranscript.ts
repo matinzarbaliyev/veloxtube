@@ -74,50 +74,107 @@ export const formatTranscriptSegments = (segments: readonly string[]): string =>
     return cleaned.join("\n");
 };
 
+const PURE_TIMESTAMP_PATTERN = /^\s*(?:\[?\d{1,2}:\d{2}(?::\d{2})?\]?)\s*$/;
+
+const isTimestampElement = (element: Element): boolean => {
+    const className =
+        typeof element.className === "string"
+            ? element.className
+            : (element.getAttribute("class") ?? "");
+    const lowerClass = className.toLowerCase();
+    return lowerClass.includes("timestamp") || lowerClass.includes("start-offset");
+};
+
 const readViewModelSegmentText = (segment: Element): string => {
-    const textNode =
+    const primaryNode =
         segment.querySelector(".segment-text") ??
         segment.querySelector('[class*="segment-text"]') ??
         segment.querySelector('yt-formatted-string:not([class*="timestamp"])');
-    return textNode?.textContent ?? "";
+    const primaryText = primaryNode?.textContent?.trim() ?? "";
+    if (primaryText.length > 0) {
+        return primaryText;
+    }
+
+    const attributedNodes = segment.querySelectorAll(
+        ".yt-core-attributed-string, yt-attributed-string",
+    );
+    const parts: string[] = [];
+    for (const node of attributedNodes) {
+        if (isTimestampElement(node)) {
+            continue;
+        }
+        const text = node.textContent ?? "";
+        if (text.trim().length > 0 && !PURE_TIMESTAMP_PATTERN.test(text)) {
+            parts.push(text);
+        }
+    }
+    if (parts.length > 0) {
+        return parts.join(" ");
+    }
+
+    return segment.textContent ?? "";
 };
 
 const readLegacySegmentText = (segment: Element): string => {
     const textNode =
         segment.querySelector("yt-formatted-string.segment-text") ??
         segment.querySelector(".segment-text");
-    return textNode?.textContent ?? "";
+    const text = textNode?.textContent?.trim() ?? "";
+    if (text.length > 0) {
+        return text;
+    }
+    return segment.textContent ?? "";
+};
+
+const collectSegmentsFromContainer = (container: Element): string[] => {
+    const segments: string[] = [];
+
+    const viewModelNodes = container.querySelectorAll(
+        "transcript-segment-view-model, ytm-transcript-segment-view-model",
+    );
+    if (viewModelNodes.length > 0) {
+        for (const node of viewModelNodes) {
+            const text = readViewModelSegmentText(node);
+            if (text.trim().length > 0) {
+                segments.push(text);
+            }
+        }
+        if (segments.length > 0) {
+            return segments;
+        }
+    }
+
+    const legacyNodes = container.querySelectorAll("ytd-transcript-segment-renderer");
+    for (const node of legacyNodes) {
+        const text = readLegacySegmentText(node);
+        if (text.trim().length > 0) {
+            segments.push(text);
+        }
+    }
+
+    return segments;
 };
 
 export const extractTranscriptFromDom = (root: Document | Element = document): string | null => {
     const panels = root.querySelectorAll("ytd-engagement-panel-section-list-renderer");
-    const segments: string[] = [];
+    let segments: string[] = [];
 
     for (const panel of panels) {
         if (panel.getAttribute("visibility") === "ENGAGEMENT_PANEL_VISIBILITY_HIDDEN") {
             continue;
         }
 
-        const viewModelNodes = panel.querySelectorAll("transcript-segment-view-model");
-        if (viewModelNodes.length > 0) {
-            for (const node of viewModelNodes) {
-                const text = readViewModelSegmentText(node);
-                if (text.trim().length > 0) {
-                    segments.push(text);
-                }
-            }
+        segments = collectSegmentsFromContainer(panel);
+        if (segments.length > 0) {
             break;
         }
+    }
 
-        const legacyNodes = panel.querySelectorAll("ytd-transcript-segment-renderer");
-        if (legacyNodes.length > 0) {
-            for (const node of legacyNodes) {
-                const text = readLegacySegmentText(node);
-                if (text.trim().length > 0) {
-                    segments.push(text);
-                }
-            }
-            break;
+    if (segments.length === 0 && "querySelectorAll" in root) {
+        const rootElement =
+            "documentElement" in root ? root.documentElement : root;
+        if (rootElement) {
+            segments = collectSegmentsFromContainer(rootElement);
         }
     }
 
