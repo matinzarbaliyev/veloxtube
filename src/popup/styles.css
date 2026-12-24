@@ -400,6 +400,22 @@ input.limit-input::-webkit-inner-spin-button {
     outline-offset: 2px;
 }
 
+.settings-icon-btn {
+    width: 24px;
+    padding: 0;
+}
+
+.transcript-icon {
+    width: 13px;
+    height: 13px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: none;
+}
+
 .settings-toast {
     position: fixed;
     left: 12px;

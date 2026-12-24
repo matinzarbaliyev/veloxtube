@@ -1065,11 +1065,16 @@ const applyControlsTranslations = (
     }
 
     if (targets.copyTranscriptButton) {
-        targets.copyTranscriptButton.textContent = dictionary.ui.copyTranscript;
+        targets.copyTranscriptButton.setAttribute("aria-label", dictionary.ui.copyTranscript);
+        targets.copyTranscriptButton.setAttribute("title", dictionary.ui.copyTranscript);
     }
 
     if (targets.downloadTranscriptButton) {
-        targets.downloadTranscriptButton.textContent = dictionary.ui.downloadTranscript;
+        targets.downloadTranscriptButton.setAttribute(
+            "aria-label",
+            dictionary.ui.downloadTranscript,
+        );
+        targets.downloadTranscriptButton.setAttribute("title", dictionary.ui.downloadTranscript);
     }
 
     if (targets.settingsTransferLabel) {
