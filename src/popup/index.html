@@ -364,7 +364,7 @@
             <input id="homeGrayscaleThumbnailsEnabled" type="checkbox" />
         </label>
         <div class="limit-row">
-            <label for="homeBlurThumbnailsEnabled" data-badge="NEW">Blur Thumbnails</label>
+            <label for="homeBlurThumbnailsEnabled">Blur Thumbnails</label>
             <div class="limit-controls">
                 <input
                     id="homeBlurThumbnailsStrength"
@@ -477,6 +477,23 @@
             <span>Grayscale Thumbnails</span>
             <input id="searchGrayscaleThumbnailsEnabled" type="checkbox" />
         </label>
+        <div class="limit-row">
+            <label for="searchBlurThumbnailsEnabled" data-badge="NEW">Blur Thumbnails</label>
+            <div class="limit-controls">
+                <input
+                    id="searchBlurThumbnailsStrength"
+                    class="limit-input"
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    max="50"
+                    step="1"
+                    placeholder="8"
+                    aria-label="Blur strength"
+                />
+                <input id="searchBlurThumbnailsEnabled" type="checkbox" />
+            </div>
+        </div>
         <hr />
 
         <h2 data-i18n-section="videoPage">Video Page</h2>
@@ -527,6 +544,27 @@
             <span>Hide Video Details</span>
             <input id="videoMetadataEnabled" type="checkbox" />
         </label>
+        <label>
+            <span data-badge="NEW">Grayscale Thumbnails</span>
+            <input id="videoGrayscaleThumbnailsEnabled" type="checkbox" />
+        </label>
+        <div class="limit-row">
+            <label for="videoBlurThumbnailsEnabled" data-badge="NEW">Blur Thumbnails</label>
+            <div class="limit-controls">
+                <input
+                    id="videoBlurThumbnailsStrength"
+                    class="limit-input"
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    max="50"
+                    step="1"
+                    placeholder="8"
+                    aria-label="Blur strength"
+                />
+                <input id="videoBlurThumbnailsEnabled" type="checkbox" />
+            </div>
+        </div>
         <label>
             <span>Hide Comments</span>
             <input id="videoShowCommentsEnabled" type="checkbox" />

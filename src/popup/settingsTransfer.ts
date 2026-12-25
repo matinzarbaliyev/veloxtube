@@ -52,9 +52,11 @@ const VIDEO_LIMIT_DEFAULT = 0;
 const VIDEO_LIMIT_MAX = 999;
 
 const HOME_BLUR_STRENGTH_KEY = "homeBlurThumbnailsStrength" as const;
-const HOME_BLUR_STRENGTH_DEFAULT = 8;
-const HOME_BLUR_STRENGTH_MIN = 1;
-const HOME_BLUR_STRENGTH_MAX = 50;
+const SEARCH_BLUR_STRENGTH_KEY = "searchBlurThumbnailsStrength" as const;
+const VIDEO_BLUR_STRENGTH_KEY = "videoBlurThumbnailsStrength" as const;
+const BLUR_STRENGTH_DEFAULT = 8;
+const BLUR_STRENGTH_MIN = 1;
+const BLUR_STRENGTH_MAX = 50;
 
 const VIDEO_PLAYBACK_SPEED_KEY = "videoPlaybackSpeed" as const;
 const VIDEO_SPEED_DEFAULT = 0;
@@ -82,6 +84,8 @@ export const SETTINGS_STORAGE_KEYS = [
     VIDEO_RELATED_LIMIT_KEY,
     VIDEO_PLAYBACK_SPEED_KEY,
     HOME_BLUR_STRENGTH_KEY,
+    SEARCH_BLUR_STRENGTH_KEY,
+    VIDEO_BLUR_STRENGTH_KEY,
 ] as const;
 
 export type VeloxTubeSettings = {
@@ -97,6 +101,8 @@ export type VeloxTubeSettings = {
     readonly [VIDEO_RELATED_LIMIT_KEY]: number;
     readonly [VIDEO_PLAYBACK_SPEED_KEY]: number;
     readonly [HOME_BLUR_STRENGTH_KEY]: number;
+    readonly [SEARCH_BLUR_STRENGTH_KEY]: number;
+    readonly [VIDEO_BLUR_STRENGTH_KEY]: number;
 };
 
 export interface SettingsExportPayload {
@@ -146,7 +152,7 @@ const normalizeVideoSpeed = (value: unknown): number => {
     return clamped === VIDEO_SPEED_NORMAL ? VIDEO_SPEED_DEFAULT : clamped;
 };
 
-const normalizeHomeBlurStrength = (value: unknown): number => {
+const normalizeBlurStrength = (value: unknown): number => {
     const parsed =
         typeof value === "number"
             ? value
@@ -155,15 +161,15 @@ const normalizeHomeBlurStrength = (value: unknown): number => {
               : NaN;
 
     if (!Number.isFinite(parsed) || parsed <= 0) {
-        return HOME_BLUR_STRENGTH_DEFAULT;
+        return BLUR_STRENGTH_DEFAULT;
     }
 
     const whole = Math.floor(parsed);
     if (whole <= 0) {
-        return HOME_BLUR_STRENGTH_DEFAULT;
+        return BLUR_STRENGTH_DEFAULT;
     }
 
-    return Math.min(HOME_BLUR_STRENGTH_MAX, Math.max(HOME_BLUR_STRENGTH_MIN, whole));
+    return Math.min(BLUR_STRENGTH_MAX, Math.max(BLUR_STRENGTH_MIN, whole));
 };
 
 const getBooleanDefault = (key: BooleanSettingKey): boolean => {
@@ -235,7 +241,9 @@ export const sanitizeSettings = (raw: Record<string, unknown>): VeloxTubeSetting
         [SEARCH_MAX_DURATION_KEY]: searchMaxDuration,
         [VIDEO_RELATED_LIMIT_KEY]: normalizeVideoLimit(raw[VIDEO_RELATED_LIMIT_KEY]),
         [VIDEO_PLAYBACK_SPEED_KEY]: normalizeVideoSpeed(raw[VIDEO_PLAYBACK_SPEED_KEY]),
-        [HOME_BLUR_STRENGTH_KEY]: normalizeHomeBlurStrength(raw[HOME_BLUR_STRENGTH_KEY]),
+        [HOME_BLUR_STRENGTH_KEY]: normalizeBlurStrength(raw[HOME_BLUR_STRENGTH_KEY]),
+        [SEARCH_BLUR_STRENGTH_KEY]: normalizeBlurStrength(raw[SEARCH_BLUR_STRENGTH_KEY]),
+        [VIDEO_BLUR_STRENGTH_KEY]: normalizeBlurStrength(raw[VIDEO_BLUR_STRENGTH_KEY]),
     };
 };
 

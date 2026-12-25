@@ -46,6 +46,7 @@ const KEYS = [
     "searchChannelsEnabled",
     "searchAIGeneratedSummariesEnabled",
     "searchGrayscaleThumbnailsEnabled",
+    "searchBlurThumbnailsEnabled",
     "sidebarShortsEnabled",
     "sidebarFooterEnabled",
     "topLogoEnabled",
@@ -58,6 +59,8 @@ const KEYS = [
     "videoTopicBarEnabled",
     "videoMixesEnabled",
     "videoMetadataEnabled",
+    "videoGrayscaleThumbnailsEnabled",
+    "videoBlurThumbnailsEnabled",
     "videoShowCommentsEnabled",
     "videoShowDescriptionEnabled",
     "videoShowLiveChatEnabled",
@@ -107,11 +110,13 @@ const RELOAD_DEBOUNCE_MS = 350;
 const BLOCKED_LIMIT_KEYS = new Set(["-", "+", "e", "E", ".", ","]);
 
 const HOME_BLUR_STRENGTH_KEY = "homeBlurThumbnailsStrength" as const;
-const HOME_BLUR_STRENGTH_DEFAULT = 8;
-const HOME_BLUR_STRENGTH_MIN = 1;
-const HOME_BLUR_STRENGTH_MAX = 50;
+const SEARCH_BLUR_STRENGTH_KEY = "searchBlurThumbnailsStrength" as const;
+const VIDEO_BLUR_STRENGTH_KEY = "videoBlurThumbnailsStrength" as const;
+const BLUR_STRENGTH_DEFAULT = 8;
+const BLUR_STRENGTH_MIN = 1;
+const BLUR_STRENGTH_MAX = 50;
 
-const normalizeHomeBlurStrength = (value: unknown): number => {
+const normalizeBlurStrength = (value: unknown): number => {
     const parsed =
         typeof value === "number"
             ? value
@@ -120,15 +125,15 @@ const normalizeHomeBlurStrength = (value: unknown): number => {
               : NaN;
 
     if (!Number.isFinite(parsed) || parsed <= 0) {
-        return HOME_BLUR_STRENGTH_DEFAULT;
+        return BLUR_STRENGTH_DEFAULT;
     }
 
     const whole = Math.floor(parsed);
     if (whole <= 0) {
-        return HOME_BLUR_STRENGTH_DEFAULT;
+        return BLUR_STRENGTH_DEFAULT;
     }
 
-    return Math.min(HOME_BLUR_STRENGTH_MAX, Math.max(HOME_BLUR_STRENGTH_MIN, whole));
+    return Math.min(BLUR_STRENGTH_MAX, Math.max(BLUR_STRENGTH_MIN, whole));
 };
 
 const VIDEO_PLAYBACK_SPEED_KEY = "videoPlaybackSpeed" as const;
@@ -197,6 +202,7 @@ const DEFAULTS: Record<Key, boolean> = {
     searchChannelsEnabled: false,
     searchAIGeneratedSummariesEnabled: false,
     searchGrayscaleThumbnailsEnabled: false,
+    searchBlurThumbnailsEnabled: false,
     sidebarShortsEnabled: false,
     sidebarFooterEnabled: false,
     topLogoEnabled: false,
@@ -209,6 +215,8 @@ const DEFAULTS: Record<Key, boolean> = {
     videoTopicBarEnabled: false,
     videoMixesEnabled: false,
     videoMetadataEnabled: false,
+    videoGrayscaleThumbnailsEnabled: false,
+    videoBlurThumbnailsEnabled: false,
     videoShowCommentsEnabled: false,
     videoShowDescriptionEnabled: false,
     videoShowLiveChatEnabled: false,
@@ -887,22 +895,31 @@ const bindVideoSpeedStepper = (): { readonly hydrate: (value: unknown) => void }
 
 const videoSpeedStepper = bindVideoSpeedStepper();
 
-const bindHomeBlurStrengthInput = () => {
-    const input = getInput(HOME_BLUR_STRENGTH_KEY);
-    let currentStrength = HOME_BLUR_STRENGTH_DEFAULT;
+interface BlurStrengthInputConfig {
+    readonly input: HTMLInputElement;
+    readonly loadStrength: () => Promise<unknown>;
+    readonly saveStrength: (nextStrength: number) => Promise<void>;
+}
+
+const bindBlurStrengthInput = ({
+    input,
+    loadStrength,
+    saveStrength,
+}: BlurStrengthInputConfig): { readonly hydrate: (value: unknown) => void } => {
+    let currentStrength = BLUR_STRENGTH_DEFAULT;
 
     const renderStrength = (strength: number): void => {
         input.value = String(strength);
     };
 
     const hydrate = (storedValue: unknown): void => {
-        currentStrength = normalizeHomeBlurStrength(storedValue);
+        currentStrength = normalizeBlurStrength(storedValue);
         renderStrength(currentStrength);
     };
 
     const persistStrength = (nextStrength: number): void => {
         currentStrength = nextStrength;
-        const saved = browser.storage.local.set({ [HOME_BLUR_STRENGTH_KEY]: nextStrength });
+        const saved = saveStrength(nextStrength);
 
         if (reloadOnChange) {
             void saved.then(scheduleReloadTabIfEnabled);
@@ -911,9 +928,8 @@ const bindHomeBlurStrengthInput = () => {
 
     renderStrength(currentStrength);
 
-    void browser.storage.local
-        .get([HOME_BLUR_STRENGTH_KEY])
-        .then((stored) => hydrate(stored[HOME_BLUR_STRENGTH_KEY]))
+    void loadStrength()
+        .then(hydrate)
         .catch((error: unknown) => {
             console.error("VeloxTube: failed to read blur strength", error);
         });
@@ -934,14 +950,14 @@ const bindHomeBlurStrengthInput = () => {
             return;
         }
         const whole = Math.floor(parsed);
-        if (whole < HOME_BLUR_STRENGTH_MIN || whole > HOME_BLUR_STRENGTH_MAX) {
+        if (whole < BLUR_STRENGTH_MIN || whole > BLUR_STRENGTH_MAX) {
             return;
         }
         persistStrength(whole);
     });
 
     const finalizeInput = (): void => {
-        const nextStrength = normalizeHomeBlurStrength(input.value);
+        const nextStrength = normalizeBlurStrength(input.value);
         if (nextStrength !== currentStrength) {
             persistStrength(nextStrength);
         }
@@ -954,7 +970,16 @@ const bindHomeBlurStrengthInput = () => {
     return { hydrate };
 };
 
-const homeBlurStrengthInput = bindHomeBlurStrengthInput();
+const createBlurStrengthInput = (key: string) =>
+    bindBlurStrengthInput({
+        input: getInput(key),
+        loadStrength: () => browser.storage.local.get([key]).then((stored) => stored[key]),
+        saveStrength: (nextStrength) => browser.storage.local.set({ [key]: nextStrength }),
+    });
+
+const homeBlurStrengthInput = createBlurStrengthInput(HOME_BLUR_STRENGTH_KEY);
+const searchBlurStrengthInput = createBlurStrengthInput(SEARCH_BLUR_STRENGTH_KEY);
+const videoBlurStrengthInput = createBlurStrengthInput(VIDEO_BLUR_STRENGTH_KEY);
 
 interface SaveFileWritable {
     write: (data: string) => Promise<void>;
@@ -1084,6 +1109,8 @@ const applyImportedSettings = (imported: VeloxTubeSettings): void => {
     videoRelatedLimitStepper.hydrate(imported.videoRelatedLimit);
     videoSpeedStepper.hydrate(imported.videoPlaybackSpeed);
     homeBlurStrengthInput.hydrate(imported.homeBlurThumbnailsStrength);
+    searchBlurStrengthInput.hydrate(imported.searchBlurThumbnailsStrength);
+    videoBlurStrengthInput.hydrate(imported.videoBlurThumbnailsStrength);
 };
 
 const bindSettingsTransfer = (): void => {

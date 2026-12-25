@@ -34,6 +34,12 @@ import { initSearchChannelsHider } from "./search/searchChannels";
 import { initSearchAIGeneratedSummariesHider } from "./search/searchAIGeneratedSummaryOfVideo";
 import { initSearchGrayscaleThumbnails } from "./search/searchGrayscaleThumbnails";
 import {
+    DEFAULT_SEARCH_BLUR_THUMBNAILS_STRENGTH,
+    SEARCH_BLUR_THUMBNAILS_STRENGTH_KEY,
+    initSearchBlurThumbnails,
+    normalizeSearchBlurStrength,
+} from "./search/searchBlurThumbnails";
+import {
     DEFAULT_SEARCH_MIN_DURATION,
     DEFAULT_SEARCH_VIDEO_DURATION,
     SEARCH_MAX_DURATION_KEY,
@@ -59,6 +65,13 @@ import { initVideoCommentsHider } from "./video/videoComments";
 import { initvideoDescriptionHider } from "./video/videoDescription";
 import { initLiveChatHider } from "./video/videoLiveChat";
 import { initVideoMoreActionsHiders } from "./video/videoMoreActions";
+import { initVideoGrayscaleThumbnails } from "./video/videoGrayscaleThumbnails";
+import {
+    DEFAULT_VIDEO_BLUR_THUMBNAILS_STRENGTH,
+    VIDEO_BLUR_THUMBNAILS_STRENGTH_KEY,
+    initVideoBlurThumbnails,
+    normalizeVideoBlurStrength,
+} from "./video/videoBlurThumbnails";
 import {
     DEFAULT_VIDEO_RELATED_LIMIT,
     VIDEO_RELATED_LIMIT_KEY,
@@ -106,6 +119,7 @@ const DEFAULTS = Object.freeze({
     searchChannelsEnabled: false,
     searchAIGeneratedSummariesEnabled: false,
     searchGrayscaleThumbnailsEnabled: false,
+    searchBlurThumbnailsEnabled: false,
     sidebarShortsEnabled: false,
     sidebarFooterEnabled: false,
     sidebarSubscriptionsMenuEnabled: false,
@@ -119,6 +133,8 @@ const DEFAULTS = Object.freeze({
     videoTopicBarEnabled: false,
     videoMixesEnabled: false,
     videoMetadataEnabled: false,
+    videoGrayscaleThumbnailsEnabled: false,
+    videoBlurThumbnailsEnabled: false,
     videoShowCommentsEnabled: false,
     videoShowDescriptionEnabled: false,
     videoShowLiveChatEnabled: false,
@@ -160,6 +176,8 @@ const FEATURES: Record<FlagKey, (enabled: boolean) => void> = {
     searchChannelsEnabled: initSearchChannelsHider,
     searchAIGeneratedSummariesEnabled: initSearchAIGeneratedSummariesHider,
     searchGrayscaleThumbnailsEnabled: initSearchGrayscaleThumbnails,
+    searchBlurThumbnailsEnabled: (enabled) =>
+        initSearchBlurThumbnails(enabled, searchBlurThumbnailsStrength),
     sidebarShortsEnabled: initSidebarShorts,
     sidebarFooterEnabled: initSidebarFooter,
     sidebarSubscriptionsMenuEnabled: initSubcriptionsMenuHider,
@@ -173,6 +191,9 @@ const FEATURES: Record<FlagKey, (enabled: boolean) => void> = {
     videoTopicBarEnabled: initVideoTopicBarHider,
     videoMixesEnabled: initVideoMixes,
     videoMetadataEnabled: initVideoMetadata,
+    videoGrayscaleThumbnailsEnabled: initVideoGrayscaleThumbnails,
+    videoBlurThumbnailsEnabled: (enabled) =>
+        initVideoBlurThumbnails(enabled, videoBlurThumbnailsStrength),
     videoShowCommentsEnabled: initVideoCommentsHider,
     videoShowDescriptionEnabled: initvideoDescriptionHider,
     videoShowLiveChatEnabled: initLiveChatHider,
@@ -205,6 +226,10 @@ let flags: Flags = { ...DEFAULTS };
 let applied: Flags | null = null;
 let homeBlurThumbnailsStrength: number = DEFAULT_HOME_BLUR_THUMBNAILS_STRENGTH;
 let appliedHomeBlurStrength: number | null = null;
+let searchBlurThumbnailsStrength: number = DEFAULT_SEARCH_BLUR_THUMBNAILS_STRENGTH;
+let appliedSearchBlurStrength: number | null = null;
+let videoBlurThumbnailsStrength: number = DEFAULT_VIDEO_BLUR_THUMBNAILS_STRENGTH;
+let appliedVideoBlurStrength: number | null = null;
 let homeVideoLimit: number = DEFAULT_HOME_VIDEO_LIMIT;
 let appliedHomeVideoLimit: number | null = null;
 let homeMinDuration: number = DEFAULT_HOME_MIN_DURATION;
@@ -311,6 +336,16 @@ const apply = (): void => {
         appliedHomeBlurStrength = homeBlurThumbnailsStrength;
     }
 
+    if (appliedSearchBlurStrength !== searchBlurThumbnailsStrength) {
+        initSearchBlurThumbnails(flags.searchBlurThumbnailsEnabled, searchBlurThumbnailsStrength);
+        appliedSearchBlurStrength = searchBlurThumbnailsStrength;
+    }
+
+    if (appliedVideoBlurStrength !== videoBlurThumbnailsStrength) {
+        initVideoBlurThumbnails(flags.videoBlurThumbnailsEnabled, videoBlurThumbnailsStrength);
+        appliedVideoBlurStrength = videoBlurThumbnailsStrength;
+    }
+
     applied = flags;
 
     const homeDurationChanged =
@@ -393,6 +428,24 @@ const onStorageChanged: Parameters<typeof browser.storage.onChanged.addListener>
         const nextStrength = normalizeHomeBlurStrength(blurStrengthChange.newValue);
         if (nextStrength !== homeBlurThumbnailsStrength) {
             homeBlurThumbnailsStrength = nextStrength;
+            dirty = true;
+        }
+    }
+
+    const searchBlurStrengthChange = changes[SEARCH_BLUR_THUMBNAILS_STRENGTH_KEY];
+    if (searchBlurStrengthChange) {
+        const nextStrength = normalizeSearchBlurStrength(searchBlurStrengthChange.newValue);
+        if (nextStrength !== searchBlurThumbnailsStrength) {
+            searchBlurThumbnailsStrength = nextStrength;
+            dirty = true;
+        }
+    }
+
+    const videoBlurStrengthChange = changes[VIDEO_BLUR_THUMBNAILS_STRENGTH_KEY];
+    if (videoBlurStrengthChange) {
+        const nextStrength = normalizeVideoBlurStrength(videoBlurStrengthChange.newValue);
+        if (nextStrength !== videoBlurThumbnailsStrength) {
+            videoBlurThumbnailsStrength = nextStrength;
             dirty = true;
         }
     }
@@ -493,6 +546,8 @@ const mount = (): (() => void) => {
         .get([
             ...KEYS,
             HOME_BLUR_THUMBNAILS_STRENGTH_KEY,
+            SEARCH_BLUR_THUMBNAILS_STRENGTH_KEY,
+            VIDEO_BLUR_THUMBNAILS_STRENGTH_KEY,
             HOME_VIDEO_LIMIT_KEY,
             HOME_MIN_DURATION_KEY,
             HOME_MAX_DURATION_KEY,
@@ -507,6 +562,12 @@ const mount = (): (() => void) => {
             homeBlurThumbnailsStrength = normalizeHomeBlurStrength(
                 stored[HOME_BLUR_THUMBNAILS_STRENGTH_KEY],
             );
+            searchBlurThumbnailsStrength = normalizeSearchBlurStrength(
+                stored[SEARCH_BLUR_THUMBNAILS_STRENGTH_KEY],
+            );
+            videoBlurThumbnailsStrength = normalizeVideoBlurStrength(
+                stored[VIDEO_BLUR_THUMBNAILS_STRENGTH_KEY],
+            );
             homeVideoLimit = normalizeHomeVideoLimit(stored[HOME_VIDEO_LIMIT_KEY]);
             homeMinDuration = normalizeHomeVideoDuration(
                 stored[HOME_MIN_DURATION_KEY] ?? DEFAULT_HOME_MIN_DURATION,
@@ -520,6 +581,8 @@ const mount = (): (() => void) => {
             videoPlaybackSpeed = normalizeVideoPlaybackSpeed(stored[VIDEO_PLAYBACK_SPEED_KEY]);
             applied = null;
             appliedHomeBlurStrength = null;
+            appliedSearchBlurStrength = null;
+            appliedVideoBlurStrength = null;
             appliedHomeVideoLimit = null;
             appliedHomeMinDuration = null;
             appliedHomeMaxDuration = null;
@@ -534,6 +597,8 @@ const mount = (): (() => void) => {
             if (!active) return;
             applied = null;
             appliedHomeBlurStrength = null;
+            appliedSearchBlurStrength = null;
+            appliedVideoBlurStrength = null;
             appliedHomeVideoLimit = null;
             appliedHomeMinDuration = null;
             appliedHomeMaxDuration = null;
@@ -549,6 +614,8 @@ const mount = (): (() => void) => {
         browser.runtime.onMessage.removeListener(onRuntimeMessage);
         flags = { ...DEFAULTS };
         homeBlurThumbnailsStrength = DEFAULT_HOME_BLUR_THUMBNAILS_STRENGTH;
+        searchBlurThumbnailsStrength = DEFAULT_SEARCH_BLUR_THUMBNAILS_STRENGTH;
+        videoBlurThumbnailsStrength = DEFAULT_VIDEO_BLUR_THUMBNAILS_STRENGTH;
         homeVideoLimit = DEFAULT_HOME_VIDEO_LIMIT;
         homeMinDuration = DEFAULT_HOME_VIDEO_DURATION;
         homeMaxDuration = DEFAULT_HOME_VIDEO_DURATION;
@@ -558,6 +625,8 @@ const mount = (): (() => void) => {
         videoPlaybackSpeed = DEFAULT_VIDEO_PLAYBACK_SPEED;
         applied = null;
         appliedHomeBlurStrength = null;
+        appliedSearchBlurStrength = null;
+        appliedVideoBlurStrength = null;
         appliedHomeVideoLimit = null;
         appliedHomeMinDuration = null;
         appliedHomeMaxDuration = null;

@@ -45,6 +45,7 @@ export const FEATURE_TOGGLE_KEYS = [
     "searchChannelsEnabled",
     "searchAIGeneratedSummariesEnabled",
     "searchGrayscaleThumbnailsEnabled",
+    "searchBlurThumbnailsEnabled",
     "sidebarShortsEnabled",
     "sidebarFooterEnabled",
     "topLogoEnabled",
@@ -57,6 +58,8 @@ export const FEATURE_TOGGLE_KEYS = [
     "videoTopicBarEnabled",
     "videoMixesEnabled",
     "videoMetadataEnabled",
+    "videoGrayscaleThumbnailsEnabled",
+    "videoBlurThumbnailsEnabled",
     "videoShowCommentsEnabled",
     "videoShowDescriptionEnabled",
     "videoShowLiveChatEnabled",
@@ -203,10 +206,13 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             searchChannelsEnabled: "Hide Channels",
             searchAIGeneratedSummariesEnabled: "Hide AI Summaries",
             searchGrayscaleThumbnailsEnabled: "Grayscale Thumbnails",
+            searchBlurThumbnailsEnabled: "Blur Thumbnails",
             videoShowRelatedVideosEnabled: "Hide Related Videos",
             videoTopicBarEnabled: "Hide Topic Bar",
             videoMixesEnabled: "Hide Mixes",
             videoMetadataEnabled: "Hide Video Details",
+            videoGrayscaleThumbnailsEnabled: "Grayscale Thumbnails",
+            videoBlurThumbnailsEnabled: "Blur Thumbnails",
             videoShowCommentsEnabled: "Hide Comments",
             videoShowDescriptionEnabled: "Hide Description",
             videoShowLiveChatEnabled: "Hide Live Chat",
@@ -309,10 +315,13 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             searchChannelsEnabled: "Скрыть каналы",
             searchAIGeneratedSummariesEnabled: "Скрыть ИИ-сводки",
             searchGrayscaleThumbnailsEnabled: "Чёрно-белые обложки",
+            searchBlurThumbnailsEnabled: "Размытие обложек",
             videoShowRelatedVideosEnabled: "Скрыть похожие видео",
             videoTopicBarEnabled: "Скрыть панель тем",
             videoMixesEnabled: "Скрыть миксы",
             videoMetadataEnabled: "Скрыть сведения о видео",
+            videoGrayscaleThumbnailsEnabled: "Чёрно-белые обложки",
+            videoBlurThumbnailsEnabled: "Размытие обложек",
             videoShowCommentsEnabled: "Скрыть комментарии",
             videoShowDescriptionEnabled: "Скрыть описание",
             videoShowLiveChatEnabled: "Скрыть чат трансляции",
@@ -415,10 +424,13 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             searchChannelsEnabled: "Kanalları gizle",
             searchAIGeneratedSummariesEnabled: "Yapay zeka özetlerini gizle",
             searchGrayscaleThumbnailsEnabled: "Gri tonlamalı küçük resimler",
+            searchBlurThumbnailsEnabled: "Küçük resimleri bulanıklaştır",
             videoShowRelatedVideosEnabled: "İlgili videoları gizle",
             videoTopicBarEnabled: "Konu çubuğunu gizle",
             videoMixesEnabled: "Mix'leri gizle",
             videoMetadataEnabled: "Video bilgilerini gizle",
+            videoGrayscaleThumbnailsEnabled: "Gri tonlamalı küçük resimler",
+            videoBlurThumbnailsEnabled: "Küçük resimleri bulanıklaştır",
             videoShowCommentsEnabled: "Yorumları gizle",
             videoShowDescriptionEnabled: "Açıklamayı gizle",
             videoShowLiveChatEnabled: "Canlı sohbeti gizle",
@@ -521,10 +533,13 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             searchChannelsEnabled: "Kanäle ausblenden",
             searchAIGeneratedSummariesEnabled: "KI-Zusammenfassungen ausblenden",
             searchGrayscaleThumbnailsEnabled: "Vorschaubilder in Graustufen",
+            searchBlurThumbnailsEnabled: "Vorschaubilder weichzeichnen",
             videoShowRelatedVideosEnabled: "Ähnliche Videos ausblenden",
             videoTopicBarEnabled: "Themenleiste ausblenden",
             videoMixesEnabled: "Mixe ausblenden",
             videoMetadataEnabled: "Videodetails ausblenden",
+            videoGrayscaleThumbnailsEnabled: "Vorschaubilder in Graustufen",
+            videoBlurThumbnailsEnabled: "Vorschaubilder weichzeichnen",
             videoShowCommentsEnabled: "Kommentare ausblenden",
             videoShowDescriptionEnabled: "Beschreibung ausblenden",
             videoShowLiveChatEnabled: "Livechat ausblenden",
@@ -627,10 +642,13 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             searchChannelsEnabled: "Masquer les chaînes",
             searchAIGeneratedSummariesEnabled: "Masquer les résumés IA",
             searchGrayscaleThumbnailsEnabled: "Miniatures en niveaux de gris",
+            searchBlurThumbnailsEnabled: "Flouter les miniatures",
             videoShowRelatedVideosEnabled: "Masquer les vidéos similaires",
             videoTopicBarEnabled: "Masquer la barre de thèmes",
             videoMixesEnabled: "Masquer les Mix",
             videoMetadataEnabled: "Masquer les détails vidéo",
+            videoGrayscaleThumbnailsEnabled: "Miniatures en niveaux de gris",
+            videoBlurThumbnailsEnabled: "Flouter les miniatures",
             videoShowCommentsEnabled: "Masquer les commentaires",
             videoShowDescriptionEnabled: "Masquer la description",
             videoShowLiveChatEnabled: "Masquer le chat en direct",
@@ -765,7 +783,7 @@ interface PopupTranslationTargets {
     readonly videoSpeedInput: HTMLElement | null;
     readonly decreaseVideoSpeedButton: HTMLElement | null;
     readonly increaseVideoSpeedButton: HTMLElement | null;
-    readonly blurStrengthInput: HTMLElement | null;
+    readonly blurStrengthInputs: readonly HTMLElement[];
     readonly transcriptLabel: HTMLElement | null;
     readonly copyTranscriptButton: HTMLElement | null;
     readonly downloadTranscriptButton: HTMLElement | null;
@@ -931,7 +949,11 @@ const getTranslationTargets = (root: Document): PopupTranslationTargets => {
         videoSpeedInput: root.getElementById("videoPlaybackSpeed"),
         decreaseVideoSpeedButton: root.getElementById("videoPlaybackSpeedDecrease"),
         increaseVideoSpeedButton: root.getElementById("videoPlaybackSpeedIncrease"),
-        blurStrengthInput: root.getElementById("homeBlurThumbnailsStrength"),
+        blurStrengthInputs: collectElementsById(root, [
+            "homeBlurThumbnailsStrength",
+            "searchBlurThumbnailsStrength",
+            "videoBlurThumbnailsStrength",
+        ]),
         transcriptLabel: root.getElementById("transcriptLabel"),
         copyTranscriptButton: root.getElementById("copyTranscriptBtn"),
         downloadTranscriptButton: root.getElementById("downloadTranscriptBtn"),
@@ -1074,8 +1096,8 @@ const applyControlsTranslations = (
         );
     }
 
-    if (targets.blurStrengthInput) {
-        targets.blurStrengthInput.setAttribute("aria-label", dictionary.ui.blurStrengthLabel);
+    for (const input of targets.blurStrengthInputs) {
+        input.setAttribute("aria-label", dictionary.ui.blurStrengthLabel);
     }
 
     if (targets.transcriptLabel) {
