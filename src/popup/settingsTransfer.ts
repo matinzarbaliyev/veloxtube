@@ -51,6 +51,11 @@ const VIDEO_RELATED_LIMIT_KEY = "videoRelatedLimit" as const;
 const VIDEO_LIMIT_DEFAULT = 0;
 const VIDEO_LIMIT_MAX = 999;
 
+const HOME_BLUR_STRENGTH_KEY = "homeBlurThumbnailsStrength" as const;
+const HOME_BLUR_STRENGTH_DEFAULT = 8;
+const HOME_BLUR_STRENGTH_MIN = 1;
+const HOME_BLUR_STRENGTH_MAX = 50;
+
 const VIDEO_PLAYBACK_SPEED_KEY = "videoPlaybackSpeed" as const;
 const VIDEO_SPEED_DEFAULT = 0;
 const VIDEO_SPEED_NORMAL = 1;
@@ -76,6 +81,7 @@ export const SETTINGS_STORAGE_KEYS = [
     SEARCH_MAX_DURATION_KEY,
     VIDEO_RELATED_LIMIT_KEY,
     VIDEO_PLAYBACK_SPEED_KEY,
+    HOME_BLUR_STRENGTH_KEY,
 ] as const;
 
 export type VeloxTubeSettings = {
@@ -90,6 +96,7 @@ export type VeloxTubeSettings = {
     readonly [SEARCH_MAX_DURATION_KEY]: number;
     readonly [VIDEO_RELATED_LIMIT_KEY]: number;
     readonly [VIDEO_PLAYBACK_SPEED_KEY]: number;
+    readonly [HOME_BLUR_STRENGTH_KEY]: number;
 };
 
 export interface SettingsExportPayload {
@@ -137,6 +144,26 @@ const normalizeVideoSpeed = (value: unknown): number => {
     const clamped = Math.min(VIDEO_SPEED_MAX, Math.max(VIDEO_SPEED_MIN, parsed));
 
     return clamped === VIDEO_SPEED_NORMAL ? VIDEO_SPEED_DEFAULT : clamped;
+};
+
+const normalizeHomeBlurStrength = (value: unknown): number => {
+    const parsed =
+        typeof value === "number"
+            ? value
+            : typeof value === "string" && value.trim() !== ""
+              ? Number(value.trim())
+              : NaN;
+
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+        return HOME_BLUR_STRENGTH_DEFAULT;
+    }
+
+    const whole = Math.floor(parsed);
+    if (whole <= 0) {
+        return HOME_BLUR_STRENGTH_DEFAULT;
+    }
+
+    return Math.min(HOME_BLUR_STRENGTH_MAX, Math.max(HOME_BLUR_STRENGTH_MIN, whole));
 };
 
 const getBooleanDefault = (key: BooleanSettingKey): boolean => {
@@ -208,6 +235,7 @@ export const sanitizeSettings = (raw: Record<string, unknown>): VeloxTubeSetting
         [SEARCH_MAX_DURATION_KEY]: searchMaxDuration,
         [VIDEO_RELATED_LIMIT_KEY]: normalizeVideoLimit(raw[VIDEO_RELATED_LIMIT_KEY]),
         [VIDEO_PLAYBACK_SPEED_KEY]: normalizeVideoSpeed(raw[VIDEO_PLAYBACK_SPEED_KEY]),
+        [HOME_BLUR_STRENGTH_KEY]: normalizeHomeBlurStrength(raw[HOME_BLUR_STRENGTH_KEY]),
     };
 };
 

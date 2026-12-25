@@ -142,7 +142,7 @@
             </div>
         </div>
         <div class="limit-row">
-            <span id="transcriptLabel" data-badge="NEW">Transcript</span>
+            <span id="transcriptLabel">Transcript</span>
             <div class="settings-actions">
                 <div id="transcriptFormatPicker" class="lang-picker">
                     <button
@@ -363,6 +363,23 @@
             <span>Grayscale Thumbnails</span>
             <input id="homeGrayscaleThumbnailsEnabled" type="checkbox" />
         </label>
+        <div class="limit-row">
+            <label for="homeBlurThumbnailsEnabled" data-badge="NEW">Blur Thumbnails</label>
+            <div class="limit-controls">
+                <input
+                    id="homeBlurThumbnailsStrength"
+                    class="limit-input"
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    max="50"
+                    step="1"
+                    placeholder="8"
+                    aria-label="Blur strength"
+                />
+                <input id="homeBlurThumbnailsEnabled" type="checkbox" />
+            </div>
+        </div>
         <label>
             <span>Hide Featured Banner</span>
             <input id="homeYoutubeFeaturedEnabled" type="checkbox" />

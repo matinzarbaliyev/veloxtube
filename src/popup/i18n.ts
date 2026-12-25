@@ -33,6 +33,7 @@ export const FEATURE_TOGGLE_KEYS = [
     "homeVideoMetadataEnabled",
     "homeProfilePicturesEnabled",
     "homeGrayscaleThumbnailsEnabled",
+    "homeBlurThumbnailsEnabled",
     "homeMixesEnabled",
     "homeYoutubeFeaturedEnabled",
     "homeHomeFeedEnabled",
@@ -99,6 +100,7 @@ export interface PopupTranslations {
         readonly videoSpeed: string;
         readonly decreaseVideoSpeed: string;
         readonly increaseVideoSpeed: string;
+        readonly blurStrengthLabel: string;
         readonly transcriptLabel: string;
         readonly copyTranscript: string;
         readonly downloadTranscript: string;
@@ -151,6 +153,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             videoSpeed: "Video Speed",
             decreaseVideoSpeed: "Decrease video speed",
             increaseVideoSpeed: "Increase video speed",
+            blurStrengthLabel: "Blur strength",
             transcriptLabel: "Transcript",
             copyTranscript: "Copy",
             downloadTranscript: "Download",
@@ -191,6 +194,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             homeVideoMetadataEnabled: "Hide Video Details",
             homeProfilePicturesEnabled: "Hide Channel Avatars",
             homeGrayscaleThumbnailsEnabled: "Grayscale Thumbnails",
+            homeBlurThumbnailsEnabled: "Blur Thumbnails",
             homeYoutubeFeaturedEnabled: "Hide Featured Banner",
             homeYoutubePlayablesEnabled: "Hide YouTube Playables",
             homeSubscriptionsButtonEnabled: "Hide Subscriptions Button",
@@ -255,6 +259,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             videoSpeed: "Скорость видео",
             decreaseVideoSpeed: "Уменьшить скорость видео",
             increaseVideoSpeed: "Увеличить скорость видео",
+            blurStrengthLabel: "Сила размытия",
             transcriptLabel: "Субтитры",
             copyTranscript: "Копировать",
             downloadTranscript: "Скачать",
@@ -295,6 +300,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             homeVideoMetadataEnabled: "Скрыть сведения о видео",
             homeProfilePicturesEnabled: "Скрыть аватары каналов",
             homeGrayscaleThumbnailsEnabled: "Чёрно-белые обложки",
+            homeBlurThumbnailsEnabled: "Размытие обложек",
             homeYoutubeFeaturedEnabled: "Скрыть промобаннер",
             homeYoutubePlayablesEnabled: "Скрыть игры YouTube",
             homeSubscriptionsButtonEnabled: "Скрыть кнопку подписок",
@@ -359,6 +365,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             videoSpeed: "Video hızı",
             decreaseVideoSpeed: "Video hızını azalt",
             increaseVideoSpeed: "Video hızını artır",
+            blurStrengthLabel: "Bulanıklık gücü",
             transcriptLabel: "Transkript",
             copyTranscript: "Kopyala",
             downloadTranscript: "İndir",
@@ -399,6 +406,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             homeVideoMetadataEnabled: "Video bilgilerini gizle",
             homeProfilePicturesEnabled: "Kanal avatarlarını gizle",
             homeGrayscaleThumbnailsEnabled: "Gri tonlamalı küçük resimler",
+            homeBlurThumbnailsEnabled: "Küçük resimleri bulanıklaştır",
             homeYoutubeFeaturedEnabled: "Öne çıkan afişi gizle",
             homeYoutubePlayablesEnabled: "YouTube oyunlarını gizle",
             homeSubscriptionsButtonEnabled: "Abonelikler butonunu gizle",
@@ -463,6 +471,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             videoSpeed: "Videotempo",
             decreaseVideoSpeed: "Videotempo verringern",
             increaseVideoSpeed: "Videotempo erhöhen",
+            blurStrengthLabel: "Weichzeichner-Stärke",
             transcriptLabel: "Transkript",
             copyTranscript: "Kopieren",
             downloadTranscript: "Herunterladen",
@@ -503,6 +512,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             homeVideoMetadataEnabled: "Videodetails ausblenden",
             homeProfilePicturesEnabled: "Kanalavatare ausblenden",
             homeGrayscaleThumbnailsEnabled: "Vorschaubilder in Graustufen",
+            homeBlurThumbnailsEnabled: "Vorschaubilder weichzeichnen",
             homeYoutubeFeaturedEnabled: "Highlight-Banner ausblenden",
             homeYoutubePlayablesEnabled: "YouTube-Spiele ausblenden",
             homeSubscriptionsButtonEnabled: "Abos-Schaltfläche ausblenden",
@@ -567,6 +577,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             videoSpeed: "Vitesse vidéo",
             decreaseVideoSpeed: "Réduire la vitesse vidéo",
             increaseVideoSpeed: "Augmenter la vitesse vidéo",
+            blurStrengthLabel: "Intensité du flou",
             transcriptLabel: "Transcription",
             copyTranscript: "Copier",
             downloadTranscript: "Télécharger",
@@ -607,6 +618,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             homeVideoMetadataEnabled: "Masquer les détails vidéo",
             homeProfilePicturesEnabled: "Masquer les avatars",
             homeGrayscaleThumbnailsEnabled: "Miniatures en niveaux de gris",
+            homeBlurThumbnailsEnabled: "Flouter les miniatures",
             homeYoutubeFeaturedEnabled: "Masquer la bannière vedette",
             homeYoutubePlayablesEnabled: "Masquer les jeux YouTube",
             homeSubscriptionsButtonEnabled: "Masquer le bouton Abonnements",
@@ -753,6 +765,7 @@ interface PopupTranslationTargets {
     readonly videoSpeedInput: HTMLElement | null;
     readonly decreaseVideoSpeedButton: HTMLElement | null;
     readonly increaseVideoSpeedButton: HTMLElement | null;
+    readonly blurStrengthInput: HTMLElement | null;
     readonly transcriptLabel: HTMLElement | null;
     readonly copyTranscriptButton: HTMLElement | null;
     readonly downloadTranscriptButton: HTMLElement | null;
@@ -875,12 +888,12 @@ const collectSectionHeadings = (root: Document): KeyedElement<SectionKey>[] => {
 const collectFeatureLabels = (root: Document): KeyedElement<FeatureToggleKey>[] => {
     const targets: KeyedElement<FeatureToggleKey>[] = [];
     for (const featureKey of FEATURE_TOGGLE_KEYS) {
-        const labelSpan = root
-            .getElementById(featureKey)
-            ?.closest("label")
-            ?.querySelector<HTMLElement>("span");
-        if (labelSpan) {
-            targets.push({ key: featureKey, element: labelSpan });
+        const labelElement =
+            root.getElementById(featureKey)?.closest("label") ??
+            root.querySelector<HTMLElement>(`label[for="${featureKey}"]`);
+        const labelTarget = labelElement?.querySelector<HTMLElement>("span") ?? labelElement;
+        if (labelTarget) {
+            targets.push({ key: featureKey, element: labelTarget });
         }
     }
     return targets;
@@ -918,6 +931,7 @@ const getTranslationTargets = (root: Document): PopupTranslationTargets => {
         videoSpeedInput: root.getElementById("videoPlaybackSpeed"),
         decreaseVideoSpeedButton: root.getElementById("videoPlaybackSpeedDecrease"),
         increaseVideoSpeedButton: root.getElementById("videoPlaybackSpeedIncrease"),
+        blurStrengthInput: root.getElementById("homeBlurThumbnailsStrength"),
         transcriptLabel: root.getElementById("transcriptLabel"),
         copyTranscriptButton: root.getElementById("copyTranscriptBtn"),
         downloadTranscriptButton: root.getElementById("downloadTranscriptBtn"),
@@ -1058,6 +1072,10 @@ const applyControlsTranslations = (
             "aria-label",
             dictionary.ui.increaseVideoSpeed,
         );
+    }
+
+    if (targets.blurStrengthInput) {
+        targets.blurStrengthInput.setAttribute("aria-label", dictionary.ui.blurStrengthLabel);
     }
 
     if (targets.transcriptLabel) {

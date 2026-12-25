@@ -9,6 +9,12 @@ import { initHomeYoutubePlayablesHider } from "./home/homeYoutubePlayables";
 import { initHomeTopicBarHider } from "./home/homeTopicBar";
 import { initHomeGrayscaleThumbnails } from "./home/homeGrayscaleThumbnails";
 import {
+    DEFAULT_HOME_BLUR_THUMBNAILS_STRENGTH,
+    HOME_BLUR_THUMBNAILS_STRENGTH_KEY,
+    initHomeBlurThumbnails,
+    normalizeHomeBlurStrength,
+} from "./home/homeBlurThumbnails";
+import {
     DEFAULT_HOME_VIDEO_LIMIT,
     HOME_VIDEO_LIMIT_KEY,
     initHomeVideoLimit,
@@ -94,6 +100,7 @@ const DEFAULTS = Object.freeze({
     homeYoutubePlayablesEnabled: false,
     homeTopicBarEnabled: false,
     homeGrayscaleThumbnailsEnabled: false,
+    homeBlurThumbnailsEnabled: false,
     searchShortsEnabled: false,
     searchTopicBarEnabled: false,
     searchChannelsEnabled: false,
@@ -146,6 +153,8 @@ const FEATURES: Record<FlagKey, (enabled: boolean) => void> = {
     homeYoutubePlayablesEnabled: initHomeYoutubePlayablesHider,
     homeTopicBarEnabled: initHomeTopicBarHider,
     homeGrayscaleThumbnailsEnabled: initHomeGrayscaleThumbnails,
+    homeBlurThumbnailsEnabled: (enabled) =>
+        initHomeBlurThumbnails(enabled, homeBlurThumbnailsStrength),
     searchShortsEnabled: initSearchShortsHider,
     searchTopicBarEnabled: initSearchTopicBarHider,
     searchChannelsEnabled: initSearchChannelsHider,
@@ -194,6 +203,8 @@ const VIDEO_RELATED_FILTER_KEYS: readonly FlagKey[] = [
 
 let flags: Flags = { ...DEFAULTS };
 let applied: Flags | null = null;
+let homeBlurThumbnailsStrength: number = DEFAULT_HOME_BLUR_THUMBNAILS_STRENGTH;
+let appliedHomeBlurStrength: number | null = null;
 let homeVideoLimit: number = DEFAULT_HOME_VIDEO_LIMIT;
 let appliedHomeVideoLimit: number | null = null;
 let homeMinDuration: number = DEFAULT_HOME_MIN_DURATION;
@@ -295,6 +306,11 @@ const apply = (): void => {
         }
     }
 
+    if (appliedHomeBlurStrength !== homeBlurThumbnailsStrength) {
+        initHomeBlurThumbnails(flags.homeBlurThumbnailsEnabled, homeBlurThumbnailsStrength);
+        appliedHomeBlurStrength = homeBlurThumbnailsStrength;
+    }
+
     applied = flags;
 
     const homeDurationChanged =
@@ -368,6 +384,15 @@ const onStorageChanged: Parameters<typeof browser.storage.onChanged.addListener>
         const next = typeof change.newValue === "boolean" ? change.newValue : DEFAULTS[key];
         if (next !== flags[key]) {
             flags = { ...flags, [key]: next };
+            dirty = true;
+        }
+    }
+
+    const blurStrengthChange = changes[HOME_BLUR_THUMBNAILS_STRENGTH_KEY];
+    if (blurStrengthChange) {
+        const nextStrength = normalizeHomeBlurStrength(blurStrengthChange.newValue);
+        if (nextStrength !== homeBlurThumbnailsStrength) {
+            homeBlurThumbnailsStrength = nextStrength;
             dirty = true;
         }
     }
@@ -467,6 +492,7 @@ const mount = (): (() => void) => {
     browser.storage.local
         .get([
             ...KEYS,
+            HOME_BLUR_THUMBNAILS_STRENGTH_KEY,
             HOME_VIDEO_LIMIT_KEY,
             HOME_MIN_DURATION_KEY,
             HOME_MAX_DURATION_KEY,
@@ -478,6 +504,9 @@ const mount = (): (() => void) => {
         .then((stored) => {
             if (!active) return;
             flags = hydrateFlags(stored);
+            homeBlurThumbnailsStrength = normalizeHomeBlurStrength(
+                stored[HOME_BLUR_THUMBNAILS_STRENGTH_KEY],
+            );
             homeVideoLimit = normalizeHomeVideoLimit(stored[HOME_VIDEO_LIMIT_KEY]);
             homeMinDuration = normalizeHomeVideoDuration(
                 stored[HOME_MIN_DURATION_KEY] ?? DEFAULT_HOME_MIN_DURATION,
@@ -490,6 +519,7 @@ const mount = (): (() => void) => {
             videoRelatedLimit = normalizeVideoRelatedLimit(stored[VIDEO_RELATED_LIMIT_KEY]);
             videoPlaybackSpeed = normalizeVideoPlaybackSpeed(stored[VIDEO_PLAYBACK_SPEED_KEY]);
             applied = null;
+            appliedHomeBlurStrength = null;
             appliedHomeVideoLimit = null;
             appliedHomeMinDuration = null;
             appliedHomeMaxDuration = null;
@@ -503,6 +533,7 @@ const mount = (): (() => void) => {
             console.error("VeloxTube: failed to read storage", error);
             if (!active) return;
             applied = null;
+            appliedHomeBlurStrength = null;
             appliedHomeVideoLimit = null;
             appliedHomeMinDuration = null;
             appliedHomeMaxDuration = null;
@@ -517,6 +548,7 @@ const mount = (): (() => void) => {
         browser.storage.onChanged.removeListener(onStorageChanged);
         browser.runtime.onMessage.removeListener(onRuntimeMessage);
         flags = { ...DEFAULTS };
+        homeBlurThumbnailsStrength = DEFAULT_HOME_BLUR_THUMBNAILS_STRENGTH;
         homeVideoLimit = DEFAULT_HOME_VIDEO_LIMIT;
         homeMinDuration = DEFAULT_HOME_VIDEO_DURATION;
         homeMaxDuration = DEFAULT_HOME_VIDEO_DURATION;
@@ -525,6 +557,7 @@ const mount = (): (() => void) => {
         videoRelatedLimit = DEFAULT_VIDEO_RELATED_LIMIT;
         videoPlaybackSpeed = DEFAULT_VIDEO_PLAYBACK_SPEED;
         applied = null;
+        appliedHomeBlurStrength = null;
         appliedHomeVideoLimit = null;
         appliedHomeMinDuration = null;
         appliedHomeMaxDuration = null;

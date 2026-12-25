@@ -34,6 +34,7 @@ const KEYS = [
     "homeVideoMetadataEnabled",
     "homeProfilePicturesEnabled",
     "homeGrayscaleThumbnailsEnabled",
+    "homeBlurThumbnailsEnabled",
     "homeMixesEnabled",
     "homeYoutubeFeaturedEnabled",
     "homeHomeFeedEnabled",
@@ -105,6 +106,31 @@ const VIDEO_LIMIT_MAX = 999;
 const RELOAD_DEBOUNCE_MS = 350;
 const BLOCKED_LIMIT_KEYS = new Set(["-", "+", "e", "E", ".", ","]);
 
+const HOME_BLUR_STRENGTH_KEY = "homeBlurThumbnailsStrength" as const;
+const HOME_BLUR_STRENGTH_DEFAULT = 8;
+const HOME_BLUR_STRENGTH_MIN = 1;
+const HOME_BLUR_STRENGTH_MAX = 50;
+
+const normalizeHomeBlurStrength = (value: unknown): number => {
+    const parsed =
+        typeof value === "number"
+            ? value
+            : typeof value === "string" && value.trim() !== ""
+              ? Number(value.trim())
+              : NaN;
+
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+        return HOME_BLUR_STRENGTH_DEFAULT;
+    }
+
+    const whole = Math.floor(parsed);
+    if (whole <= 0) {
+        return HOME_BLUR_STRENGTH_DEFAULT;
+    }
+
+    return Math.min(HOME_BLUR_STRENGTH_MAX, Math.max(HOME_BLUR_STRENGTH_MIN, whole));
+};
+
 const VIDEO_PLAYBACK_SPEED_KEY = "videoPlaybackSpeed" as const;
 const VIDEO_SPEED_DEFAULT = 0;
 const VIDEO_SPEED_NORMAL = 1;
@@ -159,6 +185,7 @@ const DEFAULTS: Record<Key, boolean> = {
     homeVideoMetadataEnabled: false,
     homeProfilePicturesEnabled: false,
     homeGrayscaleThumbnailsEnabled: false,
+    homeBlurThumbnailsEnabled: false,
     homeMixesEnabled: false,
     homeYoutubeFeaturedEnabled: false,
     homeHomeFeedEnabled: false,
@@ -860,6 +887,75 @@ const bindVideoSpeedStepper = (): { readonly hydrate: (value: unknown) => void }
 
 const videoSpeedStepper = bindVideoSpeedStepper();
 
+const bindHomeBlurStrengthInput = () => {
+    const input = getInput(HOME_BLUR_STRENGTH_KEY);
+    let currentStrength = HOME_BLUR_STRENGTH_DEFAULT;
+
+    const renderStrength = (strength: number): void => {
+        input.value = String(strength);
+    };
+
+    const hydrate = (storedValue: unknown): void => {
+        currentStrength = normalizeHomeBlurStrength(storedValue);
+        renderStrength(currentStrength);
+    };
+
+    const persistStrength = (nextStrength: number): void => {
+        currentStrength = nextStrength;
+        const saved = browser.storage.local.set({ [HOME_BLUR_STRENGTH_KEY]: nextStrength });
+
+        if (reloadOnChange) {
+            void saved.then(scheduleReloadTabIfEnabled);
+        }
+    };
+
+    renderStrength(currentStrength);
+
+    void browser.storage.local
+        .get([HOME_BLUR_STRENGTH_KEY])
+        .then((stored) => hydrate(stored[HOME_BLUR_STRENGTH_KEY]))
+        .catch((error: unknown) => {
+            console.error("VeloxTube: failed to read blur strength", error);
+        });
+
+    input.addEventListener("keydown", (event) => {
+        if (BLOCKED_LIMIT_KEYS.has(event.key)) {
+            event.preventDefault();
+        }
+    });
+
+    input.addEventListener("input", () => {
+        const raw = input.value.trim();
+        if (raw === "") {
+            return;
+        }
+        const parsed = Number(raw);
+        if (!Number.isFinite(parsed) || parsed <= 0) {
+            return;
+        }
+        const whole = Math.floor(parsed);
+        if (whole < HOME_BLUR_STRENGTH_MIN || whole > HOME_BLUR_STRENGTH_MAX) {
+            return;
+        }
+        persistStrength(whole);
+    });
+
+    const finalizeInput = (): void => {
+        const nextStrength = normalizeHomeBlurStrength(input.value);
+        if (nextStrength !== currentStrength) {
+            persistStrength(nextStrength);
+        }
+        renderStrength(currentStrength);
+    };
+
+    input.addEventListener("change", finalizeInput);
+    input.addEventListener("blur", finalizeInput);
+
+    return { hydrate };
+};
+
+const homeBlurStrengthInput = bindHomeBlurStrengthInput();
+
 interface SaveFileWritable {
     write: (data: string) => Promise<void>;
     close: () => Promise<void>;
@@ -987,6 +1083,7 @@ const applyImportedSettings = (imported: VeloxTubeSettings): void => {
     searchMaxDurationStepper.hydrate(imported.searchMaxDuration);
     videoRelatedLimitStepper.hydrate(imported.videoRelatedLimit);
     videoSpeedStepper.hydrate(imported.videoPlaybackSpeed);
+    homeBlurStrengthInput.hydrate(imported.homeBlurThumbnailsStrength);
 };
 
 const bindSettingsTransfer = (): void => {
