@@ -36,9 +36,9 @@ export const buildHomeBlurThumbnailsCss = (strengthPx: number): string => `
     ytd-browse[page-subtype="home"]
         ytd-rich-grid-renderer
         :is(yt-thumbnail-view-model, ytd-thumbnail, ytd-playlist-thumbnail)
-        :is(img, video, .ytThumbnailViewModelImage, yt-image, yt-img-shadow) {
+        :is(img, video) {
         filter: blur(${strengthPx}px) !important;
-        transform: scale(1.06) !important;
+        scale: 1.08 !important;
     }
 `;
 
