@@ -139,6 +139,9 @@ During that day, exntension is finally being approved!!!
 ## 24 December 2026
 - **Video Transcript Extractor (`Copy` & `Download`)** — Adds a **Transcript** row to the **Extra** section of the popup with a `.txt` / `.md` format selector, **Copy**, and **Download** buttons across all 5 supported locales (`EN`, `RU`, `TR`, `DE`, `FR`). Extracts timestamp-free transcripts from open YouTube transcript panels or background `captionTracks` (`json3` / XML) payloads without altering spoken text.
 
+## 25 December 2026
+- **Blur Thumbnails (Home Feed)** — Adds a **Blur Thumbnails** toggle (marked `NEW`) with a configurable pixel strength input (`1`–`50`, default `8`) to **Home Feed**.
+
 ## Status
 - Sidebar related scripts: ✅
 - Video page related scripts: ✅
