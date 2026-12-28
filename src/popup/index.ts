@@ -7,6 +7,7 @@ import {
 } from "../content/extra/videoTranscript";
 import {
     DEFAULT_LOCALE,
+    FEATURE_TOGGLE_KEYS,
     LANGUAGE_KEY,
     TRANSLATIONS,
     applyTranslations,
@@ -16,6 +17,17 @@ import {
     type FeatureToggleKey,
     type LocaleCode,
 } from "./i18n";
+import {
+    CONFIGURATION_MODE_KEY,
+    CONFIGURATION_MODE_PROFILES_KEY,
+    DEFAULT_CONFIGURATION_MODE,
+    buildAllOffModeProfile,
+    isConfigurationMode,
+    sanitizeSavedModeProfiles,
+    type ConfigurationMode,
+    type ModeProfileSnapshot,
+    type SavedModeProfiles,
+} from "./modes";
 import {
     SETTINGS_EXPORT_BASENAME,
     SETTINGS_STORAGE_KEYS,
@@ -277,6 +289,7 @@ const detectBrowserLanguage = (): string | undefined => {
 };
 
 const inputs = KEYS.map((key) => [key, getInput(key)] as const);
+const inputByKey = new Map<Key, HTMLInputElement>(inputs);
 
 const languagePicker = getElement("languagePicker");
 const languageButton = getButton("languageButton");
@@ -285,13 +298,61 @@ const themePicker = getElement("themePicker");
 const themeButton = getButton("themeButton");
 const themeValue = getElement("themeValue");
 const themeMenu = getElement("themeMenu");
+const configurationModePicker = getElement("configurationModePicker");
+const configurationModeButton = getButton("configurationModeButton");
+const configurationModeValue = getElement("configurationModeValue");
+const configurationModeMenu = getElement("configurationModeMenu");
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
 const uiLanguage = detectBrowserLanguage();
 let currentLocale: LocaleCode = resolveInitialLocale(undefined, uiLanguage);
 let reloadOnChange = DEFAULTS.reloadOnChangeEnabled;
 let currentPreference: ThemePreference = THEME_DEFAULT;
+let currentMode: ConfigurationMode = DEFAULT_CONFIGURATION_MODE;
+let savedModeProfiles: SavedModeProfiles = sanitizeSavedModeProfiles(undefined);
 let reloadDebounceTimer: number | undefined;
+
+const collectCurrentModeSnapshot = (): ModeProfileSnapshot => {
+    const flags = {} as Record<FeatureToggleKey, boolean>;
+    for (const key of FEATURE_TOGGLE_KEYS) {
+        flags[key] = inputByKey.get(key)?.checked ?? false;
+    }
+
+    return {
+        ...flags,
+        homeVideoLimit: normalizeVideoLimit(getInput(HOME_VIDEO_LIMIT_KEY).value),
+        homeMinDuration: normalizeVideoLimit(getInput(HOME_MIN_DURATION_KEY).value),
+        homeMaxDuration: normalizeVideoLimit(getInput(HOME_MAX_DURATION_KEY).value),
+        searchMinDuration: normalizeVideoLimit(getInput(SEARCH_MIN_DURATION_KEY).value),
+        searchMaxDuration: normalizeVideoLimit(getInput(SEARCH_MAX_DURATION_KEY).value),
+        videoRelatedLimit: normalizeVideoLimit(getInput(VIDEO_RELATED_LIMIT_KEY).value),
+        videoPlaybackSpeed: normalizeVideoSpeed(getInput(VIDEO_PLAYBACK_SPEED_KEY).value),
+        homeBlurThumbnailsStrength: normalizeBlurStrength(getInput(HOME_BLUR_STRENGTH_KEY).value),
+        searchBlurThumbnailsStrength: normalizeBlurStrength(
+            getInput(SEARCH_BLUR_STRENGTH_KEY).value,
+        ),
+        videoBlurThumbnailsStrength: normalizeBlurStrength(
+            getInput(VIDEO_BLUR_STRENGTH_KEY).value,
+        ),
+    };
+};
+
+const saveActiveModeProfile = (): void => {
+    if (currentMode !== "normal" && currentMode !== "study") {
+        return;
+    }
+
+    savedModeProfiles = {
+        ...savedModeProfiles,
+        [currentMode]: collectCurrentModeSnapshot(),
+    };
+    void browser.storage.local.set({ [CONFIGURATION_MODE_PROFILES_KEY]: savedModeProfiles });
+};
+
+const saveNumericSetting = (key: string, value: number): Promise<void> => {
+    saveActiveModeProfile();
+    return browser.storage.local.set({ [key]: value });
+};
 
 interface DropdownPickerController {
     readonly closeAndRestoreFocus: () => void;
@@ -467,8 +528,11 @@ for (const [key, input] of inputs) {
 
         const saved = browser.storage.local.set({ [key]: input.checked });
 
-        if (key !== "reloadOnChangeEnabled" && key !== AUTO_UPDATE_KEY && reloadOnChange) {
-            void saved.then(reloadTabIfEnabled);
+        if (key !== "reloadOnChangeEnabled" && key !== AUTO_UPDATE_KEY) {
+            saveActiveModeProfile();
+            if (reloadOnChange) {
+                void saved.then(reloadTabIfEnabled);
+            }
         }
     });
 }
@@ -672,7 +736,7 @@ const homeVideoLimitStepper = bindVideoLimitStepper({
         browser.storage.local
             .get([HOME_VIDEO_LIMIT_KEY])
             .then((stored) => stored[HOME_VIDEO_LIMIT_KEY]),
-    saveLimit: (nextLimit) => browser.storage.local.set({ [HOME_VIDEO_LIMIT_KEY]: nextLimit }),
+    saveLimit: (nextLimit) => saveNumericSetting(HOME_VIDEO_LIMIT_KEY, nextLimit),
 });
 
 const resolveMinRequiredMaxDuration = (minDuration: number): number =>
@@ -711,7 +775,7 @@ const bindDurationRangeSteppers = (config: DurationRangeStepperConfig) => {
             browser.storage.local
                 .get([config.minKey])
                 .then((stored) => stored[config.minKey] ?? config.minDefault),
-        saveLimit: (nextLimit) => browser.storage.local.set({ [config.minKey]: nextLimit }),
+        saveLimit: (nextLimit) => saveNumericSetting(config.minKey, nextLimit),
         onHydrate: (limit) => {
             currentMin = limit;
         },
@@ -736,7 +800,7 @@ const bindDurationRangeSteppers = (config: DurationRangeStepperConfig) => {
                 currentMin = normalizeVideoLimit(stored[config.minKey] ?? config.minDefault);
                 return stored[config.maxKey];
             }),
-        saveLimit: (nextLimit) => browser.storage.local.set({ [config.maxKey]: nextLimit }),
+        saveLimit: (nextLimit) => saveNumericSetting(config.maxKey, nextLimit),
         clampInput: clampMaxDurationToMin,
         stepUp: (currentMaxVal) =>
             currentMaxVal === VIDEO_LIMIT_DEFAULT && currentMin > VIDEO_LIMIT_DEFAULT
@@ -787,7 +851,7 @@ const videoRelatedLimitStepper = bindVideoLimitStepper({
         browser.storage.local
             .get([VIDEO_RELATED_LIMIT_KEY])
             .then((stored) => stored[VIDEO_RELATED_LIMIT_KEY]),
-    saveLimit: (nextLimit) => browser.storage.local.set({ [VIDEO_RELATED_LIMIT_KEY]: nextLimit }),
+    saveLimit: (nextLimit) => saveNumericSetting(VIDEO_RELATED_LIMIT_KEY, nextLimit),
 });
 
 const bindVideoSpeedStepper = (): { readonly hydrate: (value: unknown) => void } => {
@@ -814,6 +878,7 @@ const bindVideoSpeedStepper = (): { readonly hydrate: (value: unknown) => void }
     const persistSpeed = (nextSpeed: number): void => {
         currentSpeed = nextSpeed;
         renderButtons(nextSpeed);
+        saveActiveModeProfile();
         const saved = browser.storage.local.set({ [VIDEO_PLAYBACK_SPEED_KEY]: nextSpeed });
 
         if (reloadOnChange) {
@@ -974,12 +1039,89 @@ const createBlurStrengthInput = (key: string) =>
     bindBlurStrengthInput({
         input: getInput(key),
         loadStrength: () => browser.storage.local.get([key]).then((stored) => stored[key]),
-        saveStrength: (nextStrength) => browser.storage.local.set({ [key]: nextStrength }),
+        saveStrength: (nextStrength) => saveNumericSetting(key, nextStrength),
     });
 
 const homeBlurStrengthInput = createBlurStrengthInput(HOME_BLUR_STRENGTH_KEY);
 const searchBlurStrengthInput = createBlurStrengthInput(SEARCH_BLUR_STRENGTH_KEY);
 const videoBlurStrengthInput = createBlurStrengthInput(VIDEO_BLUR_STRENGTH_KEY);
+
+const configurationModeOptionButtons = [
+    ...configurationModeMenu.querySelectorAll<HTMLButtonElement>("[data-mode-option]"),
+];
+
+const renderModeSelection = (mode: ConfigurationMode): void => {
+    for (const option of configurationModeOptionButtons) {
+        option.setAttribute(
+            "aria-selected",
+            String(option.getAttribute("data-mode-option") === mode),
+        );
+    }
+    configurationModeValue.textContent = TRANSLATIONS[currentLocale].ui.modeOptions[mode];
+};
+
+const configurationModeController = bindDropdownPicker(
+    configurationModePicker,
+    configurationModeButton,
+    configurationModeMenu,
+    () => configurationModeOptionButtons,
+);
+
+const applyModeSnapshotToUi = (snapshot: ModeProfileSnapshot): void => {
+    for (const key of FEATURE_TOGGLE_KEYS) {
+        const input = inputByKey.get(key);
+        if (input) {
+            input.checked = snapshot[key];
+        }
+    }
+
+    homeVideoLimitStepper.hydrate(snapshot.homeVideoLimit);
+    homeMinDurationStepper.hydrate(snapshot.homeMinDuration);
+    homeMaxDurationStepper.hydrate(snapshot.homeMaxDuration);
+    searchMinDurationStepper.hydrate(snapshot.searchMinDuration);
+    searchMaxDurationStepper.hydrate(snapshot.searchMaxDuration);
+    videoRelatedLimitStepper.hydrate(snapshot.videoRelatedLimit);
+    videoSpeedStepper.hydrate(snapshot.videoPlaybackSpeed);
+    homeBlurStrengthInput.hydrate(snapshot.homeBlurThumbnailsStrength);
+    searchBlurStrengthInput.hydrate(snapshot.searchBlurThumbnailsStrength);
+    videoBlurStrengthInput.hydrate(snapshot.videoBlurThumbnailsStrength);
+};
+
+const selectConfigurationMode = (nextMode: ConfigurationMode): void => {
+    configurationModeController.closeAndRestoreFocus();
+    const targetSnapshot =
+        nextMode === "default" ? buildAllOffModeProfile() : savedModeProfiles[nextMode];
+    applyModeSnapshotToUi(targetSnapshot);
+    currentMode = nextMode;
+    renderModeSelection(nextMode);
+    const saved = browser.storage.local.set({
+        [CONFIGURATION_MODE_KEY]: nextMode,
+        [CONFIGURATION_MODE_PROFILES_KEY]: savedModeProfiles,
+        ...targetSnapshot,
+    });
+    if (reloadOnChange) {
+        void saved.then(reloadTabIfEnabled);
+    }
+};
+
+for (const option of configurationModeOptionButtons) {
+    option.addEventListener("click", () => {
+        const value = option.getAttribute("data-mode-option");
+        if (isConfigurationMode(value)) {
+            selectConfigurationMode(value);
+        }
+    });
+}
+
+void browser.storage.local
+    .get([CONFIGURATION_MODE_KEY, CONFIGURATION_MODE_PROFILES_KEY])
+    .then((stored) => {
+        currentMode = isConfigurationMode(stored[CONFIGURATION_MODE_KEY])
+            ? stored[CONFIGURATION_MODE_KEY]
+            : DEFAULT_CONFIGURATION_MODE;
+        savedModeProfiles = sanitizeSavedModeProfiles(stored[CONFIGURATION_MODE_PROFILES_KEY]);
+        renderModeSelection(currentMode);
+    });
 
 interface SaveFileWritable {
     write: (data: string) => Promise<void>;
@@ -1111,6 +1253,10 @@ const applyImportedSettings = (imported: VeloxTubeSettings): void => {
     homeBlurStrengthInput.hydrate(imported.homeBlurThumbnailsStrength);
     searchBlurStrengthInput.hydrate(imported.searchBlurThumbnailsStrength);
     videoBlurStrengthInput.hydrate(imported.videoBlurThumbnailsStrength);
+
+    currentMode = imported.configurationMode;
+    savedModeProfiles = imported.configurationModeProfiles;
+    renderModeSelection(currentMode);
 };
 
 const bindSettingsTransfer = (): void => {
