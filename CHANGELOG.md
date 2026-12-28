@@ -142,6 +142,10 @@ During that day, exntension is finally being approved!!!
 ## 25 December 2026
 - **Blur Thumbnails (Home Feed)** — Adds a **Blur Thumbnails** toggle (marked `NEW`) with a configurable pixel strength input (`1`–`50`, default `8`) to **Home Feed**.
 
+## 26 December 2026
+- **Blur Thumbnails (Search Results) & Grayscale/Blur Thumbnails (Video Page)** — Adds a **Blur Thumbnails** toggle with configurable pixel strength (`1`–`50`, default `8`) to **Search Results** and independent **Grayscale Thumbnails** and **Blur Thumbnails** toggles to **Video Page** (scoped strictly to `#related` without affecting the main video player).
+
+
 ## Status
 - Sidebar related scripts: ✅
 - Video page related scripts: ✅

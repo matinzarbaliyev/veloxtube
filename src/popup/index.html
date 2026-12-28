@@ -111,6 +111,60 @@
 
         <h2 data-i18n-section="extra">Extra</h2>
         <div class="limit-row">
+            <span id="configurationModeLabel" data-badge="NEW">Mode</span>
+            <div id="configurationModePicker" class="lang-picker">
+                <button
+                    id="configurationModeButton"
+                    class="lang-btn"
+                    type="button"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
+                    aria-controls="configurationModeMenu"
+                    aria-labelledby="configurationModeLabel configurationModeValue"
+                >
+                    <span id="configurationModeValue" class="lang-code">Default</span>
+                    <svg class="picker-chevron" viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M4 6l4 4 4-4" />
+                    </svg>
+                </button>
+                <div
+                    id="configurationModeMenu"
+                    class="lang-menu"
+                    role="listbox"
+                    aria-labelledby="configurationModeLabel"
+                    hidden
+                >
+                    <button
+                        type="button"
+                        class="lang-option"
+                        role="option"
+                        data-mode-option="default"
+                        aria-selected="true"
+                    >
+                        Default
+                    </button>
+                    <button
+                        type="button"
+                        class="lang-option"
+                        role="option"
+                        data-mode-option="normal"
+                        aria-selected="false"
+                    >
+                        Normal
+                    </button>
+                    <button
+                        type="button"
+                        class="lang-option"
+                        role="option"
+                        data-mode-option="study"
+                        aria-selected="false"
+                    >
+                        Study
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="limit-row">
             <label for="videoPlaybackSpeed">Video Speed</label>
             <div class="limit-controls">
                 <button
@@ -478,7 +532,7 @@
             <input id="searchGrayscaleThumbnailsEnabled" type="checkbox" />
         </label>
         <div class="limit-row">
-            <label for="searchBlurThumbnailsEnabled" data-badge="NEW">Blur Thumbnails</label>
+            <label for="searchBlurThumbnailsEnabled">Blur Thumbnails</label>
             <div class="limit-controls">
                 <input
                     id="searchBlurThumbnailsStrength"
@@ -545,11 +599,11 @@
             <input id="videoMetadataEnabled" type="checkbox" />
         </label>
         <label>
-            <span data-badge="NEW">Grayscale Thumbnails</span>
+            <span>Grayscale Thumbnails</span>
             <input id="videoGrayscaleThumbnailsEnabled" type="checkbox" />
         </label>
         <div class="limit-row">
-            <label for="videoBlurThumbnailsEnabled" data-badge="NEW">Blur Thumbnails</label>
+            <label for="videoBlurThumbnailsEnabled">Blur Thumbnails</label>
             <div class="limit-controls">
                 <input
                     id="videoBlurThumbnailsStrength"

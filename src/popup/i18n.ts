@@ -15,6 +15,9 @@ export type LocaleCode = LocaleOption["code"];
 export const THEME_OPTION_KEYS = ["system", "light", "dark"] as const;
 export type ThemeOptionKey = (typeof THEME_OPTION_KEYS)[number];
 
+export const CONFIGURATION_MODE_OPTION_KEYS = ["default", "normal", "study"] as const;
+export type ConfigurationModeOptionKey = (typeof CONFIGURATION_MODE_OPTION_KEYS)[number];
+
 export const SECTION_KEYS = [
     "extra",
     "topBar",
@@ -86,6 +89,8 @@ export interface PopupTranslations {
         readonly languageButtonLabel: string;
         readonly theme: string;
         readonly themeOptions: Readonly<Record<ThemeOptionKey, string>>;
+        readonly configurationMode: string;
+        readonly modeOptions: Readonly<Record<ConfigurationModeOptionKey, string>>;
         readonly reloadOnChange: string;
         readonly reloadTooltip: string;
         readonly autoUpdate: string;
@@ -136,6 +141,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
                 system: "System",
                 light: "Light",
                 dark: "Dark",
+            },
+            configurationMode: "Mode",
+            modeOptions: {
+                default: "Default",
+                normal: "Normal",
+                study: "Study",
             },
             reloadOnChange: "Reload Tab on Change",
             reloadTooltip:
@@ -246,6 +257,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
                 light: "Светлая",
                 dark: "Тёмная",
             },
+            configurationMode: "Режим",
+            modeOptions: {
+                default: "По умолчанию",
+                normal: "Обычный",
+                study: "Учёба",
+            },
             reloadOnChange: "Обновлять вкладку",
             reloadTooltip:
                 "Вкл: активная вкладка YouTube перезагружается после каждого изменения. Выкл: изменения применяются сразу без перезагрузки. Тема и язык вкладку не перезагружают.",
@@ -354,6 +371,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
                 system: "Sistem",
                 light: "Açık",
                 dark: "Koyu",
+            },
+            configurationMode: "Mod",
+            modeOptions: {
+                default: "Varsayılan",
+                normal: "Normal",
+                study: "Çalışma",
             },
             reloadOnChange: "Değişince sekmeyi yenile",
             reloadTooltip:
@@ -464,6 +487,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
                 light: "Hell",
                 dark: "Dunkel",
             },
+            configurationMode: "Modus",
+            modeOptions: {
+                default: "Standard",
+                normal: "Normal",
+                study: "Lernen",
+            },
             reloadOnChange: "Tab bei Änderung neu laden",
             reloadTooltip:
                 "Ein: Der aktive YouTube-Tab wird nach jeder Änderung neu geladen. Aus: Änderungen gelten sofort ohne Neuladen. Design und Sprache laden nie neu.",
@@ -572,6 +601,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
                 system: "Système",
                 light: "Clair",
                 dark: "Sombre",
+            },
+            configurationMode: "Mode",
+            modeOptions: {
+                default: "Par défaut",
+                normal: "Normal",
+                study: "Étude",
             },
             reloadOnChange: "Actualiser l'onglet",
             reloadTooltip:
@@ -683,6 +718,10 @@ const SECTION_KEY_SET: ReadonlySet<string> = new Set(SECTION_KEYS);
 
 const THEME_OPTION_KEY_SET: ReadonlySet<string> = new Set(THEME_OPTION_KEYS);
 
+const CONFIGURATION_MODE_OPTION_KEY_SET: ReadonlySet<string> = new Set(
+    CONFIGURATION_MODE_OPTION_KEYS,
+);
+
 export const isLocaleCode = (value: unknown): value is LocaleCode =>
     typeof value === "string" && LOCALE_OPTIONS_BY_CODE.has(value);
 
@@ -691,6 +730,11 @@ export const isSectionKey = (value: unknown): value is SectionKey =>
 
 export const isThemeOptionKey = (value: unknown): value is ThemeOptionKey =>
     typeof value === "string" && THEME_OPTION_KEY_SET.has(value);
+
+export const isConfigurationModeOptionKey = (
+    value: unknown,
+): value is ConfigurationModeOptionKey =>
+    typeof value === "string" && CONFIGURATION_MODE_OPTION_KEY_SET.has(value);
 
 export const getLocaleOption = (code: LocaleCode): LocaleOption =>
     LOCALE_OPTIONS_BY_CODE.get(code) ?? SUPPORTED_LOCALES[0];
@@ -765,6 +809,9 @@ interface PopupTranslationTargets {
     readonly themeLabel: HTMLElement | null;
     readonly themeValue: HTMLElement | null;
     readonly themeOptions: readonly KeyedElement<ThemeOptionKey>[];
+    readonly configurationModeLabel: HTMLElement | null;
+    readonly configurationModeValue: HTMLElement | null;
+    readonly configurationModeOptions: readonly KeyedElement<ConfigurationModeOptionKey>[];
     readonly reloadLabel: HTMLElement | null;
     readonly reloadTooltipIcon: HTMLElement | null;
     readonly autoUpdateLabel: HTMLElement | null;
@@ -892,6 +939,23 @@ const collectThemeOptions = (themeMenu: HTMLElement | null): KeyedElement<ThemeO
     return targets;
 };
 
+const collectConfigurationModeOptions = (
+    modeMenu: HTMLElement | null,
+): KeyedElement<ConfigurationModeOptionKey>[] => {
+    if (!modeMenu) {
+        return [];
+    }
+
+    const targets: KeyedElement<ConfigurationModeOptionKey>[] = [];
+    for (const option of modeMenu.querySelectorAll<HTMLElement>("[data-mode-option]")) {
+        const value = option.getAttribute("data-mode-option");
+        if (isConfigurationModeOptionKey(value)) {
+            targets.push({ key: value, element: option });
+        }
+    }
+    return targets;
+};
+
 const collectSectionHeadings = (root: Document): KeyedElement<SectionKey>[] => {
     const targets: KeyedElement<SectionKey>[] = [];
     for (const heading of root.querySelectorAll<HTMLElement>("h2[data-i18n-section]")) {
@@ -924,6 +988,7 @@ const getTranslationTargets = (root: Document): PopupTranslationTargets => {
     }
 
     const themeMenu = root.getElementById("themeMenu");
+    const configurationModeMenu = root.getElementById("configurationModeMenu");
     const created: PopupTranslationTargets = {
         languageCode: root.getElementById("languageCode"),
         languageButton: root.getElementById("languageButton"),
@@ -931,6 +996,9 @@ const getTranslationTargets = (root: Document): PopupTranslationTargets => {
         themeLabel: root.getElementById("themeLabel"),
         themeValue: root.getElementById("themeValue"),
         themeOptions: collectThemeOptions(themeMenu),
+        configurationModeLabel: root.getElementById("configurationModeLabel"),
+        configurationModeValue: root.getElementById("configurationModeValue"),
+        configurationModeOptions: collectConfigurationModeOptions(configurationModeMenu),
         reloadLabel: root.querySelector<HTMLElement>('label[for="reloadOnChangeEnabled"]'),
         reloadTooltipIcon: root.querySelector<HTMLElement>(".reload-row .info-icon"),
         autoUpdateLabel: root.querySelector<HTMLElement>('label[for="autoUpdateEnabled"]'),
@@ -1015,6 +1083,27 @@ const applyThemeTranslations = (
 
     if (targets.themeValue && selectedKey) {
         targets.themeValue.textContent = dictionary.ui.themeOptions[selectedKey];
+    }
+};
+
+const applyModeTranslations = (
+    targets: PopupTranslationTargets,
+    dictionary: PopupTranslations,
+): void => {
+    if (targets.configurationModeLabel) {
+        targets.configurationModeLabel.textContent = dictionary.ui.configurationMode;
+    }
+
+    let selectedKey: ConfigurationModeOptionKey | null = null;
+    for (const { key, element } of targets.configurationModeOptions) {
+        element.textContent = dictionary.ui.modeOptions[key];
+        if (element.getAttribute("aria-selected") === "true") {
+            selectedKey = key;
+        }
+    }
+
+    if (targets.configurationModeValue && selectedKey) {
+        targets.configurationModeValue.textContent = dictionary.ui.modeOptions[selectedKey];
     }
 };
 
@@ -1171,6 +1260,7 @@ export const applyTranslations = (root: Document, locale: LocaleCode): void => {
 
     applyHeaderTranslations(targets, locale, dictionary);
     applyThemeTranslations(targets, dictionary);
+    applyModeTranslations(targets, dictionary);
     applyControlsTranslations(targets, dictionary);
     applySectionsAndFeaturesTranslations(targets, dictionary);
 };
