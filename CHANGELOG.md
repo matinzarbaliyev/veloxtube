@@ -145,6 +145,8 @@ During that day, exntension is finally being approved!!!
 ## 26 December 2026
 - **Blur Thumbnails (Search Results) & Grayscale/Blur Thumbnails (Video Page)** — Adds a **Blur Thumbnails** toggle with configurable pixel strength (`1`–`50`, default `8`) to **Search Results** and independent **Grayscale Thumbnails** and **Blur Thumbnails** toggles to **Video Page** (scoped strictly to `#related` without affecting the main video player).
 
+## 28 December 2026
+- **Configuration Modes (`Default`, `Normal`, `Study`, `Custom`)** — Adds a **Mode** dropdown at the top of the **Extra** section. For now, it is pretty static.
 
 ## Status
 - Sidebar related scripts: ✅
