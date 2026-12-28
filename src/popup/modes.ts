@@ -38,8 +38,7 @@ export interface ModeProfileSnapshot extends Readonly<Record<FeatureToggleKey, b
 }
 
 export interface SavedModeProfiles {
-    readonly normal: ModeProfileSnapshot;
-    readonly study: ModeProfileSnapshot;
+    readonly custom: ModeProfileSnapshot;
 }
 
 const buildAllOffFeatureFlags = (): Record<FeatureToggleKey, boolean> => {
@@ -254,7 +253,22 @@ export const sanitizeModeProfile = (
 export const sanitizeSavedModeProfiles = (raw: unknown): SavedModeProfiles => {
     const source = isPlainObject(raw) ? raw : {};
     return {
-        normal: sanitizeModeProfile(source.normal, NORMAL_MODE_PRESET),
-        study: sanitizeModeProfile(source.study, STUDY_MODE_PRESET),
+        custom: sanitizeModeProfile(source.custom, buildAllOffModeProfile()),
     };
+};
+
+export const resolveModePreset = (
+    mode: ConfigurationMode,
+    savedProfiles: SavedModeProfiles,
+): ModeProfileSnapshot => {
+    switch (mode) {
+        case "default":
+            return buildAllOffModeProfile();
+        case "normal":
+            return NORMAL_MODE_PRESET;
+        case "study":
+            return STUDY_MODE_PRESET;
+        case "custom":
+            return savedProfiles.custom;
+    }
 };

@@ -15,7 +15,7 @@ export type LocaleCode = LocaleOption["code"];
 export const THEME_OPTION_KEYS = ["system", "light", "dark"] as const;
 export type ThemeOptionKey = (typeof THEME_OPTION_KEYS)[number];
 
-export const CONFIGURATION_MODE_OPTION_KEYS = ["default", "normal", "study"] as const;
+export const CONFIGURATION_MODE_OPTION_KEYS = ["default", "normal", "study", "custom"] as const;
 export type ConfigurationModeOptionKey = (typeof CONFIGURATION_MODE_OPTION_KEYS)[number];
 
 export const SECTION_KEYS = [
@@ -147,6 +147,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
                 default: "Default",
                 normal: "Normal",
                 study: "Study",
+                custom: "Custom",
             },
             reloadOnChange: "Reload Tab on Change",
             reloadTooltip:
@@ -262,6 +263,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
                 default: "По умолчанию",
                 normal: "Обычный",
                 study: "Учёба",
+                custom: "Свой",
             },
             reloadOnChange: "Обновлять вкладку",
             reloadTooltip:
@@ -377,6 +379,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
                 default: "Varsayılan",
                 normal: "Normal",
                 study: "Çalışma",
+                custom: "Özel",
             },
             reloadOnChange: "Değişince sekmeyi yenile",
             reloadTooltip:
@@ -492,6 +495,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
                 default: "Standard",
                 normal: "Normal",
                 study: "Lernen",
+                custom: "Eigen",
             },
             reloadOnChange: "Tab bei Änderung neu laden",
             reloadTooltip:
@@ -607,6 +611,7 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
                 default: "Par défaut",
                 normal: "Normal",
                 study: "Étude",
+                custom: "Personnalisé",
             },
             reloadOnChange: "Actualiser l'onglet",
             reloadTooltip:

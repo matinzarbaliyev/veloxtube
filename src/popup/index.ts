@@ -21,8 +21,8 @@ import {
     CONFIGURATION_MODE_KEY,
     CONFIGURATION_MODE_PROFILES_KEY,
     DEFAULT_CONFIGURATION_MODE,
-    buildAllOffModeProfile,
     isConfigurationMode,
+    resolveModePreset,
     sanitizeSavedModeProfiles,
     type ConfigurationMode,
     type ModeProfileSnapshot,
@@ -338,14 +338,20 @@ const collectCurrentModeSnapshot = (): ModeProfileSnapshot => {
 };
 
 const saveActiveModeProfile = (): void => {
-    if (currentMode !== "normal" && currentMode !== "study") {
+    savedModeProfiles = {
+        custom: collectCurrentModeSnapshot(),
+    };
+
+    if (currentMode !== "custom") {
+        currentMode = "custom";
+        renderModeSelection("custom");
+        void browser.storage.local.set({
+            [CONFIGURATION_MODE_KEY]: "custom",
+            [CONFIGURATION_MODE_PROFILES_KEY]: savedModeProfiles,
+        });
         return;
     }
 
-    savedModeProfiles = {
-        ...savedModeProfiles,
-        [currentMode]: collectCurrentModeSnapshot(),
-    };
     void browser.storage.local.set({ [CONFIGURATION_MODE_PROFILES_KEY]: savedModeProfiles });
 };
 
@@ -1089,8 +1095,7 @@ const applyModeSnapshotToUi = (snapshot: ModeProfileSnapshot): void => {
 
 const selectConfigurationMode = (nextMode: ConfigurationMode): void => {
     configurationModeController.closeAndRestoreFocus();
-    const targetSnapshot =
-        nextMode === "default" ? buildAllOffModeProfile() : savedModeProfiles[nextMode];
+    const targetSnapshot = resolveModePreset(nextMode, savedModeProfiles);
     applyModeSnapshotToUi(targetSnapshot);
     currentMode = nextMode;
     renderModeSelection(nextMode);
