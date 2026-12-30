@@ -625,22 +625,22 @@ input.export-filename-input:focus-visible {
     align-items: center;
     justify-content: center;
     flex: none;
-    width: 24px;
+    width: 22px;
     height: 22px;
     padding: 0;
     border: 1px solid var(--border);
     border-radius: 6px;
     background: var(--bg-input);
-    color: var(--title);
+    color: var(--fg);
     cursor: pointer;
 }
 
 .mode-settings-btn svg {
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
     stroke: currentColor;
     fill: none;
-    stroke-width: 1.5;
+    stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
