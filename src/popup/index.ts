@@ -2255,5 +2255,15 @@ const bindModeManager = (): void => {
     });
 };
 
+const versionValueElement = document.getElementById("versionValue");
+if (versionValueElement) {
+    const manifestVersion = (
+        browser.runtime as { getManifest?: () => { version?: string } } | undefined
+    )?.getManifest?.()?.version;
+    if (manifestVersion) {
+        versionValueElement.textContent = `v${manifestVersion}`;
+    }
+}
+
 bindModeManager();
 bindTranscriptControls();
