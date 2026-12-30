@@ -112,65 +112,71 @@
         <h2 data-i18n-section="extra">Extra</h2>
         <div class="limit-row">
             <span id="configurationModeLabel" data-badge="NEW">Mode</span>
-            <div id="configurationModePicker" class="lang-picker">
+            <div class="mode-row-controls">
+                <div id="configurationModePicker" class="lang-picker">
+                    <button
+                        id="configurationModeButton"
+                        class="lang-btn"
+                        type="button"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-controls="configurationModeMenu"
+                        aria-labelledby="configurationModeLabel configurationModeValue"
+                    >
+                        <span id="configurationModeValue" class="lang-code">Default</span>
+                        <svg class="picker-chevron" viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M4 6l4 4 4-4" />
+                        </svg>
+                    </button>
+                    <div
+                        id="configurationModeMenu"
+                        class="lang-menu"
+                        role="listbox"
+                        aria-labelledby="configurationModeLabel"
+                        hidden
+                    >
+                        <button
+                            type="button"
+                            class="lang-option"
+                            role="option"
+                            data-mode-option="default"
+                            aria-selected="true"
+                        >
+                            Default
+                        </button>
+                        <button
+                            type="button"
+                            class="lang-option"
+                            role="option"
+                            data-mode-option="normal"
+                            aria-selected="false"
+                        >
+                            Normal
+                        </button>
+                        <button
+                            type="button"
+                            class="lang-option"
+                            role="option"
+                            data-mode-option="study"
+                            aria-selected="false"
+                        >
+                            Study
+                        </button>
+                    </div>
+                </div>
                 <button
-                    id="configurationModeButton"
-                    class="lang-btn"
+                    id="manageModesBtn"
+                    class="mode-settings-btn"
                     type="button"
-                    aria-haspopup="listbox"
-                    aria-expanded="false"
-                    aria-controls="configurationModeMenu"
-                    aria-labelledby="configurationModeLabel configurationModeValue"
+                    aria-label="Manage modes"
+                    title="Manage modes"
                 >
-                    <span id="configurationModeValue" class="lang-code">Default</span>
-                    <svg class="picker-chevron" viewBox="0 0 16 16" aria-hidden="true">
-                        <path d="M4 6l4 4 4-4" />
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <path
+                            d="M9.4 1.5l.4 1.4a5.2 5.2 0 0 1 1.3.7l1.4-.4 1.2 2.1-1 .9c.1.5.1 1 0 1.5l1 .9-1.2 2.1-1.4-.4a5.2 5.2 0 0 1-1.3.7l-.4 1.4H6.6l-.4-1.4a5.2 5.2 0 0 1-1.3-.7l-1.4.4-1.2-2.1 1-.9a5.4 5.4 0 0 1 0-1.5l-1-.9 1.2-2.1 1.4.4c.4-.3.8-.5 1.3-.7l.4-1.4h2.8ZM8 5.7a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6Z"
+                        />
                     </svg>
                 </button>
-                <div
-                    id="configurationModeMenu"
-                    class="lang-menu"
-                    role="listbox"
-                    aria-labelledby="configurationModeLabel"
-                    hidden
-                >
-                    <button
-                        type="button"
-                        class="lang-option"
-                        role="option"
-                        data-mode-option="default"
-                        aria-selected="true"
-                    >
-                        Default
-                    </button>
-                    <button
-                        type="button"
-                        class="lang-option"
-                        role="option"
-                        data-mode-option="normal"
-                        aria-selected="false"
-                    >
-                        Normal
-                    </button>
-                    <button
-                        type="button"
-                        class="lang-option"
-                        role="option"
-                        data-mode-option="study"
-                        aria-selected="false"
-                    >
-                        Study
-                    </button>
-                    <button
-                        type="button"
-                        class="lang-option"
-                        role="option"
-                        data-mode-option="custom"
-                        aria-selected="false"
-                    >
-                        Custom
-                    </button>
-                </div>
             </div>
         </div>
         <div class="limit-row">
@@ -773,6 +779,158 @@
                     >
                         OK
                     </button>
+                </div>
+            </div>
+        </div>
+        <div
+            id="modeManagerModal"
+            class="mode-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modeModalTitle"
+            hidden
+            inert
+        >
+            <div id="modeListView" class="mode-view">
+                <div class="mode-modal-header">
+                    <h2 id="modeModalTitle" class="mode-modal-title" tabindex="-1" data-i18n-mode-ui="modeManagerTitle">
+                        Manage Modes
+                    </h2>
+                    <button
+                        id="modeManagerCloseBtn"
+                        class="mode-icon-close-btn"
+                        type="button"
+                        aria-label="Close"
+                        title="Close"
+                        data-i18n-mode-ui="closeModeManager"
+                        data-i18n-mode-aria
+                    >
+                        &times;
+                    </button>
+                </div>
+                <div class="mode-modal-body">
+                    <div class="mode-list-toolbar">
+                        <button
+                            id="newModeOpenBtn"
+                            class="settings-btn mode-primary-btn"
+                            type="button"
+                            data-i18n-mode-ui="newModeButton"
+                        >
+                            New Mode
+                        </button>
+                    </div>
+                    <form id="newModeForm" class="mode-inline-form" novalidate hidden>
+                        <div class="mode-field">
+                            <label class="mode-field-label" for="newModeNameInput" data-i18n-mode-ui="modeNameLabel">
+                                Mode Name
+                            </label>
+                            <input
+                                id="newModeNameInput"
+                                class="mode-text-input"
+                                type="text"
+                                maxlength="32"
+                                required
+                                autocomplete="off"
+                                spellcheck="false"
+                                placeholder="e.g. Focus, Weekend..."
+                                data-i18n-mode-ui="modeNamePlaceholder"
+                            />
+                            <div
+                                id="newModeError"
+                                class="mode-error-text"
+                                role="alert"
+                                data-i18n-mode-ui="modeNameRequiredError"
+                                hidden
+                            >
+                                Please enter a mode name.
+                            </div>
+                        </div>
+                        <div class="mode-field">
+                            <label class="mode-field-label" for="newModeBaseSelect" data-i18n-mode-ui="copySettingsFromLabel">
+                                Copy settings from
+                            </label>
+                            <select id="newModeBaseSelect" class="mode-select"></select>
+                        </div>
+                        <div class="mode-form-actions">
+                            <button
+                                id="createModeCancelBtn"
+                                class="settings-btn"
+                                type="button"
+                                data-i18n-mode-ui="cancelButton"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                id="createModeConfirmBtn"
+                                class="settings-btn export-confirm-btn"
+                                type="submit"
+                                data-i18n-mode-ui="createModeButton"
+                            >
+                                Create
+                            </button>
+                        </div>
+                    </form>
+                    <div id="modeListContainer" class="mode-list-container"></div>
+                </div>
+            </div>
+            <div id="modeEditorView" class="mode-view" hidden>
+                <div class="mode-modal-header">
+                    <button
+                        id="modeEditorBackBtn"
+                        class="settings-btn mode-back-btn"
+                        type="button"
+                    >
+                        <span aria-hidden="true">&larr;</span>
+                        <span data-i18n-mode-ui="backButton">Back</span>
+                    </button>
+                    <span id="modeEditorTitle" class="mode-editor-heading"></span>
+                    <div class="mode-header-actions">
+                        <button
+                            id="modeEditorResetBtn"
+                            class="settings-btn"
+                            type="button"
+                            data-i18n-mode-ui="resetModeButton"
+                            hidden
+                        >
+                            Reset
+                        </button>
+                        <button
+                            id="modeEditorDeleteBtn"
+                            class="settings-btn mode-danger-btn"
+                            type="button"
+                            data-i18n-mode-ui="deleteModeButton"
+                            hidden
+                        >
+                            Delete
+                        </button>
+                    </div>
+                </div>
+                <div class="mode-modal-body">
+                    <div id="modeEditorNameGroup" class="mode-field mode-editor-name-group" hidden>
+                        <label class="mode-field-label" for="modeEditorNameInput" data-i18n-mode-ui="modeNameLabel">
+                            Mode Name
+                        </label>
+                        <input
+                            id="modeEditorNameInput"
+                            class="mode-text-input"
+                            type="text"
+                            maxlength="32"
+                            autocomplete="off"
+                            spellcheck="false"
+                            placeholder="e.g. Focus, Weekend..."
+                            data-i18n-mode-ui="modeNamePlaceholder"
+                        />
+                        <div
+                            id="modeEditorNameError"
+                            class="mode-error-text"
+                            role="alert"
+                            data-i18n-mode-ui="modeNameRequiredError"
+                            hidden
+                        >
+                            Please enter a mode name.
+                        </div>
+                    </div>
+                    <div id="modeEditorControls" class="mode-editor-controls"></div>
                 </div>
             </div>
         </div>

@@ -16,14 +16,23 @@ import {
     resolveInitialLocale,
     type FeatureToggleKey,
     type LocaleCode,
+    type SectionKey,
 } from "./i18n";
 import {
     CONFIGURATION_MODE_KEY,
     CONFIGURATION_MODE_PROFILES_KEY,
     DEFAULT_CONFIGURATION_MODE,
-    isConfigurationMode,
+    buildAllOffModeProfile,
+    createCustomMode,
+    deleteCustomMode,
+    getAvailableModes,
+    renameCustomMode,
+    resetBuiltinMode,
     resolveModePreset,
+    sanitizeActiveConfigurationMode,
+    sanitizeModeProfile,
     sanitizeSavedModeProfiles,
+    updateModeProfile,
     type ConfigurationMode,
     type ModeProfileSnapshot,
     type SavedModeProfiles,
@@ -338,20 +347,15 @@ const collectCurrentModeSnapshot = (): ModeProfileSnapshot => {
 };
 
 const saveActiveModeProfile = (): void => {
-    savedModeProfiles = {
-        custom: collectCurrentModeSnapshot(),
-    };
-
-    if (currentMode !== "custom") {
-        currentMode = "custom";
-        renderModeSelection("custom");
-        void browser.storage.local.set({
-            [CONFIGURATION_MODE_KEY]: "custom",
-            [CONFIGURATION_MODE_PROFILES_KEY]: savedModeProfiles,
-        });
+    if (currentMode === DEFAULT_CONFIGURATION_MODE) {
         return;
     }
 
+    savedModeProfiles = updateModeProfile(
+        savedModeProfiles,
+        currentMode,
+        collectCurrentModeSnapshot(),
+    );
     void browser.storage.local.set({ [CONFIGURATION_MODE_PROFILES_KEY]: savedModeProfiles });
 };
 
@@ -462,6 +466,13 @@ const bindDropdownPicker = (
     return { closeAndRestoreFocus };
 };
 
+const refreshTranslationsAndModes = (locale: LocaleCode): void => {
+    applyTranslations(document, locale);
+    renderModeMenu();
+    renderModeSelection(currentMode);
+    refreshModeManagerLocale();
+};
+
 const selectLocale = (nextLocale: LocaleCode): void => {
     languageController.closeAndRestoreFocus();
     if (nextLocale === currentLocale) {
@@ -469,7 +480,7 @@ const selectLocale = (nextLocale: LocaleCode): void => {
     }
 
     currentLocale = nextLocale;
-    applyTranslations(document, nextLocale);
+    refreshTranslationsAndModes(nextLocale);
     void browser.storage.local.set({ [LANGUAGE_KEY]: nextLocale });
 };
 
@@ -489,7 +500,7 @@ void browser.storage.local.get([LANGUAGE_KEY]).then((stored) => {
     const resolved = resolveInitialLocale(stored[LANGUAGE_KEY], uiLanguage);
     if (resolved !== currentLocale) {
         currentLocale = resolved;
-        applyTranslations(document, currentLocale);
+        refreshTranslationsAndModes(currentLocale);
     }
 });
 
@@ -1052,25 +1063,45 @@ const homeBlurStrengthInput = createBlurStrengthInput(HOME_BLUR_STRENGTH_KEY);
 const searchBlurStrengthInput = createBlurStrengthInput(SEARCH_BLUR_STRENGTH_KEY);
 const videoBlurStrengthInput = createBlurStrengthInput(VIDEO_BLUR_STRENGTH_KEY);
 
-const configurationModeOptionButtons = [
+const getModeOptionButtons = (): HTMLButtonElement[] => [
     ...configurationModeMenu.querySelectorAll<HTMLButtonElement>("[data-mode-option]"),
 ];
 
-const renderModeSelection = (mode: ConfigurationMode): void => {
-    for (const option of configurationModeOptionButtons) {
+const renderModeMenu = (): void => {
+    const modes = getAvailableModes(savedModeProfiles, TRANSLATIONS[currentLocale].ui.modeOptions);
+    const buttons = modes.map((mode) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "lang-option";
+        button.setAttribute("role", "option");
+        button.setAttribute("data-mode-option", mode.id);
+        button.setAttribute("aria-selected", String(mode.id === currentMode));
+        button.textContent = mode.name;
+        return button;
+    });
+    configurationModeMenu.replaceChildren(...buttons);
+};
+
+const renderModeSelection = (modeId: ConfigurationMode): void => {
+    const modes = getAvailableModes(savedModeProfiles, TRANSLATIONS[currentLocale].ui.modeOptions);
+    const active = modes.find((mode) => mode.id === modeId) ?? modes[0];
+    if (!active) {
+        return;
+    }
+    for (const option of getModeOptionButtons()) {
         option.setAttribute(
             "aria-selected",
-            String(option.getAttribute("data-mode-option") === mode),
+            String(option.getAttribute("data-mode-option") === active.id),
         );
     }
-    configurationModeValue.textContent = TRANSLATIONS[currentLocale].ui.modeOptions[mode];
+    configurationModeValue.textContent = active.name;
 };
 
 const configurationModeController = bindDropdownPicker(
     configurationModePicker,
     configurationModeButton,
     configurationModeMenu,
-    () => configurationModeOptionButtons,
+    getModeOptionButtons,
 );
 
 const applyModeSnapshotToUi = (snapshot: ModeProfileSnapshot): void => {
@@ -1095,12 +1126,13 @@ const applyModeSnapshotToUi = (snapshot: ModeProfileSnapshot): void => {
 
 const selectConfigurationMode = (nextMode: ConfigurationMode): void => {
     configurationModeController.closeAndRestoreFocus();
-    const targetSnapshot = resolveModePreset(nextMode, savedModeProfiles);
+    const resolvedMode = sanitizeActiveConfigurationMode(nextMode, savedModeProfiles);
+    const targetSnapshot = resolveModePreset(resolvedMode, savedModeProfiles);
     applyModeSnapshotToUi(targetSnapshot);
-    currentMode = nextMode;
-    renderModeSelection(nextMode);
+    currentMode = resolvedMode;
+    renderModeSelection(resolvedMode);
     const saved = browser.storage.local.set({
-        [CONFIGURATION_MODE_KEY]: nextMode,
+        [CONFIGURATION_MODE_KEY]: resolvedMode,
         [CONFIGURATION_MODE_PROFILES_KEY]: savedModeProfiles,
         ...targetSnapshot,
     });
@@ -1109,22 +1141,30 @@ const selectConfigurationMode = (nextMode: ConfigurationMode): void => {
     }
 };
 
-for (const option of configurationModeOptionButtons) {
-    option.addEventListener("click", () => {
-        const value = option.getAttribute("data-mode-option");
-        if (isConfigurationMode(value)) {
-            selectConfigurationMode(value);
-        }
-    });
-}
+configurationModeMenu.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) {
+        return;
+    }
+    const option = target.closest<HTMLButtonElement>("[data-mode-option]");
+    const value = option?.getAttribute("data-mode-option");
+    if (value) {
+        selectConfigurationMode(value);
+    }
+});
+
+renderModeMenu();
+renderModeSelection(currentMode);
 
 void browser.storage.local
     .get([CONFIGURATION_MODE_KEY, CONFIGURATION_MODE_PROFILES_KEY])
     .then((stored) => {
-        currentMode = isConfigurationMode(stored[CONFIGURATION_MODE_KEY])
-            ? stored[CONFIGURATION_MODE_KEY]
-            : DEFAULT_CONFIGURATION_MODE;
         savedModeProfiles = sanitizeSavedModeProfiles(stored[CONFIGURATION_MODE_PROFILES_KEY]);
+        currentMode = sanitizeActiveConfigurationMode(
+            stored[CONFIGURATION_MODE_KEY],
+            savedModeProfiles,
+        );
+        renderModeMenu();
         renderModeSelection(currentMode);
     });
 
@@ -1259,9 +1299,11 @@ const applyImportedSettings = (imported: VeloxTubeSettings): void => {
     searchBlurStrengthInput.hydrate(imported.searchBlurThumbnailsStrength);
     videoBlurStrengthInput.hydrate(imported.videoBlurThumbnailsStrength);
 
-    currentMode = imported.configurationMode;
     savedModeProfiles = imported.configurationModeProfiles;
+    currentMode = imported.configurationMode;
+    renderModeMenu();
     renderModeSelection(currentMode);
+    closeModeManagerIfOpen();
 };
 
 const bindSettingsTransfer = (): void => {
@@ -1531,4 +1573,680 @@ const bindTranscriptControls = (): void => {
     });
 };
 
+type EditorNumericKey =
+    | "videoPlaybackSpeed"
+    | "homeVideoLimit"
+    | "homeMinDuration"
+    | "homeMaxDuration"
+    | "searchMinDuration"
+    | "searchMaxDuration"
+    | "videoRelatedLimit"
+    | "homeBlurThumbnailsStrength"
+    | "searchBlurThumbnailsStrength"
+    | "videoBlurThumbnailsStrength";
+
+interface EditorSectionConfig {
+    readonly sectionKey: SectionKey;
+    readonly toggles: readonly FeatureToggleKey[];
+    readonly numbers: ReadonlyArray<{
+        readonly key: EditorNumericKey;
+        readonly labelType: "videoSpeed" | "maxVideos" | "minMinutes" | "maxMinutes" | "blur";
+        readonly min: number;
+        readonly max: number;
+        readonly step: number;
+    }>;
+}
+
+const EDITOR_SECTIONS: ReadonlyArray<EditorSectionConfig> = [
+    {
+        sectionKey: "extra",
+        toggles: [],
+        numbers: [
+            {
+                key: "videoPlaybackSpeed",
+                labelType: "videoSpeed",
+                min: 0.1,
+                max: 16,
+                step: 0.1,
+            },
+        ],
+    },
+    {
+        sectionKey: "homeFeed",
+        toggles: [
+            "homeHomeFeedEnabled",
+            "homeTopicBarEnabled",
+            "homeShortsEnabled",
+            "homeMixesEnabled",
+            "homeVideoMetadataEnabled",
+            "homeProfilePicturesEnabled",
+            "homeGrayscaleThumbnailsEnabled",
+            "homeBlurThumbnailsEnabled",
+            "homeSubscriptionsButtonEnabled",
+            "homeYoutubeFeaturedEnabled",
+            "homeYoutubePlayablesEnabled",
+        ],
+        numbers: [
+            { key: "homeVideoLimit", labelType: "maxVideos", min: 0, max: 999, step: 1 },
+            { key: "homeMinDuration", labelType: "minMinutes", min: 0, max: 999, step: 1 },
+            { key: "homeMaxDuration", labelType: "maxMinutes", min: 0, max: 999, step: 1 },
+            { key: "homeBlurThumbnailsStrength", labelType: "blur", min: 1, max: 50, step: 1 },
+        ],
+    },
+    {
+        sectionKey: "searchResults",
+        toggles: [
+            "searchShortsEnabled",
+            "searchTopicBarEnabled",
+            "searchChannelsEnabled",
+            "searchAIGeneratedSummariesEnabled",
+            "searchGrayscaleThumbnailsEnabled",
+            "searchBlurThumbnailsEnabled",
+        ],
+        numbers: [
+            { key: "searchMinDuration", labelType: "minMinutes", min: 0, max: 999, step: 1 },
+            { key: "searchMaxDuration", labelType: "maxMinutes", min: 0, max: 999, step: 1 },
+            { key: "searchBlurThumbnailsStrength", labelType: "blur", min: 1, max: 50, step: 1 },
+        ],
+    },
+    {
+        sectionKey: "videoPage",
+        toggles: [
+            "videoShowRelatedVideosEnabled",
+            "videoTopicBarEnabled",
+            "videoMixesEnabled",
+            "videoMetadataEnabled",
+            "videoGrayscaleThumbnailsEnabled",
+            "videoBlurThumbnailsEnabled",
+            "videoShowCommentsEnabled",
+            "videoShowDescriptionEnabled",
+            "videoShowLiveChatEnabled",
+            "videoJoinButtonEnabled",
+            "videoThanksButtonEnabled",
+            "videoShareButtonEnabled",
+            "videoMoreActionsEnabled",
+        ],
+        numbers: [
+            { key: "videoRelatedLimit", labelType: "maxVideos", min: 0, max: 999, step: 1 },
+            { key: "videoBlurThumbnailsStrength", labelType: "blur", min: 1, max: 50, step: 1 },
+        ],
+    },
+    {
+        sectionKey: "channelPage",
+        toggles: [
+            "channelWallpaperEnabled",
+            "channelInfoEnabled",
+            "channelJoinButtonEnabled",
+            "channelHomeTabEnabled",
+            "channelVideosTabEnabled",
+            "channelShortsTabEnabled",
+            "channelPlaylistsTabEnabled",
+            "channelPostsTabEnabled",
+            "channelFeaturedContentEnabled",
+            "channelShortsEnabled",
+        ],
+        numbers: [],
+    },
+    {
+        sectionKey: "allFeeds",
+        toggles: ["inFeedAdsEnabled"],
+        numbers: [],
+    },
+    {
+        sectionKey: "sidebar",
+        toggles: [
+            "sidebarShortsEnabled",
+            "sidebarSubscriptionsMenuEnabled",
+            "sidebarMoreEnabled",
+            "sidebarFooterEnabled",
+        ],
+        numbers: [],
+    },
+    {
+        sectionKey: "topBar",
+        toggles: ["topLogoEnabled", "notificationBellEnabled", "micButtonEnabled"],
+        numbers: [],
+    },
+];
+
+let closeModeManagerIfOpen: () => void = () => {};
+let refreshModeManagerLocale: () => void = () => {};
+
+const bindModeManager = (): void => {
+    const manageModesBtn = getButton("manageModesBtn");
+    const modeManagerModal = getElement("modeManagerModal");
+    const modeModalTitle = getElement("modeModalTitle");
+    const modeManagerCloseBtn = getButton("modeManagerCloseBtn");
+    const modeListView = getElement("modeListView");
+    const modeEditorView = getElement("modeEditorView");
+    const newModeOpenBtn = getButton("newModeOpenBtn");
+    const newModeForm = getElement("newModeForm") as HTMLFormElement;
+    const newModeNameInput = getInput("newModeNameInput");
+    const newModeError = getElement("newModeError");
+    const newModeBaseSelect = getElement("newModeBaseSelect") as HTMLSelectElement;
+    const createModeCancelBtn = getButton("createModeCancelBtn");
+    const modeListContainer = getElement("modeListContainer");
+    const modeEditorBackBtn = getButton("modeEditorBackBtn");
+    const modeEditorTitle = getElement("modeEditorTitle");
+    const modeEditorResetBtn = getButton("modeEditorResetBtn");
+    const modeEditorDeleteBtn = getButton("modeEditorDeleteBtn");
+    const modeEditorNameGroup = getElement("modeEditorNameGroup");
+    const modeEditorNameInput = getInput("modeEditorNameInput");
+    const modeEditorNameError = getElement("modeEditorNameError");
+    const modeEditorControls = getElement("modeEditorControls");
+
+    let editingModeId: string | null = null;
+    let pendingDeleteListModeId: string | null = null;
+    let pendingDeleteEditor = false;
+
+    const getVisibleFocusableElements = (): HTMLElement[] => {
+        const candidates = [
+            ...modeManagerModal.querySelectorAll<HTMLElement>(
+                'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+            ),
+        ];
+        return candidates.filter((element) => !element.closest("[hidden]"));
+    };
+
+    const populateNewModeBaseSelect = (): void => {
+        const ui = TRANSLATIONS[currentLocale].ui;
+        const currentOption = document.createElement("option");
+        currentOption.value = "current";
+        currentOption.textContent = ui.currentSettingsOption;
+
+        const modeOptions = getAvailableModes(savedModeProfiles, ui.modeOptions).map((mode) => {
+            const option = document.createElement("option");
+            option.value = mode.id;
+            option.textContent = mode.name;
+            return option;
+        });
+
+        newModeBaseSelect.replaceChildren(currentOption, ...modeOptions);
+    };
+
+    const hideNewModeForm = (restoreFocus: boolean): void => {
+        newModeForm.hidden = true;
+        newModeNameInput.value = "";
+        newModeError.hidden = true;
+        if (restoreFocus) {
+            newModeOpenBtn.focus();
+        }
+    };
+
+    const renderModeList = (): void => {
+        const ui = TRANSLATIONS[currentLocale].ui;
+        const modes = getAvailableModes(savedModeProfiles, ui.modeOptions);
+        const cards = modes.map((mode) => {
+            const card = document.createElement("div");
+            card.className = "mode-card";
+
+            const info = document.createElement("div");
+            info.className = "mode-card-info";
+
+            const titleRow = document.createElement("div");
+            titleRow.className = "mode-card-title-row";
+
+            const nameSpan = document.createElement("span");
+            nameSpan.className = "mode-card-name";
+            nameSpan.textContent = mode.name;
+            titleRow.appendChild(nameSpan);
+
+            const kindBadge = document.createElement("span");
+            kindBadge.className = "mode-badge";
+            kindBadge.textContent =
+                mode.kind === "custom" ? ui.customBadge : ui.builtinBadge;
+            titleRow.appendChild(kindBadge);
+
+            if (mode.id === currentMode) {
+                const activeBadge = document.createElement("span");
+                activeBadge.className = "mode-badge mode-badge-active";
+                activeBadge.textContent = ui.activeBadge;
+                titleRow.appendChild(activeBadge);
+            }
+
+            info.appendChild(titleRow);
+
+            if (mode.kind === "default") {
+                const subtitle = document.createElement("div");
+                subtitle.className = "mode-card-subtitle";
+                subtitle.textContent = ui.defaultModeDescription;
+                info.appendChild(subtitle);
+            }
+
+            card.appendChild(info);
+
+            const actions = document.createElement("div");
+            actions.className = "mode-card-actions";
+
+            if (mode.kind === "default") {
+                const readOnlyBadge = document.createElement("span");
+                readOnlyBadge.className = "mode-badge";
+                readOnlyBadge.textContent = ui.readOnlyBadge;
+                actions.appendChild(readOnlyBadge);
+            } else {
+                const editButton = document.createElement("button");
+                editButton.type = "button";
+                editButton.className = "settings-btn mode-action-btn";
+                editButton.setAttribute("data-mode-edit", mode.id);
+                editButton.textContent = ui.editModeButton;
+                editButton.addEventListener("click", () => {
+                    openModeEditor(mode.id);
+                });
+                actions.appendChild(editButton);
+
+                if (mode.kind === "custom") {
+                    const deleteButton = document.createElement("button");
+                    deleteButton.type = "button";
+                    deleteButton.className = "settings-btn mode-action-btn mode-danger-btn";
+                    deleteButton.setAttribute("data-mode-delete", mode.id);
+                    const isConfirming = pendingDeleteListModeId === mode.id;
+                    deleteButton.textContent = isConfirming
+                        ? ui.confirmDeleteModeButton
+                        : ui.deleteModeButton;
+                    deleteButton.addEventListener("click", () => {
+                        if (pendingDeleteListModeId !== mode.id) {
+                            pendingDeleteListModeId = mode.id;
+                            renderModeList();
+                            modeListContainer
+                                .querySelector<HTMLButtonElement>(
+                                    `[data-mode-delete="${mode.id}"]`,
+                                )
+                                ?.focus();
+                            return;
+                        }
+                        handleDeleteCustomMode(mode.id);
+                    });
+                    actions.appendChild(deleteButton);
+                }
+            }
+
+            card.appendChild(actions);
+            return card;
+        });
+
+        modeListContainer.replaceChildren(...cards);
+    };
+
+    const showListView = (focusModeId?: string): void => {
+        editingModeId = null;
+        pendingDeleteEditor = false;
+        modeEditorView.hidden = true;
+        modeListView.hidden = false;
+        renderModeList();
+        if (focusModeId) {
+            modeListContainer
+                .querySelector<HTMLButtonElement>(`[data-mode-edit="${focusModeId}"]`)
+                ?.focus();
+        }
+    };
+
+    const readEditorProfile = (fallback: ModeProfileSnapshot): ModeProfileSnapshot => {
+        const raw: Record<string, unknown> = {};
+        for (const toggle of modeEditorControls.querySelectorAll<HTMLInputElement>(
+            "[data-editor-toggle]",
+        )) {
+            const key = toggle.getAttribute("data-editor-toggle");
+            if (key) {
+                raw[key] = toggle.checked;
+            }
+        }
+        for (const input of modeEditorControls.querySelectorAll<HTMLInputElement>(
+            "[data-editor-number]",
+        )) {
+            const key = input.getAttribute("data-editor-number");
+            if (key) {
+                raw[key] = input.value === "" ? 0 : input.value;
+            }
+        }
+        return sanitizeModeProfile(raw, fallback);
+    };
+
+    const syncEditorUpdate = (modeId: string, updatedProfile: ModeProfileSnapshot): void => {
+        savedModeProfiles = updateModeProfile(savedModeProfiles, modeId, updatedProfile);
+        if (modeId === currentMode) {
+            applyModeSnapshotToUi(updatedProfile);
+            const saved = browser.storage.local.set({
+                [CONFIGURATION_MODE_PROFILES_KEY]: savedModeProfiles,
+                ...updatedProfile,
+            });
+            if (reloadOnChange) {
+                void saved.then(reloadTabIfEnabled);
+            }
+            return;
+        }
+        void browser.storage.local.set({ [CONFIGURATION_MODE_PROFILES_KEY]: savedModeProfiles });
+    };
+
+    const renderEditorControls = (modeId: string, profile: ModeProfileSnapshot): void => {
+        const dict = TRANSLATIONS[currentLocale];
+        const fragment = document.createDocumentFragment();
+
+        const getNumericLabel = (
+            labelType: EditorSectionConfig["numbers"][number]["labelType"],
+        ): string => {
+            switch (labelType) {
+                case "videoSpeed":
+                    return dict.ui.videoSpeed;
+                case "maxVideos":
+                    return dict.ui.maxVideos;
+                case "minMinutes":
+                    return dict.ui.minMinutes;
+                case "maxMinutes":
+                    return dict.ui.maxMinutes;
+                case "blur":
+                    return dict.ui.blurStrengthLabel;
+            }
+        };
+
+        for (const section of EDITOR_SECTIONS) {
+            const heading = document.createElement("div");
+            heading.className = "mode-editor-section";
+            heading.textContent = dict.sections[section.sectionKey];
+            fragment.appendChild(heading);
+
+            for (const toggleKey of section.toggles) {
+                const row = document.createElement("label");
+                row.className = "mode-editor-row";
+
+                const labelSpan = document.createElement("span");
+                labelSpan.className = "mode-editor-row-label";
+                labelSpan.textContent = dict.features[toggleKey];
+
+                const checkbox = document.createElement("input");
+                checkbox.type = "checkbox";
+                checkbox.checked = profile[toggleKey];
+                checkbox.setAttribute("data-editor-toggle", toggleKey);
+                checkbox.addEventListener("change", () => {
+                    const currentProfile = resolveModePreset(modeId, savedModeProfiles);
+                    const nextProfile = readEditorProfile(currentProfile);
+                    syncEditorUpdate(modeId, nextProfile);
+                });
+
+                row.append(labelSpan, checkbox);
+                fragment.appendChild(row);
+            }
+
+            for (const numConfig of section.numbers) {
+                const row = document.createElement("div");
+                row.className = "mode-editor-row";
+
+                const label = document.createElement("label");
+                label.className = "mode-editor-row-label";
+                const inputId = `modeEditor_${numConfig.key}`;
+                label.htmlFor = inputId;
+                label.textContent = getNumericLabel(numConfig.labelType);
+
+                const input = document.createElement("input");
+                input.id = inputId;
+                input.className = "limit-input mode-editor-limit-input";
+                input.type = "number";
+                input.min = String(numConfig.min);
+                input.max = String(numConfig.max);
+                input.step = String(numConfig.step);
+                input.placeholder =
+                    numConfig.labelType === "blur" ? "8" : dict.ui.maxVideosOffPlaceholder;
+                const currentVal = profile[numConfig.key];
+                input.value =
+                    numConfig.labelType === "blur" || currentVal > 0 ? String(currentVal) : "";
+                input.setAttribute("data-editor-number", numConfig.key);
+                input.addEventListener("change", () => {
+                    const currentProfile = resolveModePreset(modeId, savedModeProfiles);
+                    const nextProfile = readEditorProfile(currentProfile);
+                    syncEditorUpdate(modeId, nextProfile);
+                    const normalized = nextProfile[numConfig.key];
+                    input.value =
+                        numConfig.labelType === "blur" || normalized > 0
+                            ? String(normalized)
+                            : "";
+                });
+
+                row.append(label, input);
+                fragment.appendChild(row);
+            }
+        }
+
+        modeEditorControls.replaceChildren(fragment);
+    };
+
+    const openModeEditor = (modeId: string): void => {
+        const ui = TRANSLATIONS[currentLocale].ui;
+        const modes = getAvailableModes(savedModeProfiles, ui.modeOptions);
+        const target = modes.find((mode) => mode.id === modeId);
+        if (!target || target.kind === "default") {
+            return;
+        }
+
+        editingModeId = modeId;
+        pendingDeleteListModeId = null;
+        pendingDeleteEditor = false;
+        modeListView.hidden = true;
+        modeEditorView.hidden = false;
+        modeEditorTitle.textContent = target.name;
+
+        const isBuiltin = target.kind === "builtin";
+        modeEditorResetBtn.hidden = !isBuiltin;
+        modeEditorDeleteBtn.hidden = isBuiltin;
+        modeEditorDeleteBtn.textContent = ui.deleteModeButton;
+        modeEditorNameGroup.hidden = isBuiltin;
+        modeEditorNameError.hidden = true;
+
+        if (!isBuiltin) {
+            modeEditorNameInput.value = target.name;
+        }
+
+        renderEditorControls(modeId, target.profile);
+        modeEditorBackBtn.focus();
+    };
+
+    const handleDeleteCustomMode = (modeId: string): void => {
+        const result = deleteCustomMode(savedModeProfiles, modeId, currentMode);
+        savedModeProfiles = result.savedProfiles;
+        const wasActive = currentMode === modeId;
+        currentMode = result.nextActiveModeId;
+        pendingDeleteListModeId = null;
+        pendingDeleteEditor = false;
+
+        renderModeMenu();
+        renderModeSelection(currentMode);
+
+        if (wasActive) {
+            const fallbackProfile = buildAllOffModeProfile();
+            applyModeSnapshotToUi(fallbackProfile);
+            const saved = browser.storage.local.set({
+                [CONFIGURATION_MODE_KEY]: currentMode,
+                [CONFIGURATION_MODE_PROFILES_KEY]: savedModeProfiles,
+                ...fallbackProfile,
+            });
+            if (reloadOnChange) {
+                void saved.then(reloadTabIfEnabled);
+            }
+        } else {
+            void browser.storage.local.set({
+                [CONFIGURATION_MODE_KEY]: currentMode,
+                [CONFIGURATION_MODE_PROFILES_KEY]: savedModeProfiles,
+            });
+        }
+
+        showListView();
+    };
+
+    const openModal = (): void => {
+        pendingDeleteListModeId = null;
+        pendingDeleteEditor = false;
+        editingModeId = null;
+        modeEditorView.hidden = true;
+        modeListView.hidden = false;
+        hideNewModeForm(false);
+        renderModeList();
+        modeManagerModal.hidden = false;
+        modeManagerModal.removeAttribute("inert");
+        modeModalTitle.focus();
+    };
+
+    const closeModal = (): void => {
+        if (modeManagerModal.hidden) {
+            return;
+        }
+        editingModeId = null;
+        pendingDeleteListModeId = null;
+        pendingDeleteEditor = false;
+        modeManagerModal.hidden = true;
+        modeManagerModal.setAttribute("inert", "");
+        manageModesBtn.focus();
+    };
+
+    closeModeManagerIfOpen = closeModal;
+
+    refreshModeManagerLocale = (): void => {
+        if (modeManagerModal.hidden) {
+            return;
+        }
+        if (!newModeForm.hidden) {
+            populateNewModeBaseSelect();
+        }
+        if (editingModeId) {
+            openModeEditor(editingModeId);
+        } else {
+            renderModeList();
+        }
+    };
+
+    manageModesBtn.addEventListener("click", openModal);
+    modeManagerCloseBtn.addEventListener("click", closeModal);
+
+    newModeOpenBtn.addEventListener("click", () => {
+        populateNewModeBaseSelect();
+        newModeForm.hidden = false;
+        newModeError.hidden = true;
+        newModeNameInput.value = "";
+        newModeNameInput.focus();
+    });
+
+    createModeCancelBtn.addEventListener("click", () => {
+        hideNewModeForm(true);
+    });
+
+    newModeForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const trimmedName = newModeNameInput.value.trim();
+        if (!trimmedName) {
+            newModeError.hidden = false;
+            newModeNameInput.focus();
+            return;
+        }
+
+        const baseId = newModeBaseSelect.value;
+        const baseProfile =
+            baseId === "current"
+                ? collectCurrentModeSnapshot()
+                : resolveModePreset(baseId, savedModeProfiles);
+        const { savedProfiles: nextProfiles, created } = createCustomMode(
+            savedModeProfiles,
+            trimmedName,
+            baseProfile,
+        );
+        savedModeProfiles = nextProfiles;
+        void browser.storage.local.set({ [CONFIGURATION_MODE_PROFILES_KEY]: savedModeProfiles });
+        renderModeMenu();
+        renderModeSelection(currentMode);
+        hideNewModeForm(false);
+        openModeEditor(created.id);
+    });
+
+    modeEditorBackBtn.addEventListener("click", () => {
+        const previousId = editingModeId ?? undefined;
+        showListView(previousId);
+    });
+
+    modeEditorNameInput.addEventListener("input", () => {
+        if (!editingModeId) {
+            return;
+        }
+        const trimmed = modeEditorNameInput.value.trim();
+        if (!trimmed) {
+            modeEditorNameError.hidden = false;
+            return;
+        }
+        modeEditorNameError.hidden = true;
+        savedModeProfiles = renameCustomMode(savedModeProfiles, editingModeId, trimmed);
+        modeEditorTitle.textContent = trimmed.slice(0, 32);
+        renderModeMenu();
+        renderModeSelection(currentMode);
+        void browser.storage.local.set({ [CONFIGURATION_MODE_PROFILES_KEY]: savedModeProfiles });
+    });
+
+    modeEditorResetBtn.addEventListener("click", () => {
+        if (editingModeId !== "normal" && editingModeId !== "study") {
+            return;
+        }
+        savedModeProfiles = resetBuiltinMode(savedModeProfiles, editingModeId);
+        const restored = resolveModePreset(editingModeId, savedModeProfiles);
+        renderEditorControls(editingModeId, restored);
+        if (editingModeId === currentMode) {
+            applyModeSnapshotToUi(restored);
+            const saved = browser.storage.local.set({
+                [CONFIGURATION_MODE_PROFILES_KEY]: savedModeProfiles,
+                ...restored,
+            });
+            if (reloadOnChange) {
+                void saved.then(reloadTabIfEnabled);
+            }
+        } else {
+            void browser.storage.local.set({
+                [CONFIGURATION_MODE_PROFILES_KEY]: savedModeProfiles,
+            });
+        }
+    });
+
+    modeEditorDeleteBtn.addEventListener("click", () => {
+        if (!editingModeId) {
+            return;
+        }
+        if (!pendingDeleteEditor) {
+            pendingDeleteEditor = true;
+            modeEditorDeleteBtn.textContent =
+                TRANSLATIONS[currentLocale].ui.confirmDeleteModeButton;
+            return;
+        }
+        handleDeleteCustomMode(editingModeId);
+    });
+
+    modeManagerModal.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!modeEditorView.hidden) {
+                const previousId = editingModeId ?? undefined;
+                showListView(previousId);
+            } else if (!newModeForm.hidden) {
+                hideNewModeForm(true);
+            } else {
+                closeModal();
+            }
+            return;
+        }
+
+        if (event.key === "Tab") {
+            const focusable = getVisibleFocusableElements();
+            if (focusable.length === 0) {
+                return;
+            }
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (!first || !last) {
+                return;
+            }
+            const active = document.activeElement;
+            if (event.shiftKey && (active === first || active === modeModalTitle)) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && active === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
+    });
+};
+
+bindModeManager();
 bindTranscriptControls();

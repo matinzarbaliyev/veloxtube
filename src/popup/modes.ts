@@ -464,6 +464,9 @@ export const updateModeProfile = (
     }
 
     const target = savedProfiles.customModes[targetIndex];
+    if (!target) {
+        return savedProfiles;
+    }
     const updatedProfile = sanitizeModeProfile(nextProfile, target.profile);
     return {
         ...savedProfiles,

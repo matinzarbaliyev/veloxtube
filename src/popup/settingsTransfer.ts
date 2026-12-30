@@ -2,8 +2,7 @@ import { AUTO_UPDATE_DEFAULT, AUTO_UPDATE_KEY } from "../shared/autoUpdateKeys";
 import {
     CONFIGURATION_MODE_KEY,
     CONFIGURATION_MODE_PROFILES_KEY,
-    DEFAULT_CONFIGURATION_MODE,
-    isConfigurationMode,
+    sanitizeActiveConfigurationMode,
     sanitizeSavedModeProfiles,
     type ConfigurationMode,
     type SavedModeProfiles,
@@ -243,6 +242,10 @@ export const sanitizeSettings = (raw: Record<string, unknown>): VeloxTubeSetting
         normalizeVideoLimit(raw[SEARCH_MAX_DURATION_KEY]),
     );
 
+    const configurationModeProfiles = sanitizeSavedModeProfiles(
+        raw[CONFIGURATION_MODE_PROFILES_KEY],
+    );
+
     return {
         ...booleans,
         [THEME_KEY]: isThemeOptionKey(rawTheme) ? rawTheme : THEME_DEFAULT,
@@ -257,12 +260,11 @@ export const sanitizeSettings = (raw: Record<string, unknown>): VeloxTubeSetting
         [HOME_BLUR_STRENGTH_KEY]: normalizeBlurStrength(raw[HOME_BLUR_STRENGTH_KEY]),
         [SEARCH_BLUR_STRENGTH_KEY]: normalizeBlurStrength(raw[SEARCH_BLUR_STRENGTH_KEY]),
         [VIDEO_BLUR_STRENGTH_KEY]: normalizeBlurStrength(raw[VIDEO_BLUR_STRENGTH_KEY]),
-        [CONFIGURATION_MODE_KEY]: isConfigurationMode(raw[CONFIGURATION_MODE_KEY])
-            ? raw[CONFIGURATION_MODE_KEY]
-            : DEFAULT_CONFIGURATION_MODE,
-        [CONFIGURATION_MODE_PROFILES_KEY]: sanitizeSavedModeProfiles(
-            raw[CONFIGURATION_MODE_PROFILES_KEY],
+        [CONFIGURATION_MODE_KEY]: sanitizeActiveConfigurationMode(
+            raw[CONFIGURATION_MODE_KEY],
+            configurationModeProfiles,
         ),
+        [CONFIGURATION_MODE_PROFILES_KEY]: configurationModeProfiles,
     };
 };
 
