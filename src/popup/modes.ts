@@ -1,7 +1,6 @@
 import {
     CONFIGURATION_MODE_OPTION_KEYS,
     FEATURE_TOGGLE_KEYS,
-    isConfigurationModeOptionKey,
     type ConfigurationModeOptionKey,
     type FeatureToggleKey,
 } from "./i18n";
@@ -9,10 +8,19 @@ import {
 export const CONFIGURATION_MODE_KEY = "configurationMode" as const;
 export const CONFIGURATION_MODE_PROFILES_KEY = "configurationModeProfiles" as const;
 
-export type ConfigurationMode = ConfigurationModeOptionKey;
+export type ConfigurationMode = string;
 export const DEFAULT_CONFIGURATION_MODE: ConfigurationMode = "default";
+export const BUILTIN_MODE_IDS = ["default", "normal", "study"] as const;
+export type BuiltinModeId = (typeof BUILTIN_MODE_IDS)[number];
 
 export { CONFIGURATION_MODE_OPTION_KEYS, type ConfigurationModeOptionKey };
+
+const BUILTIN_MODE_ID_SET: ReadonlySet<string> = new Set(BUILTIN_MODE_IDS);
+const MODE_NAME_MAX_LENGTH = 32;
+const LEGACY_CUSTOM_MODE_ID = "custom";
+const LEGACY_CUSTOM_MODE_NAME = "Custom";
+const DEFAULT_CUSTOM_MODE_NAME = "Custom";
+let customModeIdCounter = 0;
 
 const VIDEO_LIMIT_OFF = 0;
 const VIDEO_LIMIT_MAX = 999;
@@ -37,8 +45,25 @@ export interface ModeProfileSnapshot extends Readonly<Record<FeatureToggleKey, b
     readonly videoBlurThumbnailsStrength: number;
 }
 
+export interface CustomModeEntry {
+    readonly id: string;
+    readonly name: string;
+    readonly profile: ModeProfileSnapshot;
+}
+
 export interface SavedModeProfiles {
-    readonly custom: ModeProfileSnapshot;
+    readonly normal: ModeProfileSnapshot;
+    readonly study: ModeProfileSnapshot;
+    readonly customModes: ReadonlyArray<CustomModeEntry>;
+}
+
+export type ModeKind = "default" | "builtin" | "custom";
+
+export interface AvailableMode {
+    readonly id: string;
+    readonly name: string;
+    readonly kind: ModeKind;
+    readonly profile: ModeProfileSnapshot;
 }
 
 const buildAllOffFeatureFlags = (): Record<FeatureToggleKey, boolean> => {
@@ -119,7 +144,7 @@ export const STUDY_MODE_PRESET: ModeProfileSnapshot = {
 };
 
 export const isConfigurationMode = (value: unknown): value is ConfigurationMode =>
-    isConfigurationModeOptionKey(value);
+    typeof value === "string" && value.trim().length > 0;
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
     typeof value === "object" && value !== null && !Array.isArray(value);
@@ -250,25 +275,279 @@ export const sanitizeModeProfile = (
     };
 };
 
+const sanitizeModeName = (rawName: unknown): string | null => {
+    if (typeof rawName !== "string") {
+        return null;
+    }
+
+    const trimmed = rawName.trim().slice(0, MODE_NAME_MAX_LENGTH);
+    return trimmed.length > 0 ? trimmed : null;
+};
+
+const sanitizeCustomModes = (rawCustomModes: unknown): ReadonlyArray<CustomModeEntry> => {
+    if (!Array.isArray(rawCustomModes)) {
+        return [];
+    }
+
+    const seenIds = new Set<string>(BUILTIN_MODE_ID_SET);
+    const entries: CustomModeEntry[] = [];
+    const allOff = buildAllOffModeProfile();
+
+    for (const item of rawCustomModes) {
+        if (!isPlainObject(item) || typeof item.id !== "string") {
+            continue;
+        }
+
+        const id = item.id.trim();
+        if (id.length === 0 || seenIds.has(id)) {
+            continue;
+        }
+
+        const name = sanitizeModeName(item.name);
+        if (name === null) {
+            continue;
+        }
+
+        seenIds.add(id);
+        entries.push({
+            id,
+            name,
+            profile: sanitizeModeProfile(item.profile, allOff),
+        });
+    }
+
+    return entries;
+};
+
 export const sanitizeSavedModeProfiles = (raw: unknown): SavedModeProfiles => {
     const source = isPlainObject(raw) ? raw : {};
+    const normal = sanitizeModeProfile(source.normal, NORMAL_MODE_PRESET);
+    const study = sanitizeModeProfile(source.study, STUDY_MODE_PRESET);
+
+    if (Array.isArray(source.customModes)) {
+        return {
+            normal,
+            study,
+            customModes: sanitizeCustomModes(source.customModes),
+        };
+    }
+
+    if (isPlainObject(source.custom)) {
+        return {
+            normal,
+            study,
+            customModes: [
+                {
+                    id: LEGACY_CUSTOM_MODE_ID,
+                    name: LEGACY_CUSTOM_MODE_NAME,
+                    profile: sanitizeModeProfile(source.custom, buildAllOffModeProfile()),
+                },
+            ],
+        };
+    }
+
     return {
-        custom: sanitizeModeProfile(source.custom, buildAllOffModeProfile()),
+        normal,
+        study,
+        customModes: [],
+    };
+};
+
+export const sanitizeActiveConfigurationMode = (
+    rawMode: unknown,
+    savedProfiles: SavedModeProfiles,
+): ConfigurationMode => {
+    if (typeof rawMode !== "string") {
+        return DEFAULT_CONFIGURATION_MODE;
+    }
+
+    if (BUILTIN_MODE_ID_SET.has(rawMode)) {
+        return rawMode;
+    }
+
+    const matchesCustom = savedProfiles.customModes.some((entry) => entry.id === rawMode);
+    return matchesCustom ? rawMode : DEFAULT_CONFIGURATION_MODE;
+};
+
+export const getAvailableModes = (
+    savedProfiles: SavedModeProfiles,
+    modeLabels: Readonly<Record<BuiltinModeId, string>>,
+): ReadonlyArray<AvailableMode> => [
+    {
+        id: "default",
+        name: modeLabels.default,
+        kind: "default",
+        profile: buildAllOffModeProfile(),
+    },
+    {
+        id: "normal",
+        name: modeLabels.normal,
+        kind: "builtin",
+        profile: savedProfiles.normal,
+    },
+    {
+        id: "study",
+        name: modeLabels.study,
+        kind: "builtin",
+        profile: savedProfiles.study,
+    },
+    ...savedProfiles.customModes.map((entry) => ({
+        id: entry.id,
+        name: entry.name,
+        kind: "custom" as const,
+        profile: entry.profile,
+    })),
+];
+
+const generateUniqueCustomModeId = (savedProfiles: SavedModeProfiles): string => {
+    const existingIds = new Set<string>(BUILTIN_MODE_ID_SET);
+    for (const entry of savedProfiles.customModes) {
+        existingIds.add(entry.id);
+    }
+
+    const timestamp = Date.now();
+    let candidateId = `custom-${timestamp}-${++customModeIdCounter}`;
+    while (existingIds.has(candidateId)) {
+        candidateId = `custom-${timestamp}-${++customModeIdCounter}`;
+    }
+    return candidateId;
+};
+
+export const createCustomMode = (
+    savedProfiles: SavedModeProfiles,
+    rawName: string,
+    baseProfile?: ModeProfileSnapshot,
+): { savedProfiles: SavedModeProfiles; created: CustomModeEntry } => {
+    const name = sanitizeModeName(rawName) ?? DEFAULT_CUSTOM_MODE_NAME;
+    const allOff = buildAllOffModeProfile();
+    const created: CustomModeEntry = {
+        id: generateUniqueCustomModeId(savedProfiles),
+        name,
+        profile: sanitizeModeProfile(baseProfile ?? allOff, allOff),
+    };
+
+    return {
+        savedProfiles: {
+            ...savedProfiles,
+            customModes: [...savedProfiles.customModes, created],
+        },
+        created,
+    };
+};
+
+export const updateModeProfile = (
+    savedProfiles: SavedModeProfiles,
+    modeId: string,
+    nextProfile: ModeProfileSnapshot,
+): SavedModeProfiles => {
+    if (modeId === DEFAULT_CONFIGURATION_MODE) {
+        return savedProfiles;
+    }
+
+    if (modeId === "normal") {
+        return {
+            ...savedProfiles,
+            normal: sanitizeModeProfile(nextProfile, savedProfiles.normal),
+        };
+    }
+
+    if (modeId === "study") {
+        return {
+            ...savedProfiles,
+            study: sanitizeModeProfile(nextProfile, savedProfiles.study),
+        };
+    }
+
+    const targetIndex = savedProfiles.customModes.findIndex((entry) => entry.id === modeId);
+    if (targetIndex === -1) {
+        return savedProfiles;
+    }
+
+    const target = savedProfiles.customModes[targetIndex];
+    const updatedProfile = sanitizeModeProfile(nextProfile, target.profile);
+    return {
+        ...savedProfiles,
+        customModes: savedProfiles.customModes.map((entry, index) =>
+            index === targetIndex ? { ...entry, profile: updatedProfile } : entry,
+        ),
+    };
+};
+
+export const renameCustomMode = (
+    savedProfiles: SavedModeProfiles,
+    modeId: string,
+    rawName: string,
+): SavedModeProfiles => {
+    const name = sanitizeModeName(rawName);
+    if (name === null) {
+        return savedProfiles;
+    }
+
+    const hasTarget = savedProfiles.customModes.some((entry) => entry.id === modeId);
+    if (!hasTarget) {
+        return savedProfiles;
+    }
+
+    return {
+        ...savedProfiles,
+        customModes: savedProfiles.customModes.map((entry) =>
+            entry.id === modeId ? { ...entry, name } : entry,
+        ),
+    };
+};
+
+export const deleteCustomMode = (
+    savedProfiles: SavedModeProfiles,
+    modeId: string,
+    activeModeId: string,
+): { savedProfiles: SavedModeProfiles; nextActiveModeId: string } => {
+    const filtered = savedProfiles.customModes.filter((entry) => entry.id !== modeId);
+    if (filtered.length === savedProfiles.customModes.length) {
+        return { savedProfiles, nextActiveModeId: activeModeId };
+    }
+
+    return {
+        savedProfiles: {
+            ...savedProfiles,
+            customModes: filtered,
+        },
+        nextActiveModeId: activeModeId === modeId ? DEFAULT_CONFIGURATION_MODE : activeModeId,
+    };
+};
+
+export const resetBuiltinMode = (
+    savedProfiles: SavedModeProfiles,
+    modeId: "normal" | "study",
+): SavedModeProfiles => {
+    if (modeId === "normal") {
+        return {
+            ...savedProfiles,
+            normal: sanitizeModeProfile(NORMAL_MODE_PRESET, NORMAL_MODE_PRESET),
+        };
+    }
+
+    return {
+        ...savedProfiles,
+        study: sanitizeModeProfile(STUDY_MODE_PRESET, STUDY_MODE_PRESET),
     };
 };
 
 export const resolveModePreset = (
-    mode: ConfigurationMode,
+    modeId: ConfigurationMode,
     savedProfiles: SavedModeProfiles,
 ): ModeProfileSnapshot => {
-    switch (mode) {
-        case "default":
-            return buildAllOffModeProfile();
-        case "normal":
-            return NORMAL_MODE_PRESET;
-        case "study":
-            return STUDY_MODE_PRESET;
-        case "custom":
-            return savedProfiles.custom;
+    if (modeId === DEFAULT_CONFIGURATION_MODE) {
+        return buildAllOffModeProfile();
     }
+
+    if (modeId === "normal") {
+        return savedProfiles.normal;
+    }
+
+    if (modeId === "study") {
+        return savedProfiles.study;
+    }
+
+    const customEntry = savedProfiles.customModes.find((entry) => entry.id === modeId);
+    return customEntry ? customEntry.profile : buildAllOffModeProfile();
 };
