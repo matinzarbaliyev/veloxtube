@@ -127,6 +127,27 @@ export interface PopupTranslations {
         readonly exportCancel: string;
         readonly newBadge: string;
         readonly githubRepo: string;
+        readonly manageModesLabel: string;
+        readonly modeManagerTitle: string;
+        readonly closeModeManager: string;
+        readonly newModeButton: string;
+        readonly modeNameLabel: string;
+        readonly modeNamePlaceholder: string;
+        readonly modeNameRequiredError: string;
+        readonly copySettingsFromLabel: string;
+        readonly currentSettingsOption: string;
+        readonly createModeButton: string;
+        readonly cancelButton: string;
+        readonly backButton: string;
+        readonly editModeButton: string;
+        readonly deleteModeButton: string;
+        readonly confirmDeleteModeButton: string;
+        readonly resetModeButton: string;
+        readonly builtinBadge: string;
+        readonly customBadge: string;
+        readonly activeBadge: string;
+        readonly readOnlyBadge: string;
+        readonly defaultModeDescription: string;
     };
     readonly sections: Readonly<Record<SectionKey, string>>;
     readonly features: Readonly<Record<FeatureToggleKey, string>>;
@@ -187,6 +208,27 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             exportCancel: "Cancel",
             newBadge: "NEW",
             githubRepo: "GitHub repository",
+            manageModesLabel: "Manage modes",
+            modeManagerTitle: "Manage Modes",
+            closeModeManager: "Close",
+            newModeButton: "New Mode",
+            modeNameLabel: "Mode Name",
+            modeNamePlaceholder: "e.g. Focus, Weekend...",
+            modeNameRequiredError: "Please enter a mode name.",
+            copySettingsFromLabel: "Copy settings from",
+            currentSettingsOption: "Current settings",
+            createModeButton: "Create",
+            cancelButton: "Cancel",
+            backButton: "Back",
+            editModeButton: "Edit",
+            deleteModeButton: "Delete",
+            confirmDeleteModeButton: "Confirm",
+            resetModeButton: "Reset",
+            builtinBadge: "Built-in",
+            customBadge: "Custom",
+            activeBadge: "Active",
+            readOnlyBadge: "Read-only",
+            defaultModeDescription: "All toggles off",
         },
         sections: {
             extra: "Extra",
@@ -303,6 +345,27 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             exportCancel: "Отмена",
             newBadge: "НОВОЕ",
             githubRepo: "Репозиторий GitHub",
+            manageModesLabel: "Управление режимами",
+            modeManagerTitle: "Управление режимами",
+            closeModeManager: "Закрыть",
+            newModeButton: "Новый режим",
+            modeNameLabel: "Название режима",
+            modeNamePlaceholder: "Напр., Фокус, Выходные...",
+            modeNameRequiredError: "Введите название режима.",
+            copySettingsFromLabel: "Скопировать настройки из",
+            currentSettingsOption: "Текущие настройки",
+            createModeButton: "Создать",
+            cancelButton: "Отмена",
+            backButton: "Назад",
+            editModeButton: "Изменить",
+            deleteModeButton: "Удалить",
+            confirmDeleteModeButton: "Подтвердить",
+            resetModeButton: "Сбросить",
+            builtinBadge: "Встроенный",
+            customBadge: "Свой",
+            activeBadge: "Активен",
+            readOnlyBadge: "Только чтение",
+            defaultModeDescription: "Все переключатели выкл.",
         },
         sections: {
             extra: "Дополнительно",
@@ -419,6 +482,27 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             exportCancel: "İptal",
             newBadge: "YENİ",
             githubRepo: "GitHub deposu",
+            manageModesLabel: "Modları yönet",
+            modeManagerTitle: "Modları Yönet",
+            closeModeManager: "Kapat",
+            newModeButton: "Yeni Mod",
+            modeNameLabel: "Mod Adı",
+            modeNamePlaceholder: "ör. Odak, Hafta sonu...",
+            modeNameRequiredError: "Lütfen bir mod adı girin.",
+            copySettingsFromLabel: "Ayarları şuradan kopyala",
+            currentSettingsOption: "Geçerli ayarlar",
+            createModeButton: "Oluştur",
+            cancelButton: "İptal",
+            backButton: "Geri",
+            editModeButton: "Düzenle",
+            deleteModeButton: "Sil",
+            confirmDeleteModeButton: "Onayla",
+            resetModeButton: "Sıfırla",
+            builtinBadge: "Yerleşik",
+            customBadge: "Özel",
+            activeBadge: "Etkin",
+            readOnlyBadge: "Salt okunur",
+            defaultModeDescription: "Tüm anahtarlar kapalı",
         },
         sections: {
             extra: "Ekstra",
@@ -535,6 +619,27 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             exportCancel: "Abbrechen",
             newBadge: "NEU",
             githubRepo: "GitHub-Repository",
+            manageModesLabel: "Modi verwalten",
+            modeManagerTitle: "Modi verwalten",
+            closeModeManager: "Schließen",
+            newModeButton: "Neuer Modus",
+            modeNameLabel: "Modusname",
+            modeNamePlaceholder: "z. B. Fokus, Wochenende...",
+            modeNameRequiredError: "Bitte geben Sie einen Modusnamen ein.",
+            copySettingsFromLabel: "Einstellungen kopieren von",
+            currentSettingsOption: "Aktuelle Einstellungen",
+            createModeButton: "Erstellen",
+            cancelButton: "Abbrechen",
+            backButton: "Zurück",
+            editModeButton: "Bearbeiten",
+            deleteModeButton: "Löschen",
+            confirmDeleteModeButton: "Bestätigen",
+            resetModeButton: "Zurücksetzen",
+            builtinBadge: "Integriert",
+            customBadge: "Benutzerdefiniert",
+            activeBadge: "Aktiv",
+            readOnlyBadge: "Schreibgeschützt",
+            defaultModeDescription: "Alle Schalter aus",
         },
         sections: {
             extra: "Extras",
@@ -651,6 +756,27 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             exportCancel: "Annuler",
             newBadge: "NOUVEAU",
             githubRepo: "Dépôt GitHub",
+            manageModesLabel: "Gérer les modes",
+            modeManagerTitle: "Gérer les modes",
+            closeModeManager: "Fermer",
+            newModeButton: "Nouveau mode",
+            modeNameLabel: "Nom du mode",
+            modeNamePlaceholder: "ex. Concentration, Week-end...",
+            modeNameRequiredError: "Veuillez saisir un nom de mode.",
+            copySettingsFromLabel: "Copier les paramètres depuis",
+            currentSettingsOption: "Paramètres actuels",
+            createModeButton: "Créer",
+            cancelButton: "Annuler",
+            backButton: "Retour",
+            editModeButton: "Modifier",
+            deleteModeButton: "Supprimer",
+            confirmDeleteModeButton: "Confirmer",
+            resetModeButton: "Réinitialiser",
+            builtinBadge: "Intégré",
+            customBadge: "Personnalisé",
+            activeBadge: "Actif",
+            readOnlyBadge: "Lecture seule",
+            defaultModeDescription: "Tous les interrupteurs désactivés",
         },
         sections: {
             extra: "Extras",
@@ -817,6 +943,8 @@ interface PopupTranslationTargets {
     readonly configurationModeLabel: HTMLElement | null;
     readonly configurationModeValue: HTMLElement | null;
     readonly configurationModeOptions: readonly KeyedElement<ConfigurationModeOptionKey>[];
+    readonly manageModesButton: HTMLElement | null;
+    readonly modeUiElements: readonly HTMLElement[];
     readonly reloadLabel: HTMLElement | null;
     readonly reloadTooltipIcon: HTMLElement | null;
     readonly autoUpdateLabel: HTMLElement | null;
@@ -1004,6 +1132,8 @@ const getTranslationTargets = (root: Document): PopupTranslationTargets => {
         configurationModeLabel: root.getElementById("configurationModeLabel"),
         configurationModeValue: root.getElementById("configurationModeValue"),
         configurationModeOptions: collectConfigurationModeOptions(configurationModeMenu),
+        manageModesButton: root.getElementById("manageModesBtn"),
+        modeUiElements: [...root.querySelectorAll<HTMLElement>("[data-i18n-mode-ui]")],
         reloadLabel: root.querySelector<HTMLElement>('label[for="reloadOnChangeEnabled"]'),
         reloadTooltipIcon: root.querySelector<HTMLElement>(".reload-row .info-icon"),
         autoUpdateLabel: root.querySelector<HTMLElement>('label[for="autoUpdateEnabled"]'),
@@ -1109,6 +1239,30 @@ const applyModeTranslations = (
 
     if (targets.configurationModeValue && selectedKey) {
         targets.configurationModeValue.textContent = dictionary.ui.modeOptions[selectedKey];
+    }
+
+    if (targets.manageModesButton) {
+        targets.manageModesButton.setAttribute("aria-label", dictionary.ui.manageModesLabel);
+        targets.manageModesButton.setAttribute("title", dictionary.ui.manageModesLabel);
+    }
+
+    for (const element of targets.modeUiElements) {
+        const key = element.getAttribute("data-i18n-mode-ui");
+        if (!key || !(key in dictionary.ui)) {
+            continue;
+        }
+        const value = dictionary.ui[key as keyof PopupTranslations["ui"]];
+        if (typeof value !== "string") {
+            continue;
+        }
+        if (element.tagName === "INPUT") {
+            element.setAttribute("placeholder", value);
+        } else if (element.hasAttribute("data-i18n-mode-aria")) {
+            element.setAttribute("aria-label", value);
+            element.setAttribute("title", value);
+        } else {
+            element.textContent = value;
+        }
     }
 };
 
