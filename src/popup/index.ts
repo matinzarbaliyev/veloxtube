@@ -347,15 +347,22 @@ const collectCurrentModeSnapshot = (): ModeProfileSnapshot => {
 };
 
 const saveActiveModeProfile = (): void => {
-    if (currentMode === DEFAULT_CONFIGURATION_MODE) {
+    savedModeProfiles = updateModeProfile(
+        savedModeProfiles,
+        "custom",
+        collectCurrentModeSnapshot(),
+    );
+
+    if (currentMode !== "custom") {
+        currentMode = "custom";
+        renderModeSelection("custom");
+        void browser.storage.local.set({
+            [CONFIGURATION_MODE_KEY]: "custom",
+            [CONFIGURATION_MODE_PROFILES_KEY]: savedModeProfiles,
+        });
         return;
     }
 
-    savedModeProfiles = updateModeProfile(
-        savedModeProfiles,
-        currentMode,
-        collectCurrentModeSnapshot(),
-    );
     void browser.storage.local.set({ [CONFIGURATION_MODE_PROFILES_KEY]: savedModeProfiles });
 };
 
@@ -2176,7 +2183,7 @@ const bindModeManager = (): void => {
     });
 
     modeEditorResetBtn.addEventListener("click", () => {
-        if (editingModeId !== "normal" && editingModeId !== "study") {
+        if (editingModeId !== "normal" && editingModeId !== "study" && editingModeId !== "custom") {
             return;
         }
         savedModeProfiles = resetBuiltinMode(savedModeProfiles, editingModeId);
