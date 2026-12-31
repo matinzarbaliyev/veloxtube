@@ -970,14 +970,24 @@ input.export-filename-input:focus-visible {
 
 .mode-editor-toolbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     margin-bottom: 10px;
 }
 
 .mode-editor-search-input {
-    flex: 1;
+    flex: 1 1 110px;
     min-width: 0;
+}
+
+.mode-saved-badge {
+    background: var(--badge-bg);
+    color: var(--badge-fg);
+}
+
+.mode-saved-badge[hidden] {
+    display: none;
 }
 
 .mode-filter-chip {
@@ -1076,6 +1086,12 @@ input.export-filename-input:focus-visible {
 .mode-editor-row-label {
     flex: 1;
     min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mode-editor-row .limit-controls {
+    flex: none;
 }
 
 .mode-editor-limit-input {

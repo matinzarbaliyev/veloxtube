@@ -148,6 +148,9 @@ During that day, exntension is finally being approved!!!
 ## 28 December 2026
 - **Configuration Modes (`Default`, `Normal`, `Study`, `Custom`)** — Adds a **Mode** dropdown at the top of the **Extra** section. For now, it is pretty static.
 
+## 31 December 2026
+- **Mode Manager & Editor Enhancements** — Adds mode drift detection with quick **Update** / **Save as New Mode** actions, mode card summaries, `Modified` badges, **Use** / **Duplicate** / custom reordering controls, searchable and collapsible Mode Editor sections with **Active only** filtering, numeric `−` / `+` steppers, **Use Current**, and **Saved**ю 
+
 ## Status
 - Sidebar related scripts: ✅
 - Video page related scripts: ✅

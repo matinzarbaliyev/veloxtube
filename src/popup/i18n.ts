@@ -163,6 +163,8 @@ export interface PopupTranslations {
         readonly activeOnlyFilter: string;
         readonly noMatchingSettings: string;
         readonly clearFiltersButton: string;
+        readonly savedBadge: string;
+        readonly useCurrentSettingsButton: string;
     };
     readonly sections: Readonly<Record<SectionKey, string>>;
     readonly features: Readonly<Record<FeatureToggleKey, string>>;
@@ -259,6 +261,8 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             activeOnlyFilter: "Active only",
             noMatchingSettings: "No matching settings",
             clearFiltersButton: "Clear filters",
+            savedBadge: "Saved",
+            useCurrentSettingsButton: "Use Current",
         },
         sections: {
             extra: "Extra",
@@ -411,6 +415,8 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             activeOnlyFilter: "Только активные",
             noMatchingSettings: "Нет подходящих настроек",
             clearFiltersButton: "Сбросить фильтры",
+            savedBadge: "Сохранено",
+            useCurrentSettingsButton: "Текущие",
         },
         sections: {
             extra: "Дополнительно",
@@ -563,6 +569,8 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             activeOnlyFilter: "Yalnızca etkin",
             noMatchingSettings: "Eşleşen ayar yok",
             clearFiltersButton: "Filtreleri temizle",
+            savedBadge: "Kaydedildi",
+            useCurrentSettingsButton: "Mevcut",
         },
         sections: {
             extra: "Ekstra",
@@ -715,6 +723,8 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             activeOnlyFilter: "Nur aktive",
             noMatchingSettings: "Keine passenden Einstellungen",
             clearFiltersButton: "Filter zurücksetzen",
+            savedBadge: "Gespeichert",
+            useCurrentSettingsButton: "Aktuell",
         },
         sections: {
             extra: "Extras",
@@ -867,6 +877,8 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             activeOnlyFilter: "Actifs uniquement",
             noMatchingSettings: "Aucun paramètre correspondant",
             clearFiltersButton: "Effacer les filtres",
+            savedBadge: "Enregistré",
+            useCurrentSettingsButton: "Actuel",
         },
         sections: {
             extra: "Extras",

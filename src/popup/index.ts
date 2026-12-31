@@ -1783,10 +1783,12 @@ const bindModeManager = (): void => {
     const modeListContainer = getElement("modeListContainer");
     const modeEditorBackBtn = getButton("modeEditorBackBtn");
     const modeEditorTitle = getElement("modeEditorTitle");
+    const modeEditorSavedBadge = getElement("modeEditorSavedBadge");
     const modeEditorResetBtn = getButton("modeEditorResetBtn");
     const modeEditorDeleteBtn = getButton("modeEditorDeleteBtn");
     const modeEditorSearchInput = getInput("modeEditorSearchInput");
     const modeEditorActiveOnlyBtn = getButton("modeEditorActiveOnlyBtn");
+    const modeEditorCaptureCurrentBtn = getButton("modeEditorCaptureCurrentBtn");
     const modeEditorEmptyState = getElement("modeEditorEmptyState");
     const modeEditorClearFiltersBtn = getButton("modeEditorClearFiltersBtn");
     const modeEditorNameGroup = getElement("modeEditorNameGroup");
@@ -1798,6 +1800,18 @@ const bindModeManager = (): void => {
     let pendingDeleteListModeId: string | null = null;
     let pendingDeleteEditor = false;
     let editorActiveOnly = false;
+    let savedBadgeTimer: number | undefined;
+
+    const showSavedBadge = (): void => {
+        modeEditorSavedBadge.hidden = false;
+        if (savedBadgeTimer !== undefined) {
+            window.clearTimeout(savedBadgeTimer);
+        }
+        savedBadgeTimer = window.setTimeout(() => {
+            modeEditorSavedBadge.hidden = true;
+            savedBadgeTimer = undefined;
+        }, 1500);
+    };
 
     const getVisibleFocusableElements = (): HTMLElement[] => {
         const candidates = [
@@ -2132,6 +2146,7 @@ const bindModeManager = (): void => {
     const syncEditorUpdate = (modeId: string, updatedProfile: ModeProfileSnapshot): void => {
         savedModeProfiles = updateModeProfile(savedModeProfiles, modeId, updatedProfile);
         updateEditorResetButtonState(modeId);
+        showSavedBadge();
         if (modeId === currentMode) {
             applyModeSnapshotToUi(updatedProfile);
             updateModeDriftIndicator();
@@ -2304,35 +2319,137 @@ const bindModeManager = (): void => {
                 label.htmlFor = inputId;
                 label.textContent = labelText;
 
+                const controls = document.createElement("div");
+                controls.className = "limit-controls";
+
+                const decreaseButton = document.createElement("button");
+                decreaseButton.type = "button";
+                decreaseButton.className = "limit-btn";
+                decreaseButton.textContent = "−";
+                decreaseButton.setAttribute("data-editor-decrease", numConfig.key);
+                decreaseButton.setAttribute("aria-label", `${labelText} -`);
+
                 const input = document.createElement("input");
                 input.id = inputId;
-                input.className = "limit-input mode-editor-limit-input";
+                input.className = "limit-input";
                 input.type = "number";
                 input.min = String(numConfig.min);
                 input.max = String(numConfig.max);
                 input.step = String(numConfig.step);
                 input.placeholder =
                     numConfig.labelType === "blur" ? "8" : dict.ui.maxVideosOffPlaceholder;
-                const currentVal = profile[numConfig.key];
-                input.value =
-                    numConfig.labelType === "blur" || currentVal > 0 ? String(currentVal) : "";
                 input.setAttribute("data-editor-number", numConfig.key);
-                input.addEventListener("change", () => {
+
+                const increaseButton = document.createElement("button");
+                increaseButton.type = "button";
+                increaseButton.className = "limit-btn";
+                increaseButton.textContent = "+";
+                increaseButton.setAttribute("data-editor-increase", numConfig.key);
+                increaseButton.setAttribute("aria-label", `${labelText} +`);
+
+                const renderNumericControl = (value: number): void => {
+                    input.value =
+                        numConfig.labelType === "blur" || value > 0 ? String(value) : "";
+                    const minBound = numConfig.labelType === "blur" ? BLUR_STRENGTH_MIN : 0;
+                    decreaseButton.disabled = value <= minBound;
+                    increaseButton.disabled = value >= numConfig.max;
+                };
+
+                const commitNumericControl = (): void => {
                     const currentProfile = resolveModePreset(modeId, savedModeProfiles);
                     const nextProfile = readEditorProfile(currentProfile);
                     syncEditorUpdate(modeId, nextProfile);
-                    const normalized = nextProfile[numConfig.key];
-                    input.value =
-                        numConfig.labelType === "blur" || normalized > 0
-                            ? String(normalized)
-                            : "";
+                    for (const numInput of modeEditorControls.querySelectorAll<HTMLInputElement>(
+                        "[data-editor-number]",
+                    )) {
+                        const key = numInput.getAttribute("data-editor-number") as
+                            | EditorSectionConfig["numbers"][number]["key"]
+                            | null;
+                        if (!key) {
+                            continue;
+                        }
+                        const val = nextProfile[key];
+                        const isBlur =
+                            key === "homeBlurThumbnailsStrength" ||
+                            key === "searchBlurThumbnailsStrength" ||
+                            key === "videoBlurThumbnailsStrength";
+                        numInput.value = isBlur || val > 0 ? String(val) : "";
+                        const decBtn = modeEditorControls.querySelector<HTMLButtonElement>(
+                            `[data-editor-decrease="${key}"]`,
+                        );
+                        const incBtn = modeEditorControls.querySelector<HTMLButtonElement>(
+                            `[data-editor-increase="${key}"]`,
+                        );
+                        if (decBtn) {
+                            decBtn.disabled = val <= (isBlur ? BLUR_STRENGTH_MIN : 0);
+                        }
+                        if (incBtn) {
+                            const maxBound = Number(numInput.max) || VIDEO_LIMIT_MAX;
+                            incBtn.disabled = val >= maxBound;
+                        }
+                    }
                     updateSectionActiveCount(group, countBadge);
                     if (editorActiveOnly) {
                         applyEditorFilters();
                     }
+                };
+
+                renderNumericControl(profile[numConfig.key]);
+
+                decreaseButton.addEventListener("click", () => {
+                    const currentProfile = resolveModePreset(modeId, savedModeProfiles);
+                    const currentVal = currentProfile[numConfig.key];
+                    let nextVal: number;
+                    if (numConfig.labelType === "videoSpeed") {
+                        const base = currentVal === VIDEO_SPEED_DEFAULT ? VIDEO_SPEED_NORMAL : currentVal;
+                        const rawNext = roundVideoSpeed(base - VIDEO_SPEED_STEP);
+                        nextVal =
+                            rawNext === VIDEO_SPEED_NORMAL
+                                ? VIDEO_SPEED_DEFAULT
+                                : Math.max(VIDEO_SPEED_MIN, rawNext);
+                    } else if (numConfig.labelType === "blur") {
+                        nextVal = Math.max(BLUR_STRENGTH_MIN, currentVal - 1);
+                    } else {
+                        nextVal = Math.max(0, currentVal - 1);
+                    }
+                    input.value = numConfig.labelType === "blur" || nextVal > 0 ? String(nextVal) : "";
+                    commitNumericControl();
                 });
 
-                row.append(label, input);
+                increaseButton.addEventListener("click", () => {
+                    const currentProfile = resolveModePreset(modeId, savedModeProfiles);
+                    const currentVal = currentProfile[numConfig.key];
+                    let nextVal: number;
+                    if (numConfig.labelType === "videoSpeed") {
+                        const base = currentVal === VIDEO_SPEED_DEFAULT ? VIDEO_SPEED_NORMAL : currentVal;
+                        const rawNext = roundVideoSpeed(base + VIDEO_SPEED_STEP);
+                        nextVal =
+                            rawNext === VIDEO_SPEED_NORMAL
+                                ? VIDEO_SPEED_DEFAULT
+                                : Math.min(VIDEO_SPEED_MAX, rawNext);
+                    } else if (numConfig.labelType === "blur") {
+                        nextVal = Math.min(BLUR_STRENGTH_MAX, currentVal + 1);
+                    } else {
+                        nextVal = Math.min(numConfig.max, currentVal + 1);
+                    }
+                    input.value = numConfig.labelType === "blur" || nextVal > 0 ? String(nextVal) : "";
+                    commitNumericControl();
+                });
+
+                input.addEventListener("keydown", (event) => {
+                    const blocked =
+                        numConfig.labelType === "videoSpeed"
+                            ? BLOCKED_SPEED_KEYS
+                            : BLOCKED_LIMIT_KEYS;
+                    if (blocked.has(event.key)) {
+                        event.preventDefault();
+                    }
+                });
+
+                input.addEventListener("change", commitNumericControl);
+
+                controls.append(decreaseButton, input, increaseButton);
+                row.append(label, controls);
                 group.appendChild(row);
             }
 
@@ -2356,6 +2473,7 @@ const bindModeManager = (): void => {
         pendingDeleteListModeId = null;
         pendingDeleteEditor = false;
         editorActiveOnly = false;
+        modeEditorSavedBadge.hidden = true;
         modeEditorSearchInput.value = "";
         modeEditorActiveOnlyBtn.setAttribute("aria-pressed", "false");
         modeListView.hidden = true;
@@ -2506,6 +2624,18 @@ const bindModeManager = (): void => {
         modeEditorSearchInput.focus();
     });
 
+    modeEditorCaptureCurrentBtn.addEventListener("click", () => {
+        if (!editingModeId) {
+            return;
+        }
+        const snapshot = collectCurrentModeSnapshot();
+        syncEditorUpdate(editingModeId, snapshot);
+        renderEditorControls(
+            editingModeId,
+            resolveModePreset(editingModeId, savedModeProfiles),
+        );
+    });
+
     createModeCancelBtn.addEventListener("click", () => {
         hideNewModeForm(true);
     });
@@ -2555,6 +2685,7 @@ const bindModeManager = (): void => {
         modeEditorNameError.hidden = true;
         savedModeProfiles = renameCustomMode(savedModeProfiles, editingModeId, trimmed);
         modeEditorTitle.textContent = trimmed.slice(0, 32);
+        showSavedBadge();
         renderModeMenu();
         renderModeSelection(currentMode);
         updateModeDriftIndicator();

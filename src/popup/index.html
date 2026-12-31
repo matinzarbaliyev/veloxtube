@@ -10,7 +10,7 @@
             <h1>VeloxTube</h1>
             <span id="versionBadge" class="version-pill">
                 <span class="version-dot" aria-hidden="true"></span>
-                <span id="versionValue">v0.17.1</span>
+                <span id="versionValue">v0.17.2</span>
             </span>
             <div id="languagePicker" class="lang-picker">
                 <button
@@ -926,6 +926,14 @@
                     </button>
                     <span id="modeEditorTitle" class="mode-editor-heading"></span>
                     <div class="mode-header-actions">
+                        <span
+                            id="modeEditorSavedBadge"
+                            class="mode-badge mode-saved-badge"
+                            data-i18n-mode-ui="savedBadge"
+                            hidden
+                        >
+                            Saved
+                        </span>
                         <button
                             id="modeEditorResetBtn"
                             class="settings-btn"
@@ -965,6 +973,14 @@
                             data-i18n-mode-ui="activeOnlyFilter"
                         >
                             Active only
+                        </button>
+                        <button
+                            id="modeEditorCaptureCurrentBtn"
+                            class="settings-btn mode-filter-chip"
+                            type="button"
+                            data-i18n-mode-ui="useCurrentSettingsButton"
+                        >
+                            Use Current
                         </button>
                     </div>
                     <div id="modeEditorNameGroup" class="mode-field mode-editor-name-group" hidden>
