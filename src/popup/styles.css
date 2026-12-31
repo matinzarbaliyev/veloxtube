@@ -620,6 +620,18 @@ input.export-filename-input:focus-visible {
     white-space: nowrap;
 }
 
+.mode-modified-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex: none;
+}
+
+.mode-modified-dot[hidden] {
+    display: none;
+}
+
 .mode-settings-btn {
     display: inline-flex;
     align-items: center;
@@ -743,6 +755,32 @@ input.export-filename-input:focus-visible {
     margin-bottom: 10px;
 }
 
+.mode-drift-banner {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    background: var(--bg-input);
+}
+
+.mode-drift-banner[hidden] {
+    display: none;
+}
+
+.mode-drift-text {
+    font-size: 11px;
+    color: var(--fg);
+}
+
+.mode-drift-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
 .mode-primary-btn {
     font-weight: 600;
 }
@@ -815,18 +853,21 @@ input.export-filename-input:focus-visible {
 
 .mode-card {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
     padding: 8px 10px;
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--bg-input);
 }
 
+.mode-card-active {
+    border-color: var(--accent);
+}
+
 .mode-card-info {
     min-width: 0;
-    flex: 1;
 }
 
 .mode-card-title-row {
@@ -843,7 +884,7 @@ input.export-filename-input:focus-visible {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    max-width: 130px;
+    max-width: 150px;
 }
 
 .mode-card-subtitle {
@@ -869,17 +910,33 @@ input.export-filename-input:focus-visible {
     color: var(--badge-fg);
 }
 
+.mode-badge-modified {
+    background: var(--accent);
+    color: #fff;
+}
+
 .mode-card-actions {
-    display: inline-flex;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 4px;
-    flex: none;
 }
 
 .mode-action-btn {
     height: 22px;
     padding: 0 7px;
     font-size: 11px;
+}
+
+.mode-move-btn {
+    min-width: 22px;
+    padding: 0 4px;
+}
+
+.mode-move-btn:disabled,
+#modeEditorResetBtn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
 }
 
 .mode-danger-btn {
@@ -911,6 +968,31 @@ input.export-filename-input:focus-visible {
     flex: none;
 }
 
+.mode-editor-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.mode-editor-search-input {
+    flex: 1;
+    min-width: 0;
+}
+
+.mode-filter-chip {
+    height: 26px;
+    padding: 0 8px;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.mode-filter-chip[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--badge-bg);
+    color: var(--badge-fg);
+}
+
 .mode-editor-name-group {
     margin-bottom: 12px;
 }
@@ -918,11 +1000,31 @@ input.export-filename-input:focus-visible {
 .mode-editor-controls {
     display: flex;
     flex-direction: column;
+    gap: 6px;
+}
+
+.mode-editor-group {
+    border-top: 1px solid var(--border);
+    padding-top: 6px;
+}
+
+.mode-editor-group:first-child {
+    border-top: none;
+    padding-top: 0;
+}
+
+.mode-editor-group[hidden] {
+    display: none;
 }
 
 .mode-editor-section {
-    margin-top: 10px;
-    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    cursor: pointer;
+    list-style: none;
+    margin-bottom: 4px;
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.05em;
@@ -930,8 +1032,17 @@ input.export-filename-input:focus-visible {
     color: var(--title);
 }
 
-.mode-editor-section:first-child {
-    margin-top: 0;
+.mode-editor-section::-webkit-details-marker {
+    display: none;
+}
+
+.mode-editor-section-count {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--line);
+    color: var(--title);
+    font-size: 10px;
+    font-weight: 700;
 }
 
 .mode-editor-row {
@@ -941,6 +1052,25 @@ input.export-filename-input:focus-visible {
     gap: 8px;
     padding: 6px 0;
     font-size: 12px;
+}
+
+.mode-editor-row[hidden] {
+    display: none;
+}
+
+.mode-editor-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 18px 8px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+}
+
+.mode-editor-empty-state[hidden] {
+    display: none;
 }
 
 .mode-editor-row-label {

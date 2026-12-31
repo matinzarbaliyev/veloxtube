@@ -148,6 +148,21 @@ export interface PopupTranslations {
         readonly activeBadge: string;
         readonly readOnlyBadge: string;
         readonly defaultModeDescription: string;
+        readonly modifiedBadge: string;
+        readonly modeDriftBannerText: string;
+        readonly updateModeButton: string;
+        readonly saveAsNewModeButton: string;
+        readonly activateModeButton: string;
+        readonly duplicateModeButton: string;
+        readonly copySuffix: string;
+        readonly moveModeUpLabel: string;
+        readonly moveModeDownLabel: string;
+        readonly modeSummaryToggles: string;
+        readonly modeSummaryCustomLimits: string;
+        readonly filterSettingsPlaceholder: string;
+        readonly activeOnlyFilter: string;
+        readonly noMatchingSettings: string;
+        readonly clearFiltersButton: string;
     };
     readonly sections: Readonly<Record<SectionKey, string>>;
     readonly features: Readonly<Record<FeatureToggleKey, string>>;
@@ -229,6 +244,21 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             activeBadge: "Active",
             readOnlyBadge: "Read-only",
             defaultModeDescription: "All toggles off",
+            modifiedBadge: "Modified",
+            modeDriftBannerText: "Current settings differ from this mode.",
+            updateModeButton: "Update",
+            saveAsNewModeButton: "Save as New Mode",
+            activateModeButton: "Use",
+            duplicateModeButton: "Duplicate",
+            copySuffix: "Copy",
+            moveModeUpLabel: "Move up",
+            moveModeDownLabel: "Move down",
+            modeSummaryToggles: "toggles",
+            modeSummaryCustomLimits: "Custom limits",
+            filterSettingsPlaceholder: "Filter settings...",
+            activeOnlyFilter: "Active only",
+            noMatchingSettings: "No matching settings",
+            clearFiltersButton: "Clear filters",
         },
         sections: {
             extra: "Extra",
@@ -366,6 +396,21 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             activeBadge: "Активен",
             readOnlyBadge: "Только чтение",
             defaultModeDescription: "Все переключатели выкл.",
+            modifiedBadge: "Изменён",
+            modeDriftBannerText: "Текущие настройки отличаются от режима.",
+            updateModeButton: "Обновить",
+            saveAsNewModeButton: "Сохранить как новый",
+            activateModeButton: "Выбрать",
+            duplicateModeButton: "Дублировать",
+            copySuffix: "Копия",
+            moveModeUpLabel: "Вверх",
+            moveModeDownLabel: "Вниз",
+            modeSummaryToggles: "перекл.",
+            modeSummaryCustomLimits: "Свои лимиты",
+            filterSettingsPlaceholder: "Фильтр настроек...",
+            activeOnlyFilter: "Только активные",
+            noMatchingSettings: "Нет подходящих настроек",
+            clearFiltersButton: "Сбросить фильтры",
         },
         sections: {
             extra: "Дополнительно",
@@ -503,6 +548,21 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             activeBadge: "Etkin",
             readOnlyBadge: "Salt okunur",
             defaultModeDescription: "Tüm anahtarlar kapalı",
+            modifiedBadge: "Değiştirildi",
+            modeDriftBannerText: "Mevcut ayarlar bu moddan farklı.",
+            updateModeButton: "Güncelle",
+            saveAsNewModeButton: "Yeni Mod Olarak Kaydet",
+            activateModeButton: "Kullan",
+            duplicateModeButton: "Çoğalt",
+            copySuffix: "Kopya",
+            moveModeUpLabel: "Yukarı taşı",
+            moveModeDownLabel: "Aşağı taşı",
+            modeSummaryToggles: "ayar",
+            modeSummaryCustomLimits: "Özel limitler",
+            filterSettingsPlaceholder: "Ayarları filtrele...",
+            activeOnlyFilter: "Yalnızca etkin",
+            noMatchingSettings: "Eşleşen ayar yok",
+            clearFiltersButton: "Filtreleri temizle",
         },
         sections: {
             extra: "Ekstra",
@@ -640,6 +700,21 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             activeBadge: "Aktiv",
             readOnlyBadge: "Schreibgeschützt",
             defaultModeDescription: "Alle Schalter aus",
+            modifiedBadge: "Geändert",
+            modeDriftBannerText: "Aktuelle Einstellungen weichen von diesem Modus ab.",
+            updateModeButton: "Aktualisieren",
+            saveAsNewModeButton: "Als neuen Modus speichern",
+            activateModeButton: "Verwenden",
+            duplicateModeButton: "Duplizieren",
+            copySuffix: "Kopie",
+            moveModeUpLabel: "Nach oben",
+            moveModeDownLabel: "Nach unten",
+            modeSummaryToggles: "Schalter",
+            modeSummaryCustomLimits: "Eigene Limits",
+            filterSettingsPlaceholder: "Einstellungen filtern...",
+            activeOnlyFilter: "Nur aktive",
+            noMatchingSettings: "Keine passenden Einstellungen",
+            clearFiltersButton: "Filter zurücksetzen",
         },
         sections: {
             extra: "Extras",
@@ -777,6 +852,21 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             activeBadge: "Actif",
             readOnlyBadge: "Lecture seule",
             defaultModeDescription: "Tous les interrupteurs désactivés",
+            modifiedBadge: "Modifié",
+            modeDriftBannerText: "Les paramètres actuels diffèrent de ce mode.",
+            updateModeButton: "Mettre à jour",
+            saveAsNewModeButton: "Enregistrer comme nouveau mode",
+            activateModeButton: "Utiliser",
+            duplicateModeButton: "Dupliquer",
+            copySuffix: "Copie",
+            moveModeUpLabel: "Monter",
+            moveModeDownLabel: "Descendre",
+            modeSummaryToggles: "options",
+            modeSummaryCustomLimits: "Limites personnalisées",
+            filterSettingsPlaceholder: "Filtrer les paramètres...",
+            activeOnlyFilter: "Actifs uniquement",
+            noMatchingSettings: "Aucun paramètre correspondant",
+            clearFiltersButton: "Effacer les filtres",
         },
         sections: {
             extra: "Extras",

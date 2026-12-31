@@ -128,6 +128,12 @@
                         aria-labelledby="configurationModeLabel configurationModeValue"
                     >
                         <span id="configurationModeValue" class="lang-code">Default</span>
+                        <span
+                            id="configurationModeModifiedDot"
+                            class="mode-modified-dot"
+                            hidden
+                            aria-hidden="true"
+                        ></span>
                         <svg class="picker-chevron" viewBox="0 0 16 16" aria-hidden="true">
                             <path d="M4 6l4 4 4-4" />
                         </svg>
@@ -823,6 +829,27 @@
                     </button>
                 </div>
                 <div class="mode-modal-body">
+                    <div id="modeDriftBanner" class="mode-drift-banner" hidden>
+                        <span id="modeDriftBannerText" class="mode-drift-text">
+                            Current settings differ from this mode.
+                        </span>
+                        <div class="mode-drift-actions">
+                            <button
+                                id="modeDriftUpdateBtn"
+                                class="settings-btn mode-action-btn"
+                                type="button"
+                                hidden
+                            ></button>
+                            <button
+                                id="modeDriftSaveNewBtn"
+                                class="settings-btn mode-action-btn mode-primary-btn"
+                                type="button"
+                                data-i18n-mode-ui="saveAsNewModeButton"
+                            >
+                                Save as New Mode
+                            </button>
+                        </div>
+                    </div>
                     <div class="mode-list-toolbar">
                         <button
                             id="newModeOpenBtn"
@@ -920,6 +947,26 @@
                     </div>
                 </div>
                 <div class="mode-modal-body">
+                    <div id="modeEditorToolbar" class="mode-editor-toolbar">
+                        <input
+                            id="modeEditorSearchInput"
+                            class="mode-text-input mode-editor-search-input"
+                            type="search"
+                            autocomplete="off"
+                            spellcheck="false"
+                            placeholder="Filter settings..."
+                            data-i18n-mode-ui="filterSettingsPlaceholder"
+                        />
+                        <button
+                            id="modeEditorActiveOnlyBtn"
+                            class="settings-btn mode-filter-chip"
+                            type="button"
+                            aria-pressed="false"
+                            data-i18n-mode-ui="activeOnlyFilter"
+                        >
+                            Active only
+                        </button>
+                    </div>
                     <div id="modeEditorNameGroup" class="mode-field mode-editor-name-group" hidden>
                         <label class="mode-field-label" for="modeEditorNameInput" data-i18n-mode-ui="modeNameLabel">
                             Mode Name
@@ -945,6 +992,17 @@
                         </div>
                     </div>
                     <div id="modeEditorControls" class="mode-editor-controls"></div>
+                    <div id="modeEditorEmptyState" class="mode-editor-empty-state" hidden>
+                        <span data-i18n-mode-ui="noMatchingSettings">No matching settings</span>
+                        <button
+                            id="modeEditorClearFiltersBtn"
+                            class="settings-btn mode-action-btn"
+                            type="button"
+                            data-i18n-mode-ui="clearFiltersButton"
+                        >
+                            Clear filters
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

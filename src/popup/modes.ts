@@ -530,6 +530,153 @@ export const resetBuiltinMode = (
     };
 };
 
+const MODE_NUMERIC_KEYS = [
+    "homeVideoLimit",
+    "homeMinDuration",
+    "homeMaxDuration",
+    "searchMinDuration",
+    "searchMaxDuration",
+    "videoRelatedLimit",
+    "videoPlaybackSpeed",
+    "homeBlurThumbnailsStrength",
+    "searchBlurThumbnailsStrength",
+    "videoBlurThumbnailsStrength",
+] as const;
+
+export interface ModeProfileSummary {
+    readonly enabledToggleCount: number;
+    readonly hasNumericOverrides: boolean;
+    readonly videoPlaybackSpeed: number;
+    readonly minDuration: number | null;
+}
+
+export const areModeProfilesEqual = (
+    a: ModeProfileSnapshot,
+    b: ModeProfileSnapshot,
+): boolean => {
+    for (const key of FEATURE_TOGGLE_KEYS) {
+        if (a[key] !== b[key]) {
+            return false;
+        }
+    }
+
+    for (const key of MODE_NUMERIC_KEYS) {
+        if (a[key] !== b[key]) {
+            return false;
+        }
+    }
+
+    return true;
+};
+
+export const isBuiltinModeModified = (
+    modeId: "normal" | "study" | "custom",
+    savedProfiles: SavedModeProfiles,
+): boolean => {
+    const factoryProfile =
+        modeId === "normal"
+            ? NORMAL_MODE_PRESET
+            : modeId === "study"
+              ? STUDY_MODE_PRESET
+              : buildAllOffModeProfile();
+
+    return !areModeProfilesEqual(savedProfiles[modeId], factoryProfile);
+};
+
+export const summarizeModeProfile = (profile: ModeProfileSnapshot): ModeProfileSummary => {
+    let enabledToggleCount = 0;
+    for (const key of FEATURE_TOGGLE_KEYS) {
+        if (profile[key]) {
+            enabledToggleCount += 1;
+        }
+    }
+
+    const hasNumericOverrides =
+        profile.homeVideoLimit > VIDEO_LIMIT_OFF ||
+        profile.homeMinDuration > VIDEO_LIMIT_OFF ||
+        profile.homeMaxDuration > VIDEO_LIMIT_OFF ||
+        profile.searchMinDuration > VIDEO_LIMIT_OFF ||
+        profile.searchMaxDuration > VIDEO_LIMIT_OFF ||
+        profile.videoRelatedLimit > VIDEO_LIMIT_OFF ||
+        profile.videoPlaybackSpeed > VIDEO_SPEED_OFF ||
+        profile.homeBlurThumbnailsStrength !== BLUR_STRENGTH_DEFAULT ||
+        profile.searchBlurThumbnailsStrength !== BLUR_STRENGTH_DEFAULT ||
+        profile.videoBlurThumbnailsStrength !== BLUR_STRENGTH_DEFAULT;
+
+    const minDuration =
+        profile.homeMinDuration > VIDEO_LIMIT_OFF
+            ? profile.homeMinDuration
+            : profile.searchMinDuration > VIDEO_LIMIT_OFF
+              ? profile.searchMinDuration
+              : null;
+
+    return {
+        enabledToggleCount,
+        hasNumericOverrides,
+        videoPlaybackSpeed: profile.videoPlaybackSpeed,
+        minDuration,
+    };
+};
+
+const BUILTIN_MODE_FALLBACK_NAMES: Readonly<Record<BuiltinModeId, string>> = {
+    default: "Default",
+    normal: "Normal",
+    study: "Study",
+    custom: "Custom",
+};
+
+export const duplicateMode = (
+    savedProfiles: SavedModeProfiles,
+    sourceModeId: string,
+    copySuffix: string,
+): { savedProfiles: SavedModeProfiles; created: CustomModeEntry } => {
+    const customSource = savedProfiles.customModes.find((entry) => entry.id === sourceModeId);
+    const sourceName =
+        customSource?.name ??
+        (sourceModeId in BUILTIN_MODE_FALLBACK_NAMES
+            ? BUILTIN_MODE_FALLBACK_NAMES[sourceModeId as BuiltinModeId]
+            : DEFAULT_CUSTOM_MODE_NAME);
+    const sourceProfile = resolveModePreset(sourceModeId, savedProfiles);
+    const normalizedSuffix = copySuffix.trim() || "Copy";
+    const suffixPart = ` (${normalizedSuffix})`;
+    const maxBaseLength = Math.max(0, MODE_NAME_MAX_LENGTH - suffixPart.length);
+    const truncatedBase = sourceName.slice(0, maxBaseLength).trimEnd();
+    const duplicatedName = `${truncatedBase}${suffixPart}`.slice(0, MODE_NAME_MAX_LENGTH);
+
+    return createCustomMode(savedProfiles, duplicatedName, sourceProfile);
+};
+
+export const moveCustomMode = (
+    savedProfiles: SavedModeProfiles,
+    modeId: string,
+    direction: "up" | "down",
+): SavedModeProfiles => {
+    const index = savedProfiles.customModes.findIndex((entry) => entry.id === modeId);
+    if (index === -1) {
+        return savedProfiles;
+    }
+
+    const targetIndex = direction === "up" ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= savedProfiles.customModes.length) {
+        return savedProfiles;
+    }
+
+    const nextModes = [...savedProfiles.customModes];
+    const current = nextModes[index];
+    const neighbor = nextModes[targetIndex];
+    if (!current || !neighbor) {
+        return savedProfiles;
+    }
+
+    nextModes[index] = neighbor;
+    nextModes[targetIndex] = current;
+
+    return {
+        ...savedProfiles,
+        customModes: nextModes,
+    };
+};
+
 export const resolveModePreset = (
     modeId: ConfigurationMode,
     savedProfiles: SavedModeProfiles,
