@@ -2,9 +2,22 @@ import { AUTO_UPDATE_DEFAULT, AUTO_UPDATE_KEY } from "../shared/autoUpdateKeys";
 import {
     EXTRACT_VIDEO_TRANSCRIPT_MESSAGE,
     buildTranscriptFilename,
+    formatTranscriptSegments,
     type TranscriptExtractionResult,
     type TranscriptFormat,
 } from "../content/extra/videoTranscript";
+import {
+    DEFAULT_TRANSCRIPT_SETTINGS,
+    TRANSCRIPT_SETTINGS_KEY,
+    applyTranscriptReplacements,
+    createTranscriptRule,
+    deleteTranscriptRule,
+    moveTranscriptRule,
+    sanitizeTranscriptSettings,
+    updateTranscriptRule,
+    type TranscriptReplacementRule,
+    type TranscriptSettings,
+} from "../shared/transcriptSettings";
 import {
     DEFAULT_LOCALE,
     FEATURE_TOGGLE_KEYS,
@@ -1355,6 +1368,10 @@ const applyImportedSettings = (imported: VeloxTubeSettings): void => {
     renderModeSelection(currentMode);
     updateModeDriftIndicator();
     closeModeManagerIfOpen();
+
+    currentTranscriptSettings = imported.transcriptSettings;
+    refreshTranscriptSettingsModal();
+    closeTranscriptSettingsIfOpen();
 };
 
 const bindSettingsTransfer = (): void => {
@@ -1496,6 +1513,10 @@ const isTranscriptExtractionResult = (value: unknown): value is TranscriptExtrac
     value !== null &&
     typeof (value as { ok?: unknown }).ok === "boolean";
 
+let currentTranscriptSettings: TranscriptSettings = DEFAULT_TRANSCRIPT_SETTINGS;
+let closeTranscriptSettingsIfOpen: () => void = () => {};
+let refreshTranscriptSettingsModal: () => void = () => {};
+
 const bindTranscriptControls = (): void => {
     const picker = getElement("transcriptFormatPicker");
     const formatButton = getButton("transcriptFormatButton");
@@ -1546,16 +1567,18 @@ const bindTranscriptControls = (): void => {
     }
 
     void browser.storage.local
-        .get(TRANSCRIPT_FORMAT_KEY)
+        .get([TRANSCRIPT_FORMAT_KEY, TRANSCRIPT_SETTINGS_KEY])
         .then((stored) => {
             const storedFormat = stored[TRANSCRIPT_FORMAT_KEY];
             if (isTranscriptFormat(storedFormat)) {
                 currentFormat = storedFormat;
                 renderFormatSelection(storedFormat);
             }
+            currentTranscriptSettings = sanitizeTranscriptSettings(stored[TRANSCRIPT_SETTINGS_KEY]);
+            refreshTranscriptSettingsModal();
         })
         .catch((error: unknown) => {
-            console.error("VeloxTube: failed to read transcript format", error);
+            console.error("VeloxTube: failed to read transcript settings", error);
         });
 
     const requestActiveTabTranscript = async (): Promise<{
@@ -1572,6 +1595,7 @@ const bindTranscriptControls = (): void => {
         try {
             const rawResult: unknown = await browser.tabs.sendMessage(activeTab.id, {
                 type: EXTRACT_VIDEO_TRANSCRIPT_MESSAGE,
+                includeTimestamps: !currentTranscriptSettings.removeTimestamps,
             });
             const result = isTranscriptExtractionResult(rawResult) ? rawResult : undefined;
 
@@ -1584,7 +1608,10 @@ const bindTranscriptControls = (): void => {
                 return null;
             }
 
-            return { text: result.text, title: result.title };
+            return {
+                text: applyTranscriptReplacements(result.text, currentTranscriptSettings),
+                title: result.title,
+            };
         } catch {
             showToast(TRANSLATIONS[currentLocale].ui.transcriptUnavailableError, "error");
             return null;
@@ -2780,3 +2807,332 @@ if (versionValueElement) {
 
 bindModeManager();
 bindTranscriptControls();
+
+const bindTranscriptSettingsModal = (): void => {
+    const settingsBtn = getButton("transcriptSettingsBtn");
+    const modal = getElement("transcriptSettingsModal");
+    const modalTitle = getElement("transcriptModalTitle");
+    const closeBtn = getButton("transcriptModalCloseBtn");
+    const savedBadge = getElement("transcriptSavedBadge");
+    const removeTimestampsToggle = getInput("transcriptRemoveTimestampsToggle");
+    const applyReplacementsToggle = getInput("transcriptApplyReplacementsToggle");
+    const rulesCount = getElement("transcriptRulesCount");
+    const addRuleBtn = getButton("addTranscriptRuleBtn");
+    const rulesEmpty = getElement("transcriptRulesEmpty");
+    const rulesList = getElement("transcriptRulesList");
+    const liveRegion = getElement("transcriptRulesLiveRegion");
+    const previewInput = getInput("transcriptPreviewInput");
+    const previewOutput = getElement("transcriptPreviewOutput");
+
+    let savedBadgeTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const flashSavedBadge = (): void => {
+        savedBadge.hidden = false;
+        if (savedBadgeTimer !== undefined) {
+            clearTimeout(savedBadgeTimer);
+        }
+        savedBadgeTimer = setTimeout(() => {
+            savedBadge.hidden = true;
+        }, 1200);
+    };
+
+    const renderPreview = (): void => {
+        const formatted = formatTranscriptSegments([previewInput.value], {
+            includeTimestamps: !currentTranscriptSettings.removeTimestamps,
+        });
+        previewOutput.textContent = applyTranscriptReplacements(
+            formatted,
+            currentTranscriptSettings,
+        );
+    };
+
+    const renderRulesSummary = (): void => {
+        const total = currentTranscriptSettings.rules.length;
+        const active = currentTranscriptSettings.rules.filter((rule) => rule.enabled).length;
+        rulesCount.textContent = `${active}/${total}`;
+        rulesEmpty.hidden = total > 0;
+    };
+
+    const persistTranscriptSettings = (next: TranscriptSettings): void => {
+        currentTranscriptSettings = next;
+        void browser.storage.local.set({ [TRANSCRIPT_SETTINGS_KEY]: next });
+        flashSavedBadge();
+        renderRulesSummary();
+        renderPreview();
+    };
+
+    const createRuleCard = (
+        rule: TranscriptReplacementRule,
+        index: number,
+        total: number,
+    ): HTMLElement => {
+        const ui = TRANSLATIONS[currentLocale].ui;
+        const card = document.createElement("div");
+        card.className = "transcript-rule-card";
+        card.dataset.ruleId = rule.id;
+
+        const topRow = document.createElement("div");
+        topRow.className = "transcript-rule-top";
+
+        const enableToggle = document.createElement("input");
+        enableToggle.type = "checkbox";
+        enableToggle.checked = rule.enabled;
+        enableToggle.setAttribute("aria-label", ui.transcriptApplyReplacementsLabel);
+        enableToggle.addEventListener("change", () => {
+            persistTranscriptSettings(
+                updateTranscriptRule(currentTranscriptSettings, rule.id, {
+                    enabled: enableToggle.checked,
+                }),
+            );
+        });
+
+        const actions = document.createElement("div");
+        actions.className = "transcript-rule-actions";
+
+        const matchCaseBtn = document.createElement("button");
+        matchCaseBtn.type = "button";
+        matchCaseBtn.className = "transcript-flag-btn";
+        matchCaseBtn.textContent = "Aa";
+        matchCaseBtn.setAttribute("aria-pressed", String(rule.matchCase));
+        matchCaseBtn.setAttribute("aria-label", ui.transcriptMatchCaseLabel);
+        matchCaseBtn.title = ui.transcriptMatchCaseLabel;
+        matchCaseBtn.addEventListener("click", () => {
+            const nextValue = matchCaseBtn.getAttribute("aria-pressed") !== "true";
+            matchCaseBtn.setAttribute("aria-pressed", String(nextValue));
+            persistTranscriptSettings(
+                updateTranscriptRule(currentTranscriptSettings, rule.id, {
+                    matchCase: nextValue,
+                }),
+            );
+        });
+
+        const wholeWordBtn = document.createElement("button");
+        wholeWordBtn.type = "button";
+        wholeWordBtn.className = "transcript-flag-btn";
+        wholeWordBtn.textContent = "\\b";
+        wholeWordBtn.setAttribute("aria-pressed", String(rule.wholeWord));
+        wholeWordBtn.setAttribute("aria-label", ui.transcriptWholeWordLabel);
+        wholeWordBtn.title = ui.transcriptWholeWordLabel;
+        wholeWordBtn.addEventListener("click", () => {
+            const nextValue = wholeWordBtn.getAttribute("aria-pressed") !== "true";
+            wholeWordBtn.setAttribute("aria-pressed", String(nextValue));
+            persistTranscriptSettings(
+                updateTranscriptRule(currentTranscriptSettings, rule.id, {
+                    wholeWord: nextValue,
+                }),
+            );
+        });
+
+        const moveUpBtn = document.createElement("button");
+        moveUpBtn.type = "button";
+        moveUpBtn.className = "settings-btn mode-action-btn mode-move-btn";
+        moveUpBtn.dataset.ruleAction = "up";
+        moveUpBtn.textContent = "\u2191";
+        moveUpBtn.disabled = index === 0;
+        moveUpBtn.setAttribute("aria-label", ui.transcriptMoveRuleUp);
+        moveUpBtn.title = ui.transcriptMoveRuleUp;
+        moveUpBtn.addEventListener("click", () => {
+            persistTranscriptSettings(
+                moveTranscriptRule(currentTranscriptSettings, rule.id, "up"),
+            );
+            renderRulesList();
+            const targetBtn = rulesList.querySelector<HTMLButtonElement>(
+                `[data-rule-id="${rule.id}"] [data-rule-action="up"]`,
+            );
+            targetBtn?.focus();
+        });
+
+        const moveDownBtn = document.createElement("button");
+        moveDownBtn.type = "button";
+        moveDownBtn.className = "settings-btn mode-action-btn mode-move-btn";
+        moveDownBtn.dataset.ruleAction = "down";
+        moveDownBtn.textContent = "\u2193";
+        moveDownBtn.disabled = index === total - 1;
+        moveDownBtn.setAttribute("aria-label", ui.transcriptMoveRuleDown);
+        moveDownBtn.title = ui.transcriptMoveRuleDown;
+        moveDownBtn.addEventListener("click", () => {
+            persistTranscriptSettings(
+                moveTranscriptRule(currentTranscriptSettings, rule.id, "down"),
+            );
+            renderRulesList();
+            const targetBtn = rulesList.querySelector<HTMLButtonElement>(
+                `[data-rule-id="${rule.id}"] [data-rule-action="down"]`,
+            );
+            targetBtn?.focus();
+        });
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "settings-btn mode-action-btn mode-danger-btn";
+        deleteBtn.textContent = "\u00d7";
+        deleteBtn.setAttribute("aria-label", ui.transcriptDeleteRule);
+        deleteBtn.title = ui.transcriptDeleteRule;
+        deleteBtn.addEventListener("click", () => {
+            persistTranscriptSettings(deleteTranscriptRule(currentTranscriptSettings, rule.id));
+            renderRulesList();
+            liveRegion.textContent = ui.transcriptDeleteRule;
+            addRuleBtn.focus();
+        });
+
+        actions.append(matchCaseBtn, wholeWordBtn, moveUpBtn, moveDownBtn, deleteBtn);
+        topRow.append(enableToggle, actions);
+
+        const inputsRow = document.createElement("div");
+        inputsRow.className = "transcript-rule-inputs";
+
+        const findInput = document.createElement("input");
+        findInput.type = "text";
+        findInput.className = "mode-text-input";
+        findInput.dataset.ruleField = "find";
+        findInput.value = rule.find;
+        findInput.placeholder = ui.transcriptFindPlaceholder;
+        findInput.setAttribute("aria-label", ui.transcriptFindLabel);
+        findInput.autocomplete = "off";
+        findInput.spellcheck = false;
+
+        const replaceInput = document.createElement("input");
+        replaceInput.type = "text";
+        replaceInput.className = "mode-text-input";
+        replaceInput.dataset.ruleField = "replace";
+        replaceInput.value = rule.replace;
+        replaceInput.placeholder = ui.transcriptReplacePlaceholder;
+        replaceInput.setAttribute("aria-label", ui.transcriptReplaceLabel);
+        replaceInput.autocomplete = "off";
+        replaceInput.spellcheck = false;
+
+        const errorText = document.createElement("div");
+        errorText.className = "transcript-rule-error";
+        errorText.setAttribute("role", "alert");
+        errorText.textContent = ui.transcriptFindRequiredError;
+        errorText.hidden = rule.find.length > 0;
+
+        findInput.addEventListener("input", () => {
+            errorText.hidden = findInput.value.length > 0;
+            persistTranscriptSettings(
+                updateTranscriptRule(currentTranscriptSettings, rule.id, {
+                    find: findInput.value,
+                }),
+            );
+        });
+
+        replaceInput.addEventListener("input", () => {
+            persistTranscriptSettings(
+                updateTranscriptRule(currentTranscriptSettings, rule.id, {
+                    replace: replaceInput.value,
+                }),
+            );
+        });
+
+        inputsRow.append(findInput, replaceInput);
+        card.append(topRow, inputsRow, errorText);
+        return card;
+    };
+
+    const renderRulesList = (): void => {
+        rulesList.replaceChildren();
+        const rules = currentTranscriptSettings.rules;
+        rules.forEach((rule, index) => {
+            rulesList.appendChild(createRuleCard(rule, index, rules.length));
+        });
+        renderRulesSummary();
+    };
+
+    const syncModalFromSettings = (): void => {
+        removeTimestampsToggle.checked = currentTranscriptSettings.removeTimestamps;
+        applyReplacementsToggle.checked = currentTranscriptSettings.applyReplacements;
+        renderRulesList();
+        renderPreview();
+    };
+
+    refreshTranscriptSettingsModal = syncModalFromSettings;
+
+    const getVisibleFocusableElements = (): HTMLElement[] => {
+        const candidates = modal.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])',
+        );
+        return [...candidates].filter((element) => !element.closest("[hidden]"));
+    };
+
+    const openModal = (): void => {
+        modal.removeAttribute("inert");
+        modal.hidden = false;
+        savedBadge.hidden = true;
+        syncModalFromSettings();
+        modalTitle.focus();
+    };
+
+    const closeModal = (): void => {
+        if (modal.hidden) {
+            return;
+        }
+        modal.hidden = true;
+        modal.setAttribute("inert", "");
+        settingsBtn.focus();
+    };
+
+    closeTranscriptSettingsIfOpen = closeModal;
+
+    settingsBtn.addEventListener("click", openModal);
+    closeBtn.addEventListener("click", closeModal);
+
+    removeTimestampsToggle.addEventListener("change", () => {
+        persistTranscriptSettings({
+            ...currentTranscriptSettings,
+            removeTimestamps: removeTimestampsToggle.checked,
+        });
+    });
+
+    applyReplacementsToggle.addEventListener("change", () => {
+        persistTranscriptSettings({
+            ...currentTranscriptSettings,
+            applyReplacements: applyReplacementsToggle.checked,
+        });
+    });
+
+    addRuleBtn.addEventListener("click", () => {
+        const created = createTranscriptRule(currentTranscriptSettings);
+        persistTranscriptSettings(created.settings);
+        renderRulesList();
+        liveRegion.textContent = TRANSLATIONS[currentLocale].ui.transcriptAddRuleButton;
+        const newFindInput = rulesList.querySelector<HTMLInputElement>(
+            `[data-rule-id="${created.rule.id}"] [data-rule-field="find"]`,
+        );
+        newFindInput?.focus();
+    });
+
+    previewInput.addEventListener("input", () => {
+        previewInput.dataset.userEdited = "true";
+        renderPreview();
+    });
+
+    modal.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            closeModal();
+            return;
+        }
+
+        if (event.key === "Tab") {
+            const focusable = getVisibleFocusableElements();
+            if (focusable.length === 0) {
+                return;
+            }
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (!first || !last) {
+                return;
+            }
+            const active = document.activeElement;
+            if (event.shiftKey && (active === first || active === modalTitle)) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && active === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
+    });
+};
+
+bindTranscriptSettingsModal();

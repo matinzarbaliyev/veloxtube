@@ -1,5 +1,10 @@
 import { AUTO_UPDATE_DEFAULT, AUTO_UPDATE_KEY } from "../shared/autoUpdateKeys";
 import {
+    TRANSCRIPT_SETTINGS_KEY,
+    sanitizeTranscriptSettings,
+    type TranscriptSettings,
+} from "../shared/transcriptSettings";
+import {
     CONFIGURATION_MODE_KEY,
     CONFIGURATION_MODE_PROFILES_KEY,
     sanitizeActiveConfigurationMode,
@@ -96,6 +101,7 @@ export const SETTINGS_STORAGE_KEYS = [
     VIDEO_BLUR_STRENGTH_KEY,
     CONFIGURATION_MODE_KEY,
     CONFIGURATION_MODE_PROFILES_KEY,
+    TRANSCRIPT_SETTINGS_KEY,
 ] as const;
 
 export type VeloxTubeSettings = {
@@ -115,6 +121,7 @@ export type VeloxTubeSettings = {
     readonly [VIDEO_BLUR_STRENGTH_KEY]: number;
     readonly [CONFIGURATION_MODE_KEY]: ConfigurationMode;
     readonly [CONFIGURATION_MODE_PROFILES_KEY]: SavedModeProfiles;
+    readonly [TRANSCRIPT_SETTINGS_KEY]: TranscriptSettings;
 };
 
 export interface SettingsExportPayload {
@@ -265,6 +272,7 @@ export const sanitizeSettings = (raw: Record<string, unknown>): VeloxTubeSetting
             configurationModeProfiles,
         ),
         [CONFIGURATION_MODE_PROFILES_KEY]: configurationModeProfiles,
+        [TRANSCRIPT_SETTINGS_KEY]: sanitizeTranscriptSettings(raw[TRANSCRIPT_SETTINGS_KEY]),
     };
 };
 

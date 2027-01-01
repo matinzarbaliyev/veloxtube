@@ -165,6 +165,26 @@ export interface PopupTranslations {
         readonly clearFiltersButton: string;
         readonly savedBadge: string;
         readonly useCurrentSettingsButton: string;
+        readonly transcriptSettingsLabel: string;
+        readonly transcriptSettingsTitle: string;
+        readonly transcriptRemoveTimestampsLabel: string;
+        readonly transcriptApplyReplacementsLabel: string;
+        readonly transcriptRulesHeading: string;
+        readonly transcriptAddRuleButton: string;
+        readonly transcriptRulesEmpty: string;
+        readonly transcriptFindLabel: string;
+        readonly transcriptFindPlaceholder: string;
+        readonly transcriptReplaceLabel: string;
+        readonly transcriptReplacePlaceholder: string;
+        readonly transcriptFindRequiredError: string;
+        readonly transcriptMatchCaseLabel: string;
+        readonly transcriptWholeWordLabel: string;
+        readonly transcriptMoveRuleUp: string;
+        readonly transcriptMoveRuleDown: string;
+        readonly transcriptDeleteRule: string;
+        readonly transcriptPreviewLabel: string;
+        readonly transcriptPreviewSample: string;
+        readonly transcriptSavedBadge: string;
     };
     readonly sections: Readonly<Record<SectionKey, string>>;
     readonly features: Readonly<Record<FeatureToggleKey, string>>;
@@ -263,6 +283,27 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             clearFiltersButton: "Clear filters",
             savedBadge: "Saved",
             useCurrentSettingsButton: "Use Current",
+            transcriptSettingsLabel: "Transcript settings",
+            transcriptSettingsTitle: "Transcript Settings",
+            transcriptRemoveTimestampsLabel: "Remove timestamps",
+            transcriptApplyReplacementsLabel: "Apply replacement rules",
+            transcriptRulesHeading: "Replacement Rules",
+            transcriptAddRuleButton: "+ Add Rule",
+            transcriptRulesEmpty:
+                "No replacement rules yet. Rules run automatically when copying or downloading transcripts.",
+            transcriptFindLabel: "Find text",
+            transcriptFindPlaceholder: "Find...",
+            transcriptReplaceLabel: "Replace with",
+            transcriptReplacePlaceholder: "Replace...",
+            transcriptFindRequiredError: "Enter text to find.",
+            transcriptMatchCaseLabel: "Match case",
+            transcriptWholeWordLabel: "Whole word",
+            transcriptMoveRuleUp: "Move rule up",
+            transcriptMoveRuleDown: "Move rule down",
+            transcriptDeleteRule: "Delete rule",
+            transcriptPreviewLabel: "Preview",
+            transcriptPreviewSample: "0:12 Example transcript text",
+            transcriptSavedBadge: "Saved",
         },
         sections: {
             extra: "Extra",
@@ -417,6 +458,27 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             clearFiltersButton: "Сбросить фильтры",
             savedBadge: "Сохранено",
             useCurrentSettingsButton: "Текущие",
+            transcriptSettingsLabel: "Настройки транскрипта",
+            transcriptSettingsTitle: "Настройки транскрипта",
+            transcriptRemoveTimestampsLabel: "Удалять таймкоды",
+            transcriptApplyReplacementsLabel: "Применять правила замены",
+            transcriptRulesHeading: "Правила замены",
+            transcriptAddRuleButton: "+ Добавить",
+            transcriptRulesEmpty:
+                "Правил замены пока нет. Они применяются автоматически при копировании и скачивании.",
+            transcriptFindLabel: "Найти текст",
+            transcriptFindPlaceholder: "Найти...",
+            transcriptReplaceLabel: "Заменить на",
+            transcriptReplacePlaceholder: "Заменить...",
+            transcriptFindRequiredError: "Введите текст для поиска.",
+            transcriptMatchCaseLabel: "Учитывать регистр",
+            transcriptWholeWordLabel: "Слово целиком",
+            transcriptMoveRuleUp: "Поднять правило",
+            transcriptMoveRuleDown: "Опустить правило",
+            transcriptDeleteRule: "Удалить правило",
+            transcriptPreviewLabel: "Предпросмотр",
+            transcriptPreviewSample: "0:12 Пример текста транскрипта",
+            transcriptSavedBadge: "Сохранено",
         },
         sections: {
             extra: "Дополнительно",
@@ -571,6 +633,27 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             clearFiltersButton: "Filtreleri temizle",
             savedBadge: "Kaydedildi",
             useCurrentSettingsButton: "Mevcut",
+            transcriptSettingsLabel: "Transkript ayarları",
+            transcriptSettingsTitle: "Transkript Ayarları",
+            transcriptRemoveTimestampsLabel: "Zaman damgalarını kaldır",
+            transcriptApplyReplacementsLabel: "Değiştirme kurallarını uygula",
+            transcriptRulesHeading: "Değiştirme Kuralları",
+            transcriptAddRuleButton: "+ Kural Ekle",
+            transcriptRulesEmpty:
+                "Henüz değiştirme kuralı yok. Kurallar kopyalama ve indirme sırasında otomatik çalışır.",
+            transcriptFindLabel: "Bulunacak metin",
+            transcriptFindPlaceholder: "Bul...",
+            transcriptReplaceLabel: "Yeni metin",
+            transcriptReplacePlaceholder: "Değiştir...",
+            transcriptFindRequiredError: "Bulunacak metni girin.",
+            transcriptMatchCaseLabel: "Büyük/küçük harf duyarlı",
+            transcriptWholeWordLabel: "Tam sözcük",
+            transcriptMoveRuleUp: "Kuralı yukarı taşı",
+            transcriptMoveRuleDown: "Kuralı aşağı taşı",
+            transcriptDeleteRule: "Kuralı sil",
+            transcriptPreviewLabel: "Önizleme",
+            transcriptPreviewSample: "0:12 Örnek transkript metni",
+            transcriptSavedBadge: "Kaydedildi",
         },
         sections: {
             extra: "Ekstra",
@@ -725,6 +808,27 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             clearFiltersButton: "Filter zurücksetzen",
             savedBadge: "Gespeichert",
             useCurrentSettingsButton: "Aktuell",
+            transcriptSettingsLabel: "Transkript-Einstellungen",
+            transcriptSettingsTitle: "Transkript-Einstellungen",
+            transcriptRemoveTimestampsLabel: "Zeitstempel entfernen",
+            transcriptApplyReplacementsLabel: "Ersetzungsregeln anwenden",
+            transcriptRulesHeading: "Ersetzungsregeln",
+            transcriptAddRuleButton: "+ Regel",
+            transcriptRulesEmpty:
+                "Noch keine Ersetzungsregeln. Regeln werden beim Kopieren und Herunterladen automatisch angewendet.",
+            transcriptFindLabel: "Text suchen",
+            transcriptFindPlaceholder: "Suchen...",
+            transcriptReplaceLabel: "Ersetzen durch",
+            transcriptReplacePlaceholder: "Ersetzen...",
+            transcriptFindRequiredError: "Suchtext eingeben.",
+            transcriptMatchCaseLabel: "Groß-/Kleinschreibung",
+            transcriptWholeWordLabel: "Ganzes Wort",
+            transcriptMoveRuleUp: "Regel nach oben",
+            transcriptMoveRuleDown: "Regel nach unten",
+            transcriptDeleteRule: "Regel löschen",
+            transcriptPreviewLabel: "Vorschau",
+            transcriptPreviewSample: "0:12 Beispiel-Transkripttext",
+            transcriptSavedBadge: "Gespeichert",
         },
         sections: {
             extra: "Extras",
@@ -879,6 +983,27 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             clearFiltersButton: "Effacer les filtres",
             savedBadge: "Enregistré",
             useCurrentSettingsButton: "Actuel",
+            transcriptSettingsLabel: "Paramètres de transcription",
+            transcriptSettingsTitle: "Paramètres de transcription",
+            transcriptRemoveTimestampsLabel: "Supprimer les horodatages",
+            transcriptApplyReplacementsLabel: "Appliquer les règles de remplacement",
+            transcriptRulesHeading: "Règles de remplacement",
+            transcriptAddRuleButton: "+ Ajouter",
+            transcriptRulesEmpty:
+                "Aucune règle pour l'instant. Les règles s'appliquent automatiquement lors de la copie ou du téléchargement.",
+            transcriptFindLabel: "Texte à rechercher",
+            transcriptFindPlaceholder: "Rechercher...",
+            transcriptReplaceLabel: "Remplacer par",
+            transcriptReplacePlaceholder: "Remplacer...",
+            transcriptFindRequiredError: "Saisissez un texte à rechercher.",
+            transcriptMatchCaseLabel: "Respecter la casse",
+            transcriptWholeWordLabel: "Mot entier",
+            transcriptMoveRuleUp: "Monter la règle",
+            transcriptMoveRuleDown: "Descendre la règle",
+            transcriptDeleteRule: "Supprimer la règle",
+            transcriptPreviewLabel: "Aperçu",
+            transcriptPreviewSample: "0:12 Exemple de texte de transcription",
+            transcriptSavedBadge: "Enregistré",
         },
         sections: {
             extra: "Extras",
@@ -1069,6 +1194,8 @@ interface PopupTranslationTargets {
     readonly transcriptLabel: HTMLElement | null;
     readonly copyTranscriptButton: HTMLElement | null;
     readonly downloadTranscriptButton: HTMLElement | null;
+    readonly transcriptSettingsButton: HTMLElement | null;
+    readonly transcriptUiElements: readonly HTMLElement[];
     readonly settingsTransferLabel: HTMLElement | null;
     readonly exportSettingsButton: HTMLElement | null;
     readonly importSettingsButton: HTMLElement | null;
@@ -1262,6 +1389,8 @@ const getTranslationTargets = (root: Document): PopupTranslationTargets => {
         transcriptLabel: root.getElementById("transcriptLabel"),
         copyTranscriptButton: root.getElementById("copyTranscriptBtn"),
         downloadTranscriptButton: root.getElementById("downloadTranscriptBtn"),
+        transcriptSettingsButton: root.getElementById("transcriptSettingsBtn"),
+        transcriptUiElements: [...root.querySelectorAll<HTMLElement>("[data-i18n-transcript-ui]")],
         settingsTransferLabel: root.getElementById("settingsTransferLabel"),
         exportSettingsButton: root.getElementById("exportSettingsBtn"),
         importSettingsButton: root.getElementById("importSettingsBtn"),
@@ -1465,6 +1594,43 @@ const applyControlsTranslations = (
             dictionary.ui.downloadTranscript,
         );
         targets.downloadTranscriptButton.setAttribute("title", dictionary.ui.downloadTranscript);
+    }
+
+    if (targets.transcriptSettingsButton) {
+        targets.transcriptSettingsButton.setAttribute(
+            "aria-label",
+            dictionary.ui.transcriptSettingsLabel,
+        );
+        targets.transcriptSettingsButton.setAttribute(
+            "title",
+            dictionary.ui.transcriptSettingsLabel,
+        );
+    }
+
+    for (const element of targets.transcriptUiElements) {
+        const key = element.getAttribute("data-i18n-transcript-ui");
+        if (!key || !(key in dictionary.ui)) {
+            continue;
+        }
+        const value = dictionary.ui[key as keyof PopupTranslations["ui"]];
+        if (typeof value !== "string") {
+            continue;
+        }
+        if (element.tagName === "INPUT") {
+            if (element.id === "transcriptPreviewInput") {
+                const input = element as HTMLInputElement;
+                if (input.dataset.userEdited !== "true") {
+                    input.value = value;
+                }
+            } else {
+                element.setAttribute("placeholder", value);
+            }
+        } else if (element.hasAttribute("data-i18n-transcript-aria")) {
+            element.setAttribute("aria-label", value);
+            element.setAttribute("title", value);
+        } else {
+            element.textContent = value;
+        }
     }
 
     if (targets.settingsTransferLabel) {

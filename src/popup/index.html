@@ -1046,13 +1046,19 @@
             inert
         >
             <div class="mode-modal-header">
-                <h2 id="transcriptModalTitle" class="mode-modal-title" tabindex="-1">
+                <h2
+                    id="transcriptModalTitle"
+                    class="mode-modal-title"
+                    tabindex="-1"
+                    data-i18n-transcript-ui="transcriptSettingsTitle"
+                >
                     Transcript Settings
                 </h2>
                 <div class="mode-header-actions">
                     <span
                         id="transcriptSavedBadge"
                         class="mode-badge transcript-saved-badge"
+                        data-i18n-transcript-ui="transcriptSavedBadge"
                         hidden
                     >
                         Saved
@@ -1063,6 +1069,8 @@
                         type="button"
                         aria-label="Close"
                         title="Close"
+                        data-i18n-transcript-ui="closeModeManager"
+                        data-i18n-transcript-aria
                     >
                         &times;
                     </button>
@@ -1071,29 +1079,43 @@
             <div class="mode-modal-body">
                 <div class="transcript-options-card">
                     <label class="mode-editor-row">
-                        <span class="mode-editor-row-label">Remove timestamps</span>
+                        <span
+                            class="mode-editor-row-label"
+                            data-i18n-transcript-ui="transcriptRemoveTimestampsLabel"
+                        >Remove timestamps</span>
                         <input id="transcriptRemoveTimestampsToggle" type="checkbox" checked />
                     </label>
                     <label class="mode-editor-row">
-                        <span class="mode-editor-row-label">Apply replacement rules</span>
+                        <span
+                            class="mode-editor-row-label"
+                            data-i18n-transcript-ui="transcriptApplyReplacementsLabel"
+                        >Apply replacement rules</span>
                         <input id="transcriptApplyReplacementsToggle" type="checkbox" checked />
                     </label>
                 </div>
                 <div class="transcript-rules-section">
                     <div class="transcript-rules-header">
                         <div class="transcript-rules-title-group">
-                            <span class="transcript-rules-title">Replacement Rules</span>
+                            <span
+                                class="transcript-rules-title"
+                                data-i18n-transcript-ui="transcriptRulesHeading"
+                            >Replacement Rules</span>
                             <span id="transcriptRulesCount" class="mode-editor-section-count">0/0</span>
                         </div>
                         <button
                             id="addTranscriptRuleBtn"
                             class="settings-btn mode-action-btn mode-primary-btn"
                             type="button"
+                            data-i18n-transcript-ui="transcriptAddRuleButton"
                         >
                             + Add Rule
                         </button>
                     </div>
-                    <div id="transcriptRulesEmpty" class="transcript-rules-empty">
+                    <div
+                        id="transcriptRulesEmpty"
+                        class="transcript-rules-empty"
+                        data-i18n-transcript-ui="transcriptRulesEmpty"
+                    >
                         No replacement rules yet. Rules run automatically when copying or downloading transcripts.
                     </div>
                     <div id="transcriptRulesList" class="transcript-rules-list"></div>
@@ -1104,13 +1126,17 @@
                     ></div>
                 </div>
                 <div class="transcript-preview-box">
-                    <span class="transcript-preview-label">Preview</span>
+                    <span
+                        class="transcript-preview-label"
+                        data-i18n-transcript-ui="transcriptPreviewLabel"
+                    >Preview</span>
                     <input
                         id="transcriptPreviewInput"
                         class="mode-text-input transcript-preview-input"
                         type="text"
                         value="0:12 Example transcript text"
-                        aria-label="Preview input"
+                        aria-label="Preview"
+                        data-i18n-transcript-ui="transcriptPreviewSample"
                         autocomplete="off"
                         spellcheck="false"
                     />
