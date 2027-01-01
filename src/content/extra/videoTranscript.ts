@@ -61,14 +61,45 @@ const decodeHtmlEntities = (value: string): string =>
         },
     );
 
-export const formatTranscriptSegments = (segments: readonly string[]): string => {
+export interface FormatTranscriptOptions {
+    readonly includeTimestamps?: boolean;
+}
+
+export interface ExtractVideoTranscriptOptions {
+    readonly includeTimestamps?: boolean;
+}
+
+export const formatTimestampSeconds = (seconds: number): string => {
+    const totalSeconds = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const secs = totalSeconds % 60;
+    const paddedSecs = String(secs).padStart(2, "0");
+
+    if (hours > 0) {
+        return `${hours}:${String(minutes).padStart(2, "0")}:${paddedSecs}`;
+    }
+
+    return `${minutes}:${paddedSecs}`;
+};
+
+export const formatTimestampMs = (ms: number): string =>
+    formatTimestampSeconds(Number.isFinite(ms) && ms > 0 ? ms / 1000 : 0);
+
+export const formatTranscriptSegments = (
+    segments: readonly string[],
+    options: FormatTranscriptOptions = {},
+): string => {
+    const includeTimestamps = Boolean(options.includeTimestamps);
     const cleaned: string[] = [];
 
     for (const raw of segments) {
         const decoded = decodeHtmlEntities(raw).replace(/\r?\n|\r/g, " ");
-        const withoutTimestamp = decoded.replace(LEADING_TIMESTAMP_PATTERN, "").trim();
-        if (withoutTimestamp.length > 0) {
-            cleaned.push(withoutTimestamp);
+        const line = includeTimestamps
+            ? decoded.trim()
+            : decoded.replace(LEADING_TIMESTAMP_PATTERN, "").trim();
+        if (line.length > 0) {
+            cleaned.push(line);
         }
     }
 
@@ -170,8 +201,30 @@ const collectTextWithoutTimestamps = (element: Element | ShadowRoot): string => 
     return result;
 };
 
-const readViewModelSegmentText = (segment: Element): string => {
-    const searchRoot = getShadowRoot(segment) ?? segment;
+const readSegmentTimestamp = (searchRoot: Element | ShadowRoot): string => {
+    const candidate =
+        querySelectorAllDeep(searchRoot, ".segment-timestamp")[0] ??
+        querySelectorAllDeep(searchRoot, '[class*="timestamp"]')[0] ??
+        querySelectorAllDeep(searchRoot, ".segment-start-offset")[0] ??
+        querySelectorAllDeep(searchRoot, '[class*="start-offset"]')[0];
+
+    const candidateText = candidate?.textContent?.trim() ?? "";
+    if (PURE_TIMESTAMP_PATTERN.test(candidateText)) {
+        return candidateText;
+    }
+
+    const allElements = querySelectorAllDeep(searchRoot, "*");
+    for (const element of allElements) {
+        const text = element.textContent?.trim() ?? "";
+        if (PURE_TIMESTAMP_PATTERN.test(text)) {
+            return text;
+        }
+    }
+
+    return "";
+};
+
+const readViewModelSegmentBody = (searchRoot: Element | ShadowRoot): string => {
     const primaryNode =
         querySelectorAllDeep(searchRoot, ".segment-text")[0] ??
         querySelectorAllDeep(searchRoot, '[class*="segment-text"]')[0] ??
@@ -211,19 +264,37 @@ const readViewModelSegmentText = (segment: Element): string => {
     return searchRoot.textContent ?? "";
 };
 
-const readLegacySegmentText = (segment: Element): string => {
+const readViewModelSegmentText = (segment: Element, includeTimestamps = false): string => {
+    const searchRoot = getShadowRoot(segment) ?? segment;
+    const body = readViewModelSegmentBody(searchRoot);
+    if (!includeTimestamps || body.trim().length === 0) {
+        return body;
+    }
+
+    const timestamp = readSegmentTimestamp(searchRoot);
+    return timestamp.length > 0 ? `${timestamp} ${body}` : body;
+};
+
+const readLegacySegmentText = (segment: Element, includeTimestamps = false): string => {
     const searchRoot = getShadowRoot(segment) ?? segment;
     const textNode =
         querySelectorAllDeep(searchRoot, "yt-formatted-string.segment-text")[0] ??
         querySelectorAllDeep(searchRoot, ".segment-text")[0];
     const text = textNode?.textContent?.trim() ?? "";
-    if (text.length > 0) {
-        return text;
+    const body = text.length > 0 ? text : (searchRoot.textContent ?? "");
+
+    if (!includeTimestamps || body.trim().length === 0) {
+        return body;
     }
-    return searchRoot.textContent ?? "";
+
+    const timestamp = readSegmentTimestamp(searchRoot);
+    return timestamp.length > 0 ? `${timestamp} ${body}` : body;
 };
 
-const collectSegmentsFromContainer = (container: Element): string[] => {
+const collectSegmentsFromContainer = (
+    container: Element,
+    includeTimestamps = false,
+): string[] => {
     const segments: string[] = [];
 
     const viewModelNodes = querySelectorAllDeep(
@@ -232,7 +303,7 @@ const collectSegmentsFromContainer = (container: Element): string[] => {
     );
     if (viewModelNodes.length > 0) {
         for (const node of viewModelNodes) {
-            const text = readViewModelSegmentText(node);
+            const text = readViewModelSegmentText(node, includeTimestamps);
             if (text.trim().length > 0) {
                 segments.push(text);
             }
@@ -244,7 +315,7 @@ const collectSegmentsFromContainer = (container: Element): string[] => {
 
     const legacyNodes = querySelectorAllDeep(container, "ytd-transcript-segment-renderer");
     for (const node of legacyNodes) {
-        const text = readLegacySegmentText(node);
+        const text = readLegacySegmentText(node, includeTimestamps);
         if (text.trim().length > 0) {
             segments.push(text);
         }
@@ -253,7 +324,10 @@ const collectSegmentsFromContainer = (container: Element): string[] => {
     return segments;
 };
 
-export const extractTranscriptFromDom = (root: Document | Element = document): string | null => {
+export const extractTranscriptFromDom = (
+    root: Document | Element = document,
+    includeTimestamps = false,
+): string | null => {
     const panels = querySelectorAllDeep(root, "ytd-engagement-panel-section-list-renderer");
     let segments: string[] = [];
 
@@ -262,7 +336,7 @@ export const extractTranscriptFromDom = (root: Document | Element = document): s
             continue;
         }
 
-        segments = collectSegmentsFromContainer(panel);
+        segments = collectSegmentsFromContainer(panel, includeTimestamps);
         if (segments.length > 0) {
             break;
         }
@@ -272,7 +346,7 @@ export const extractTranscriptFromDom = (root: Document | Element = document): s
         const rootElement =
             "documentElement" in root ? root.documentElement : root;
         if (rootElement) {
-            segments = collectSegmentsFromContainer(rootElement);
+            segments = collectSegmentsFromContainer(rootElement, includeTimestamps);
         }
     }
 
@@ -280,11 +354,14 @@ export const extractTranscriptFromDom = (root: Document | Element = document): s
         return null;
     }
 
-    const formatted = formatTranscriptSegments(segments);
+    const formatted = formatTranscriptSegments(segments, { includeTimestamps });
     return formatted.length > 0 ? formatted : null;
 };
 
-export const parseJson3Transcript = (payload: unknown): string | null => {
+export const parseJson3Transcript = (
+    payload: unknown,
+    includeTimestamps = false,
+): string | null => {
     if (typeof payload !== "object" || payload === null) {
         return null;
     }
@@ -299,12 +376,12 @@ export const parseJson3Transcript = (payload: unknown): string | null => {
         if (typeof event !== "object" || event === null) {
             continue;
         }
-        const segs = (event as { segs?: unknown }).segs;
-        if (!Array.isArray(segs)) {
+        const record = event as { segs?: unknown; tStartMs?: unknown };
+        if (!Array.isArray(record.segs)) {
             continue;
         }
         let line = "";
-        for (const seg of segs) {
+        for (const seg of record.segs) {
             if (typeof seg === "object" && seg !== null) {
                 const utf8 = (seg as { utf8?: unknown }).utf8;
                 if (typeof utf8 === "string") {
@@ -313,15 +390,22 @@ export const parseJson3Transcript = (payload: unknown): string | null => {
             }
         }
         if (line.trim().length > 0) {
-            segments.push(line);
+            if (includeTimestamps && typeof record.tStartMs === "number") {
+                segments.push(`${formatTimestampMs(record.tStartMs)} ${line}`);
+            } else {
+                segments.push(line);
+            }
         }
     }
 
-    const formatted = formatTranscriptSegments(segments);
+    const formatted = formatTranscriptSegments(segments, { includeTimestamps });
     return formatted.length > 0 ? formatted : null;
 };
 
-export const parseXmlTranscript = (xmlText: string): string | null => {
+export const parseXmlTranscript = (
+    xmlText: string,
+    includeTimestamps = false,
+): string | null => {
     if (xmlText.trim().length === 0) {
         return null;
     }
@@ -333,11 +417,19 @@ export const parseXmlTranscript = (xmlText: string): string | null => {
     for (const node of textNodes) {
         const content = node.textContent ?? "";
         if (content.trim().length > 0) {
+            if (includeTimestamps) {
+                const startAttr = node.getAttribute("start");
+                const startSeconds = startAttr !== null ? Number.parseFloat(startAttr) : Number.NaN;
+                if (Number.isFinite(startSeconds)) {
+                    segments.push(`${formatTimestampSeconds(startSeconds)} ${content}`);
+                    continue;
+                }
+            }
             segments.push(content);
         }
     }
 
-    const formatted = formatTranscriptSegments(segments);
+    const formatted = formatTranscriptSegments(segments, { includeTimestamps });
     return formatted.length > 0 ? formatted : null;
 };
 
@@ -465,7 +557,10 @@ const extractVideoTitle = (doc: Document): string => {
     return docTitle.length > 0 ? docTitle : "video";
 };
 
-const fetchCaptionTrackTranscript = async (track: CaptionTrack): Promise<string | null> => {
+const fetchCaptionTrackTranscript = async (
+    track: CaptionTrack,
+    includeTimestamps = false,
+): Promise<string | null> => {
     const json3Url = new URL(track.baseUrl, window.location.origin);
     json3Url.searchParams.set("fmt", "json3");
 
@@ -473,7 +568,7 @@ const fetchCaptionTrackTranscript = async (track: CaptionTrack): Promise<string 
         const jsonResponse = await fetch(json3Url.toString(), { credentials: "same-origin" });
         if (jsonResponse.ok) {
             const payload: unknown = await jsonResponse.json();
-            const parsedJson3 = parseJson3Transcript(payload);
+            const parsedJson3 = parseJson3Transcript(payload, includeTimestamps);
             if (parsedJson3) {
                 return parsedJson3;
             }
@@ -490,7 +585,7 @@ const fetchCaptionTrackTranscript = async (track: CaptionTrack): Promise<string 
     }
 
     const xmlText = await xmlResponse.text();
-    return parseXmlTranscript(xmlText);
+    return parseXmlTranscript(xmlText, includeTimestamps);
 };
 
 const readTextRuns = (value: unknown): string => {
@@ -516,7 +611,10 @@ const readTextRuns = (value: unknown): string => {
     return text;
 };
 
-export const parseInnertubeTranscript = (payload: unknown): string | null => {
+export const parseInnertubeTranscript = (
+    payload: unknown,
+    includeTimestamps = false,
+): string | null => {
     if (typeof payload !== "object" || payload === null) {
         return null;
     }
@@ -539,18 +637,44 @@ export const parseInnertubeTranscript = (payload: unknown): string | null => {
 
         const record = node as Record<string, unknown>;
         if (typeof record.transcriptSegmentRenderer === "object" && record.transcriptSegmentRenderer !== null) {
-            const snippet = (record.transcriptSegmentRenderer as { snippet?: unknown }).snippet;
-            const text = readTextRuns(snippet);
+            const renderer = record.transcriptSegmentRenderer as {
+                snippet?: unknown;
+                startOffsetText?: unknown;
+                startMs?: unknown;
+            };
+            const text = readTextRuns(renderer.snippet);
             if (text.trim().length > 0) {
+                if (includeTimestamps) {
+                    const offsetText = readTextRuns(renderer.startOffsetText).trim();
+                    if (offsetText.length > 0) {
+                        segments.push(`${offsetText} ${text}`);
+                        return;
+                    }
+                    const startMs = Number(renderer.startMs);
+                    if (Number.isFinite(startMs)) {
+                        segments.push(`${formatTimestampMs(startMs)} ${text}`);
+                        return;
+                    }
+                }
                 segments.push(text);
             }
             return;
         }
 
         if (typeof record.transcriptCueRenderer === "object" && record.transcriptCueRenderer !== null) {
-            const cue = (record.transcriptCueRenderer as { cue?: unknown }).cue;
-            const text = readTextRuns(cue);
+            const renderer = record.transcriptCueRenderer as {
+                cue?: unknown;
+                timeOffsetMs?: unknown;
+            };
+            const text = readTextRuns(renderer.cue);
             if (text.trim().length > 0) {
+                if (includeTimestamps) {
+                    const timeOffsetMs = Number(renderer.timeOffsetMs);
+                    if (Number.isFinite(timeOffsetMs)) {
+                        segments.push(`${formatTimestampMs(timeOffsetMs)} ${text}`);
+                        return;
+                    }
+                }
                 segments.push(text);
             }
             return;
@@ -562,7 +686,7 @@ export const parseInnertubeTranscript = (payload: unknown): string | null => {
     };
 
     visit(payload);
-    const formatted = formatTranscriptSegments(segments);
+    const formatted = formatTranscriptSegments(segments, { includeTimestamps });
     return formatted.length > 0 ? formatted : null;
 };
 
@@ -599,7 +723,9 @@ const findVisibleTranscriptPanels = (doc: Document): Element[] =>
         (panel) => panel.getAttribute("visibility") !== "ENGAGEMENT_PANEL_VISIBILITY_HIDDEN",
     );
 
-const extractTranscriptViaAutoOpen = async (): Promise<string | null> => {
+const extractTranscriptViaAutoOpen = async (
+    includeTimestamps = false,
+): Promise<string | null> => {
     const previouslyVisiblePanels = new Set(findVisibleTranscriptPanels(document));
     let transcriptButton = querySelectorAllDeep(
         document,
@@ -648,13 +774,13 @@ const extractTranscriptViaAutoOpen = async (): Promise<string | null> => {
         transcriptButton.click();
         const deadline = Date.now() + 4000;
         while (Date.now() < deadline) {
-            const text = extractTranscriptFromDom(document);
+            const text = extractTranscriptFromDom(document, includeTimestamps);
             if (text) {
                 return text;
             }
             await waitMs(50);
         }
-        return extractTranscriptFromDom(document);
+        return extractTranscriptFromDom(document, includeTimestamps);
     } finally {
         for (const panel of findVisibleTranscriptPanels(document)) {
             if (!previouslyVisiblePanels.has(panel)) {
@@ -676,7 +802,10 @@ const extractTranscriptViaAutoOpen = async (): Promise<string | null> => {
     }
 };
 
-const fetchInnertubeTranscript = async (html: string): Promise<string | null> => {
+const fetchInnertubeTranscript = async (
+    html: string,
+    includeTimestamps = false,
+): Promise<string | null> => {
     const config = extractInnertubeTranscriptConfig(html);
     if (!config) {
         return null;
@@ -705,20 +834,23 @@ const fetchInnertubeTranscript = async (html: string): Promise<string | null> =>
             return null;
         }
         const payload: unknown = await response.json();
-        return parseInnertubeTranscript(payload);
+        return parseInnertubeTranscript(payload, includeTimestamps);
     } catch {
         return null;
     }
 };
 
-export const extractCurrentVideoTranscript = async (): Promise<TranscriptExtractionResult> => {
+export const extractCurrentVideoTranscript = async (
+    options: ExtractVideoTranscriptOptions = {},
+): Promise<TranscriptExtractionResult> => {
+    const includeTimestamps = Boolean(options.includeTimestamps);
     const videoId = extractVideoIdFromLocation(window.location);
     if (!videoId) {
         return { ok: false, reason: "not-watch-page" };
     }
 
     const title = extractVideoTitle(document);
-    const domTranscript = extractTranscriptFromDom(document);
+    const domTranscript = extractTranscriptFromDom(document, includeTimestamps);
     if (domTranscript) {
         return { ok: true, text: domTranscript, title };
     }
@@ -732,13 +864,13 @@ export const extractCurrentVideoTranscript = async (): Promise<TranscriptExtract
             const html = await watchResponse.text();
             const htmlTracks = rankCaptionTracks(extractCaptionTracksFromHtml(html), pageLang);
             for (const track of htmlTracks) {
-                const text = await fetchCaptionTrackTranscript(track);
+                const text = await fetchCaptionTrackTranscript(track, includeTimestamps);
                 if (text) {
                     return { ok: true, text, title };
                 }
             }
 
-            const innertubeText = await fetchInnertubeTranscript(html);
+            const innertubeText = await fetchInnertubeTranscript(html, includeTimestamps);
             if (innertubeText) {
                 return { ok: true, text: innertubeText, title };
             }
@@ -747,7 +879,7 @@ export const extractCurrentVideoTranscript = async (): Promise<TranscriptExtract
         // Fall through to silent UI extraction fallback.
     }
 
-    const autoOpenedText = await extractTranscriptViaAutoOpen();
+    const autoOpenedText = await extractTranscriptViaAutoOpen(includeTimestamps);
     if (autoOpenedText) {
         return { ok: true, text: autoOpenedText, title };
     }

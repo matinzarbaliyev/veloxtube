@@ -530,7 +530,10 @@ const onRuntimeMessage: Parameters<typeof browser.runtime.onMessage.addListener>
         message !== null &&
         (message as { type?: unknown }).type === EXTRACT_VIDEO_TRANSCRIPT_MESSAGE
     ) {
-        return extractCurrentVideoTranscript();
+        const includeTimestamps = Boolean(
+            (message as { includeTimestamps?: unknown }).includeTimestamps,
+        );
+        return extractCurrentVideoTranscript({ includeTimestamps });
     }
     return undefined;
 };
