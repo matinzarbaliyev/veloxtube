@@ -151,6 +151,9 @@ During that day, exntension is finally being approved!!!
 ## 31 December 2026
 - **Mode Manager & Editor Enhancements** — Adds mode drift detection with quick **Update** / **Save as New Mode** actions, mode card summaries, `Modified` badges, **Use** / **Duplicate** / custom reordering controls, searchable and collapsible Mode Editor sections with **Active only** filtering, numeric `−` / `+` steppers, **Use Current**, and **Saved**ю 
 
+## 1 January 2027
+- **Transcript Settings** — Now users can configure how they want to see the transcript.
+
 ## Status
 - Sidebar related scripts: ✅
 - Video page related scripts: ✅
