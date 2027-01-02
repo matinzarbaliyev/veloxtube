@@ -1,5 +1,10 @@
 import { AUTO_UPDATE_DEFAULT, AUTO_UPDATE_KEY } from "../shared/autoUpdateKeys";
 import {
+    DEFAULT_VIEW_COUNT,
+    MAX_VIEW_COUNT,
+    parseViewCountInput,
+} from "../content/shared/viewCount";
+import {
     TRANSCRIPT_SETTINGS_KEY,
     sanitizeTranscriptSettings,
     type TranscriptSettings,
@@ -57,9 +62,13 @@ const HOME_VIDEO_LIMIT_KEY = "homeVideoLimit" as const;
 const HOME_MIN_DURATION_KEY = "homeMinDuration" as const;
 const HOME_MAX_DURATION_KEY = "homeMaxDuration" as const;
 const HOME_MIN_DURATION_DEFAULT = 12;
+const HOME_MIN_VIEWS_KEY = "homeMinViews" as const;
+const HOME_MAX_VIEWS_KEY = "homeMaxViews" as const;
 const SEARCH_MIN_DURATION_KEY = "searchMinDuration" as const;
 const SEARCH_MAX_DURATION_KEY = "searchMaxDuration" as const;
 const SEARCH_MIN_DURATION_DEFAULT = 12;
+const SEARCH_MIN_VIEWS_KEY = "searchMinViews" as const;
+const SEARCH_MAX_VIEWS_KEY = "searchMaxViews" as const;
 const VIDEO_RELATED_LIMIT_KEY = "videoRelatedLimit" as const;
 const VIDEO_LIMIT_DEFAULT = 0;
 const VIDEO_LIMIT_MAX = 999;
@@ -92,8 +101,12 @@ export const SETTINGS_STORAGE_KEYS = [
     HOME_VIDEO_LIMIT_KEY,
     HOME_MIN_DURATION_KEY,
     HOME_MAX_DURATION_KEY,
+    HOME_MIN_VIEWS_KEY,
+    HOME_MAX_VIEWS_KEY,
     SEARCH_MIN_DURATION_KEY,
     SEARCH_MAX_DURATION_KEY,
+    SEARCH_MIN_VIEWS_KEY,
+    SEARCH_MAX_VIEWS_KEY,
     VIDEO_RELATED_LIMIT_KEY,
     VIDEO_PLAYBACK_SPEED_KEY,
     HOME_BLUR_STRENGTH_KEY,
@@ -112,8 +125,12 @@ export type VeloxTubeSettings = {
     readonly [HOME_VIDEO_LIMIT_KEY]: number;
     readonly [HOME_MIN_DURATION_KEY]: number;
     readonly [HOME_MAX_DURATION_KEY]: number;
+    readonly [HOME_MIN_VIEWS_KEY]: number;
+    readonly [HOME_MAX_VIEWS_KEY]: number;
     readonly [SEARCH_MIN_DURATION_KEY]: number;
     readonly [SEARCH_MAX_DURATION_KEY]: number;
+    readonly [SEARCH_MIN_VIEWS_KEY]: number;
+    readonly [SEARCH_MAX_VIEWS_KEY]: number;
     readonly [VIDEO_RELATED_LIMIT_KEY]: number;
     readonly [VIDEO_PLAYBACK_SPEED_KEY]: number;
     readonly [HOME_BLUR_STRENGTH_KEY]: number;
@@ -228,6 +245,18 @@ const sanitizeMaxDurationForMin = (minDuration: number, rawMaxDuration: number):
     return rawMaxDuration;
 };
 
+const sanitizeMaxViewsForMin = (minViews: number, rawMaxViews: number): number => {
+    if (
+        minViews > DEFAULT_VIEW_COUNT &&
+        rawMaxViews > DEFAULT_VIEW_COUNT &&
+        rawMaxViews <= minViews
+    ) {
+        return minViews >= MAX_VIEW_COUNT ? DEFAULT_VIEW_COUNT : minViews + 1;
+    }
+
+    return rawMaxViews;
+};
+
 export const sanitizeSettings = (raw: Record<string, unknown>): VeloxTubeSettings => {
     const booleans = sanitizeBooleanSettings(raw);
     const rawTheme = raw[THEME_KEY];
@@ -248,6 +277,16 @@ export const sanitizeSettings = (raw: Record<string, unknown>): VeloxTubeSetting
         searchMinDuration,
         normalizeVideoLimit(raw[SEARCH_MAX_DURATION_KEY]),
     );
+    const homeMinViews = parseViewCountInput(raw[HOME_MIN_VIEWS_KEY]);
+    const homeMaxViews = sanitizeMaxViewsForMin(
+        homeMinViews,
+        parseViewCountInput(raw[HOME_MAX_VIEWS_KEY]),
+    );
+    const searchMinViews = parseViewCountInput(raw[SEARCH_MIN_VIEWS_KEY]);
+    const searchMaxViews = sanitizeMaxViewsForMin(
+        searchMinViews,
+        parseViewCountInput(raw[SEARCH_MAX_VIEWS_KEY]),
+    );
 
     const configurationModeProfiles = sanitizeSavedModeProfiles(
         raw[CONFIGURATION_MODE_PROFILES_KEY],
@@ -260,8 +299,12 @@ export const sanitizeSettings = (raw: Record<string, unknown>): VeloxTubeSetting
         [HOME_VIDEO_LIMIT_KEY]: normalizeVideoLimit(raw[HOME_VIDEO_LIMIT_KEY]),
         [HOME_MIN_DURATION_KEY]: homeMinDuration,
         [HOME_MAX_DURATION_KEY]: homeMaxDuration,
+        [HOME_MIN_VIEWS_KEY]: homeMinViews,
+        [HOME_MAX_VIEWS_KEY]: homeMaxViews,
         [SEARCH_MIN_DURATION_KEY]: searchMinDuration,
         [SEARCH_MAX_DURATION_KEY]: searchMaxDuration,
+        [SEARCH_MIN_VIEWS_KEY]: searchMinViews,
+        [SEARCH_MAX_VIEWS_KEY]: searchMaxViews,
         [VIDEO_RELATED_LIMIT_KEY]: normalizeVideoLimit(raw[VIDEO_RELATED_LIMIT_KEY]),
         [VIDEO_PLAYBACK_SPEED_KEY]: normalizeVideoSpeed(raw[VIDEO_PLAYBACK_SPEED_KEY]),
         [HOME_BLUR_STRENGTH_KEY]: normalizeBlurStrength(raw[HOME_BLUR_STRENGTH_KEY]),

@@ -1,3 +1,9 @@
+import {
+    DEFAULT_VIEW_COUNT,
+    MAX_VIEW_COUNT,
+    formatViewCountCompact,
+    parseViewCountInput,
+} from "../content/shared/viewCount";
 import { AUTO_UPDATE_DEFAULT, AUTO_UPDATE_KEY } from "../shared/autoUpdateKeys";
 import {
     EXTRACT_VIDEO_TRANSCRIPT_MESSAGE,
@@ -81,12 +87,14 @@ const KEYS = [
     "homeSubscriptionsButtonEnabled",
     "homeYoutubePlayablesEnabled",
     "homeTopicBarEnabled",
+    "homeSortByViewsEnabled",
     "searchShortsEnabled",
     "searchTopicBarEnabled",
     "searchChannelsEnabled",
     "searchAIGeneratedSummariesEnabled",
     "searchGrayscaleThumbnailsEnabled",
     "searchBlurThumbnailsEnabled",
+    "searchSortByViewsEnabled",
     "sidebarShortsEnabled",
     "sidebarFooterEnabled",
     "topLogoEnabled",
@@ -140,9 +148,13 @@ const HOME_VIDEO_LIMIT_KEY = "homeVideoLimit" as const;
 const HOME_MIN_DURATION_KEY = "homeMinDuration" as const;
 const HOME_MAX_DURATION_KEY = "homeMaxDuration" as const;
 const HOME_MIN_DURATION_DEFAULT = 12;
+const HOME_MIN_VIEWS_KEY = "homeMinViews" as const;
+const HOME_MAX_VIEWS_KEY = "homeMaxViews" as const;
 const SEARCH_MIN_DURATION_KEY = "searchMinDuration" as const;
 const SEARCH_MAX_DURATION_KEY = "searchMaxDuration" as const;
 const SEARCH_MIN_DURATION_DEFAULT = 12;
+const SEARCH_MIN_VIEWS_KEY = "searchMinViews" as const;
+const SEARCH_MAX_VIEWS_KEY = "searchMaxViews" as const;
 const VIDEO_RELATED_LIMIT_KEY = "videoRelatedLimit" as const;
 const VIDEO_LIMIT_DEFAULT = 0;
 const VIDEO_LIMIT_MAX = 999;
@@ -237,12 +249,14 @@ const DEFAULTS: Record<Key, boolean> = {
     homeSubscriptionsButtonEnabled: false,
     homeYoutubePlayablesEnabled: false,
     homeTopicBarEnabled: false,
+    homeSortByViewsEnabled: false,
     searchShortsEnabled: false,
     searchTopicBarEnabled: false,
     searchChannelsEnabled: false,
     searchAIGeneratedSummariesEnabled: false,
     searchGrayscaleThumbnailsEnabled: false,
     searchBlurThumbnailsEnabled: false,
+    searchSortByViewsEnabled: false,
     sidebarShortsEnabled: false,
     sidebarFooterEnabled: false,
     topLogoEnabled: false,
@@ -352,17 +366,19 @@ const collectCurrentModeSnapshot = (): ModeProfileSnapshot => {
         homeVideoLimit: normalizeVideoLimit(getInput(HOME_VIDEO_LIMIT_KEY).value),
         homeMinDuration: normalizeVideoLimit(getInput(HOME_MIN_DURATION_KEY).value),
         homeMaxDuration: normalizeVideoLimit(getInput(HOME_MAX_DURATION_KEY).value),
+        homeMinViews: parseViewCountInput(getInput(HOME_MIN_VIEWS_KEY).value),
+        homeMaxViews: parseViewCountInput(getInput(HOME_MAX_VIEWS_KEY).value),
         searchMinDuration: normalizeVideoLimit(getInput(SEARCH_MIN_DURATION_KEY).value),
         searchMaxDuration: normalizeVideoLimit(getInput(SEARCH_MAX_DURATION_KEY).value),
+        searchMinViews: parseViewCountInput(getInput(SEARCH_MIN_VIEWS_KEY).value),
+        searchMaxViews: parseViewCountInput(getInput(SEARCH_MAX_VIEWS_KEY).value),
         videoRelatedLimit: normalizeVideoLimit(getInput(VIDEO_RELATED_LIMIT_KEY).value),
         videoPlaybackSpeed: normalizeVideoSpeed(getInput(VIDEO_PLAYBACK_SPEED_KEY).value),
         homeBlurThumbnailsStrength: normalizeBlurStrength(getInput(HOME_BLUR_STRENGTH_KEY).value),
         searchBlurThumbnailsStrength: normalizeBlurStrength(
             getInput(SEARCH_BLUR_STRENGTH_KEY).value,
         ),
-        videoBlurThumbnailsStrength: normalizeBlurStrength(
-            getInput(VIDEO_BLUR_STRENGTH_KEY).value,
-        ),
+        videoBlurThumbnailsStrength: normalizeBlurStrength(getInput(VIDEO_BLUR_STRENGTH_KEY).value),
     };
 };
 
@@ -915,6 +931,224 @@ const { minStepper: searchMinDurationStepper, maxStepper: searchMaxDurationStepp
         maxIncreaseId: "searchMaxDurationIncrease",
     });
 
+const stepUpViewCount = (current: number): number => {
+    const step =
+        current < 1_000
+            ? 100
+            : current < 10_000
+              ? 500
+              : current < 100_000
+                ? 10_000
+                : current < 1_000_000
+                  ? 100_000
+                  : 1_000_000;
+    return Math.min(MAX_VIEW_COUNT, current + step);
+};
+
+const stepDownViewCount = (current: number): number => {
+    if (current <= DEFAULT_VIEW_COUNT) {
+        return DEFAULT_VIEW_COUNT;
+    }
+
+    const step =
+        current <= 1_000
+            ? 100
+            : current <= 10_000
+              ? 500
+              : current <= 100_000
+                ? 10_000
+                : current <= 1_000_000
+                  ? 100_000
+                  : 1_000_000;
+    return Math.max(DEFAULT_VIEW_COUNT, current - step);
+};
+
+const resolveMinRequiredMaxViews = (minViews: number): number =>
+    minViews >= MAX_VIEW_COUNT ? DEFAULT_VIEW_COUNT : minViews + 1;
+
+interface ViewCountStepperConfig {
+    readonly input: HTMLInputElement;
+    readonly decreaseButton: HTMLButtonElement;
+    readonly increaseButton: HTMLButtonElement;
+    readonly loadValue: () => Promise<unknown>;
+    readonly saveValue: (nextValue: number) => Promise<void>;
+    readonly clampInput?: (nextValue: number) => number;
+    readonly stepUp?: (currentValue: number) => number;
+    readonly stepDown?: (currentValue: number) => number;
+    readonly onHydrate?: (value: number) => void;
+    readonly onCommit?: (value: number) => void;
+}
+
+const bindViewCountStepper = (config: ViewCountStepperConfig) => {
+    let currentViews = DEFAULT_VIEW_COUNT;
+
+    const renderViews = (value: number): void => {
+        currentViews = value;
+        config.input.value = formatViewCountCompact(value);
+        config.decreaseButton.disabled = value <= DEFAULT_VIEW_COUNT;
+        config.increaseButton.disabled = value >= MAX_VIEW_COUNT;
+    };
+
+    const hydrate = (storedValue: unknown): void => {
+        const parsed = parseViewCountInput(storedValue);
+        const clamped = config.clampInput ? config.clampInput(parsed) : parsed;
+        renderViews(clamped);
+        config.onHydrate?.(clamped);
+    };
+
+    const persistViews = (nextValue: number): void => {
+        currentViews = nextValue;
+        config.decreaseButton.disabled = nextValue <= DEFAULT_VIEW_COUNT;
+        config.increaseButton.disabled = nextValue >= MAX_VIEW_COUNT;
+        void config.saveValue(nextValue);
+    };
+
+    const commitViews = (nextValue: number): void => {
+        const clamped = config.clampInput ? config.clampInput(nextValue) : nextValue;
+        renderViews(clamped);
+        persistViews(clamped);
+        config.onCommit?.(clamped);
+    };
+
+    const commitFromInput = (): void => {
+        commitViews(parseViewCountInput(config.input.value));
+    };
+
+    renderViews(currentViews);
+
+    void config.loadValue().then((storedValue) => {
+        hydrate(storedValue);
+        updateModeDriftIndicator();
+    });
+
+    config.decreaseButton.addEventListener("click", () => {
+        const nextValue = config.stepDown
+            ? config.stepDown(currentViews)
+            : stepDownViewCount(currentViews);
+        commitViews(nextValue);
+    });
+
+    config.increaseButton.addEventListener("click", () => {
+        const nextValue = config.stepUp
+            ? config.stepUp(currentViews)
+            : stepUpViewCount(currentViews);
+        commitViews(nextValue);
+    });
+
+    config.input.addEventListener("focus", () => {
+        config.input.value = currentViews > DEFAULT_VIEW_COUNT ? String(currentViews) : "";
+        config.input.select();
+    });
+
+    config.input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            commitFromInput();
+        }
+    });
+
+    config.input.addEventListener("change", commitFromInput);
+    config.input.addEventListener("blur", commitFromInput);
+
+    return { hydrate, commit: commitViews };
+};
+
+interface ViewCountRangeStepperConfig {
+    readonly minKey: string;
+    readonly maxKey: string;
+    readonly minDecreaseId: string;
+    readonly minIncreaseId: string;
+    readonly maxDecreaseId: string;
+    readonly maxIncreaseId: string;
+}
+
+const bindViewCountRangeSteppers = (config: ViewCountRangeStepperConfig) => {
+    let currentMin = DEFAULT_VIEW_COUNT;
+    let currentMax = DEFAULT_VIEW_COUNT;
+
+    const clampMaxViewsToMin = (nextMax: number): number => {
+        const clamped =
+            nextMax > DEFAULT_VIEW_COUNT && currentMin > DEFAULT_VIEW_COUNT && nextMax <= currentMin
+                ? resolveMinRequiredMaxViews(currentMin)
+                : nextMax;
+        currentMax = clamped;
+        return clamped;
+    };
+
+    const minStepper = bindViewCountStepper({
+        input: getInput(config.minKey),
+        decreaseButton: getButton(config.minDecreaseId),
+        increaseButton: getButton(config.minIncreaseId),
+        loadValue: () =>
+            browser.storage.local.get([config.minKey]).then((stored) => stored[config.minKey]),
+        saveValue: (nextValue) => saveNumericSetting(config.minKey, nextValue),
+        onHydrate: (value) => {
+            currentMin = value;
+        },
+        onCommit: (nextMin) => {
+            currentMin = nextMin;
+            if (
+                nextMin > DEFAULT_VIEW_COUNT &&
+                currentMax > DEFAULT_VIEW_COUNT &&
+                currentMax <= nextMin
+            ) {
+                maxStepper.commit(resolveMinRequiredMaxViews(nextMin));
+            }
+        },
+    });
+
+    const maxStepper = bindViewCountStepper({
+        input: getInput(config.maxKey),
+        decreaseButton: getButton(config.maxDecreaseId),
+        increaseButton: getButton(config.maxIncreaseId),
+        loadValue: () =>
+            browser.storage.local.get([config.minKey, config.maxKey]).then((stored) => {
+                currentMin = parseViewCountInput(stored[config.minKey]);
+                return stored[config.maxKey];
+            }),
+        saveValue: (nextValue) => saveNumericSetting(config.maxKey, nextValue),
+        clampInput: clampMaxViewsToMin,
+        stepUp: (currentMaxVal) =>
+            currentMaxVal === DEFAULT_VIEW_COUNT && currentMin > DEFAULT_VIEW_COUNT
+                ? Math.max(resolveMinRequiredMaxViews(currentMin), stepUpViewCount(currentMin))
+                : stepUpViewCount(currentMaxVal),
+        stepDown: (currentMaxVal) => {
+            const stepped = stepDownViewCount(currentMaxVal);
+            return currentMin > DEFAULT_VIEW_COUNT && stepped <= currentMin
+                ? DEFAULT_VIEW_COUNT
+                : stepped;
+        },
+        onHydrate: (value) => {
+            currentMax = value;
+        },
+        onCommit: (nextMax) => {
+            currentMax = nextMax;
+        },
+    });
+
+    return { minStepper, maxStepper };
+};
+
+const { minStepper: homeMinViewsStepper, maxStepper: homeMaxViewsStepper } =
+    bindViewCountRangeSteppers({
+        minKey: HOME_MIN_VIEWS_KEY,
+        maxKey: HOME_MAX_VIEWS_KEY,
+        minDecreaseId: "homeMinViewsDecrease",
+        minIncreaseId: "homeMinViewsIncrease",
+        maxDecreaseId: "homeMaxViewsDecrease",
+        maxIncreaseId: "homeMaxViewsIncrease",
+    });
+
+const { minStepper: searchMinViewsStepper, maxStepper: searchMaxViewsStepper } =
+    bindViewCountRangeSteppers({
+        minKey: SEARCH_MIN_VIEWS_KEY,
+        maxKey: SEARCH_MAX_VIEWS_KEY,
+        minDecreaseId: "searchMinViewsDecrease",
+        minIncreaseId: "searchMinViewsIncrease",
+        maxDecreaseId: "searchMaxViewsDecrease",
+        maxIncreaseId: "searchMaxViewsIncrease",
+    });
+
 const videoRelatedLimitStepper = bindVideoLimitStepper({
     input: getInput(VIDEO_RELATED_LIMIT_KEY),
     decreaseButton: getButton("videoRelatedLimitDecrease"),
@@ -1174,8 +1408,12 @@ const applyModeSnapshotToUi = (snapshot: ModeProfileSnapshot): void => {
     homeVideoLimitStepper.hydrate(snapshot.homeVideoLimit);
     homeMinDurationStepper.hydrate(snapshot.homeMinDuration);
     homeMaxDurationStepper.hydrate(snapshot.homeMaxDuration);
+    homeMinViewsStepper.hydrate(snapshot.homeMinViews);
+    homeMaxViewsStepper.hydrate(snapshot.homeMaxViews);
     searchMinDurationStepper.hydrate(snapshot.searchMinDuration);
     searchMaxDurationStepper.hydrate(snapshot.searchMaxDuration);
+    searchMinViewsStepper.hydrate(snapshot.searchMinViews);
+    searchMaxViewsStepper.hydrate(snapshot.searchMaxViews);
     videoRelatedLimitStepper.hydrate(snapshot.videoRelatedLimit);
     videoSpeedStepper.hydrate(snapshot.videoPlaybackSpeed);
     homeBlurStrengthInput.hydrate(snapshot.homeBlurThumbnailsStrength);
@@ -1354,8 +1592,12 @@ const applyImportedSettings = (imported: VeloxTubeSettings): void => {
     homeVideoLimitStepper.hydrate(imported.homeVideoLimit);
     homeMinDurationStepper.hydrate(imported.homeMinDuration);
     homeMaxDurationStepper.hydrate(imported.homeMaxDuration);
+    homeMinViewsStepper.hydrate(imported.homeMinViews);
+    homeMaxViewsStepper.hydrate(imported.homeMaxViews);
     searchMinDurationStepper.hydrate(imported.searchMinDuration);
     searchMaxDurationStepper.hydrate(imported.searchMaxDuration);
+    searchMinViewsStepper.hydrate(imported.searchMinViews);
+    searchMaxViewsStepper.hydrate(imported.searchMaxViews);
     videoRelatedLimitStepper.hydrate(imported.videoRelatedLimit);
     videoSpeedStepper.hydrate(imported.videoPlaybackSpeed);
     homeBlurStrengthInput.hydrate(imported.homeBlurThumbnailsStrength);
@@ -1656,8 +1898,12 @@ type EditorNumericKey =
     | "homeVideoLimit"
     | "homeMinDuration"
     | "homeMaxDuration"
+    | "homeMinViews"
+    | "homeMaxViews"
     | "searchMinDuration"
     | "searchMaxDuration"
+    | "searchMinViews"
+    | "searchMaxViews"
     | "videoRelatedLimit"
     | "homeBlurThumbnailsStrength"
     | "searchBlurThumbnailsStrength"
@@ -1668,7 +1914,14 @@ interface EditorSectionConfig {
     readonly toggles: readonly FeatureToggleKey[];
     readonly numbers: ReadonlyArray<{
         readonly key: EditorNumericKey;
-        readonly labelType: "videoSpeed" | "maxVideos" | "minMinutes" | "maxMinutes" | "blur";
+        readonly labelType:
+            | "videoSpeed"
+            | "maxVideos"
+            | "minMinutes"
+            | "maxMinutes"
+            | "minViews"
+            | "maxViews"
+            | "blur";
         readonly min: number;
         readonly max: number;
         readonly step: number;
@@ -1703,11 +1956,14 @@ const EDITOR_SECTIONS: ReadonlyArray<EditorSectionConfig> = [
             "homeSubscriptionsButtonEnabled",
             "homeYoutubeFeaturedEnabled",
             "homeYoutubePlayablesEnabled",
+            "homeSortByViewsEnabled",
         ],
         numbers: [
             { key: "homeVideoLimit", labelType: "maxVideos", min: 0, max: 999, step: 1 },
             { key: "homeMinDuration", labelType: "minMinutes", min: 0, max: 999, step: 1 },
             { key: "homeMaxDuration", labelType: "maxMinutes", min: 0, max: 999, step: 1 },
+            { key: "homeMinViews", labelType: "minViews", min: 0, max: MAX_VIEW_COUNT, step: 100 },
+            { key: "homeMaxViews", labelType: "maxViews", min: 0, max: MAX_VIEW_COUNT, step: 100 },
             { key: "homeBlurThumbnailsStrength", labelType: "blur", min: 1, max: 50, step: 1 },
         ],
     },
@@ -1720,10 +1976,25 @@ const EDITOR_SECTIONS: ReadonlyArray<EditorSectionConfig> = [
             "searchAIGeneratedSummariesEnabled",
             "searchGrayscaleThumbnailsEnabled",
             "searchBlurThumbnailsEnabled",
+            "searchSortByViewsEnabled",
         ],
         numbers: [
             { key: "searchMinDuration", labelType: "minMinutes", min: 0, max: 999, step: 1 },
             { key: "searchMaxDuration", labelType: "maxMinutes", min: 0, max: 999, step: 1 },
+            {
+                key: "searchMinViews",
+                labelType: "minViews",
+                min: 0,
+                max: MAX_VIEW_COUNT,
+                step: 100,
+            },
+            {
+                key: "searchMaxViews",
+                labelType: "maxViews",
+                min: 0,
+                max: MAX_VIEW_COUNT,
+                step: 100,
+            },
             { key: "searchBlurThumbnailsStrength", labelType: "blur", min: 1, max: 50, step: 1 },
         ],
     },
@@ -1967,8 +2238,7 @@ const bindModeManager = (): void => {
 
             const kindBadge = document.createElement("span");
             kindBadge.className = "mode-badge";
-            kindBadge.textContent =
-                mode.kind === "custom" ? ui.customBadge : ui.builtinBadge;
+            kindBadge.textContent = mode.kind === "custom" ? ui.customBadge : ui.builtinBadge;
             titleRow.appendChild(kindBadge);
 
             if (
@@ -2084,7 +2354,8 @@ const bindModeManager = (): void => {
                     moveDownButton.setAttribute("aria-label", ui.moveModeDownLabel);
                     moveDownButton.setAttribute("title", ui.moveModeDownLabel);
                     moveDownButton.textContent = "↓";
-                    moveDownButton.disabled = customIndex === -1 || customIndex >= customModeCount - 1;
+                    moveDownButton.disabled =
+                        customIndex === -1 || customIndex >= customModeCount - 1;
                     moveDownButton.addEventListener("click", () => {
                         savedModeProfiles = moveCustomMode(savedModeProfiles, mode.id, "down");
                         void browser.storage.local.set({
@@ -2110,9 +2381,7 @@ const bindModeManager = (): void => {
                         pendingDeleteListModeId = mode.id;
                         renderModeList();
                         modeListContainer
-                            .querySelector<HTMLButtonElement>(
-                                `[data-mode-delete="${mode.id}"]`,
-                            )
+                            .querySelector<HTMLButtonElement>(`[data-mode-delete="${mode.id}"]`)
                             ?.focus();
                         return;
                     }
@@ -2223,7 +2492,9 @@ const bindModeManager = (): void => {
         const query = modeEditorSearchInput.value.trim().toLowerCase();
         let anyGroupVisible = false;
 
-        for (const group of modeEditorControls.querySelectorAll<HTMLElement>(".mode-editor-group")) {
+        for (const group of modeEditorControls.querySelectorAll<HTMLElement>(
+            ".mode-editor-group",
+        )) {
             let groupHasVisibleRow = false;
             const sectionLabel = group.getAttribute("data-editor-section-label") ?? "";
 
@@ -2282,6 +2553,10 @@ const bindModeManager = (): void => {
                     return dict.ui.minMinutes;
                 case "maxMinutes":
                     return dict.ui.maxMinutes;
+                case "minViews":
+                    return dict.ui.minViews;
+                case "maxViews":
+                    return dict.ui.maxViews;
                 case "blur":
                     return dict.ui.blurStrengthLabel;
             }
@@ -2359,10 +2634,16 @@ const bindModeManager = (): void => {
                 const input = document.createElement("input");
                 input.id = inputId;
                 input.className = "limit-input";
-                input.type = "number";
-                input.min = String(numConfig.min);
-                input.max = String(numConfig.max);
-                input.step = String(numConfig.step);
+                const isViewCountField =
+                    numConfig.labelType === "minViews" || numConfig.labelType === "maxViews";
+                input.type = isViewCountField ? "text" : "number";
+                if (isViewCountField) {
+                    input.inputMode = "decimal";
+                } else {
+                    input.min = String(numConfig.min);
+                    input.max = String(numConfig.max);
+                    input.step = String(numConfig.step);
+                }
                 input.placeholder =
                     numConfig.labelType === "blur" ? "8" : dict.ui.maxVideosOffPlaceholder;
                 input.setAttribute("data-editor-number", numConfig.key);
@@ -2374,9 +2655,27 @@ const bindModeManager = (): void => {
                 increaseButton.setAttribute("data-editor-increase", numConfig.key);
                 increaseButton.setAttribute("aria-label", `${labelText} +`);
 
+                const formatEditorNumericValue = (key: EditorNumericKey, value: number): string => {
+                    if (
+                        key === "homeBlurThumbnailsStrength" ||
+                        key === "searchBlurThumbnailsStrength" ||
+                        key === "videoBlurThumbnailsStrength"
+                    ) {
+                        return String(value);
+                    }
+                    if (
+                        key === "homeMinViews" ||
+                        key === "homeMaxViews" ||
+                        key === "searchMinViews" ||
+                        key === "searchMaxViews"
+                    ) {
+                        return formatViewCountCompact(value);
+                    }
+                    return value > 0 ? String(value) : "";
+                };
+
                 const renderNumericControl = (value: number): void => {
-                    input.value =
-                        numConfig.labelType === "blur" || value > 0 ? String(value) : "";
+                    input.value = formatEditorNumericValue(numConfig.key, value);
                     const minBound = numConfig.labelType === "blur" ? BLUR_STRENGTH_MIN : 0;
                     decreaseButton.disabled = value <= minBound;
                     increaseButton.disabled = value >= numConfig.max;
@@ -2390,8 +2689,7 @@ const bindModeManager = (): void => {
                         "[data-editor-number]",
                     )) {
                         const key = numInput.getAttribute("data-editor-number") as
-                            | EditorSectionConfig["numbers"][number]["key"]
-                            | null;
+                            EditorSectionConfig["numbers"][number]["key"] | null;
                         if (!key) {
                             continue;
                         }
@@ -2400,7 +2698,12 @@ const bindModeManager = (): void => {
                             key === "homeBlurThumbnailsStrength" ||
                             key === "searchBlurThumbnailsStrength" ||
                             key === "videoBlurThumbnailsStrength";
-                        numInput.value = isBlur || val > 0 ? String(val) : "";
+                        const isView =
+                            key === "homeMinViews" ||
+                            key === "homeMaxViews" ||
+                            key === "searchMinViews" ||
+                            key === "searchMaxViews";
+                        numInput.value = formatEditorNumericValue(key, val);
                         const decBtn = modeEditorControls.querySelector<HTMLButtonElement>(
                             `[data-editor-decrease="${key}"]`,
                         );
@@ -2411,7 +2714,9 @@ const bindModeManager = (): void => {
                             decBtn.disabled = val <= (isBlur ? BLUR_STRENGTH_MIN : 0);
                         }
                         if (incBtn) {
-                            const maxBound = Number(numInput.max) || VIDEO_LIMIT_MAX;
+                            const maxBound = isView
+                                ? MAX_VIEW_COUNT
+                                : Number(numInput.max) || VIDEO_LIMIT_MAX;
                             incBtn.disabled = val >= maxBound;
                         }
                     }
@@ -2428,7 +2733,8 @@ const bindModeManager = (): void => {
                     const currentVal = currentProfile[numConfig.key];
                     let nextVal: number;
                     if (numConfig.labelType === "videoSpeed") {
-                        const base = currentVal === VIDEO_SPEED_DEFAULT ? VIDEO_SPEED_NORMAL : currentVal;
+                        const base =
+                            currentVal === VIDEO_SPEED_DEFAULT ? VIDEO_SPEED_NORMAL : currentVal;
                         const rawNext = roundVideoSpeed(base - VIDEO_SPEED_STEP);
                         nextVal =
                             rawNext === VIDEO_SPEED_NORMAL
@@ -2436,10 +2742,12 @@ const bindModeManager = (): void => {
                                 : Math.max(VIDEO_SPEED_MIN, rawNext);
                     } else if (numConfig.labelType === "blur") {
                         nextVal = Math.max(BLUR_STRENGTH_MIN, currentVal - 1);
+                    } else if (isViewCountField) {
+                        nextVal = stepDownViewCount(currentVal);
                     } else {
                         nextVal = Math.max(0, currentVal - 1);
                     }
-                    input.value = numConfig.labelType === "blur" || nextVal > 0 ? String(nextVal) : "";
+                    input.value = formatEditorNumericValue(numConfig.key, nextVal);
                     commitNumericControl();
                 });
 
@@ -2448,7 +2756,8 @@ const bindModeManager = (): void => {
                     const currentVal = currentProfile[numConfig.key];
                     let nextVal: number;
                     if (numConfig.labelType === "videoSpeed") {
-                        const base = currentVal === VIDEO_SPEED_DEFAULT ? VIDEO_SPEED_NORMAL : currentVal;
+                        const base =
+                            currentVal === VIDEO_SPEED_DEFAULT ? VIDEO_SPEED_NORMAL : currentVal;
                         const rawNext = roundVideoSpeed(base + VIDEO_SPEED_STEP);
                         nextVal =
                             rawNext === VIDEO_SPEED_NORMAL
@@ -2456,14 +2765,23 @@ const bindModeManager = (): void => {
                                 : Math.min(VIDEO_SPEED_MAX, rawNext);
                     } else if (numConfig.labelType === "blur") {
                         nextVal = Math.min(BLUR_STRENGTH_MAX, currentVal + 1);
+                    } else if (isViewCountField) {
+                        nextVal = stepUpViewCount(currentVal);
                     } else {
                         nextVal = Math.min(numConfig.max, currentVal + 1);
                     }
-                    input.value = numConfig.labelType === "blur" || nextVal > 0 ? String(nextVal) : "";
+                    input.value = formatEditorNumericValue(numConfig.key, nextVal);
                     commitNumericControl();
                 });
 
                 input.addEventListener("keydown", (event) => {
+                    if (isViewCountField) {
+                        if (event.key === "Enter") {
+                            event.preventDefault();
+                            commitNumericControl();
+                        }
+                        return;
+                    }
                     const blocked =
                         numConfig.labelType === "videoSpeed"
                             ? BLOCKED_SPEED_KEYS
@@ -2657,10 +2975,7 @@ const bindModeManager = (): void => {
         }
         const snapshot = collectCurrentModeSnapshot();
         syncEditorUpdate(editingModeId, snapshot);
-        renderEditorControls(
-            editingModeId,
-            resolveModePreset(editingModeId, savedModeProfiles),
-        );
+        renderEditorControls(editingModeId, resolveModePreset(editingModeId, savedModeProfiles));
     });
 
     createModeCancelBtn.addEventListener("click", () => {
@@ -2932,9 +3247,7 @@ const bindTranscriptSettingsModal = (): void => {
         moveUpBtn.setAttribute("aria-label", ui.transcriptMoveRuleUp);
         moveUpBtn.title = ui.transcriptMoveRuleUp;
         moveUpBtn.addEventListener("click", () => {
-            persistTranscriptSettings(
-                moveTranscriptRule(currentTranscriptSettings, rule.id, "up"),
-            );
+            persistTranscriptSettings(moveTranscriptRule(currentTranscriptSettings, rule.id, "up"));
             renderRulesList();
             const targetBtn = rulesList.querySelector<HTMLButtonElement>(
                 `[data-rule-id="${rule.id}"] [data-rule-action="up"]`,

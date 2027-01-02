@@ -43,12 +43,14 @@ export const FEATURE_TOGGLE_KEYS = [
     "homeSubscriptionsButtonEnabled",
     "homeYoutubePlayablesEnabled",
     "homeTopicBarEnabled",
+    "homeSortByViewsEnabled",
     "searchShortsEnabled",
     "searchTopicBarEnabled",
     "searchChannelsEnabled",
     "searchAIGeneratedSummariesEnabled",
     "searchGrayscaleThumbnailsEnabled",
     "searchBlurThumbnailsEnabled",
+    "searchSortByViewsEnabled",
     "sidebarShortsEnabled",
     "sidebarFooterEnabled",
     "topLogoEnabled",
@@ -105,6 +107,12 @@ export interface PopupTranslations {
         readonly increaseMinMinutes: string;
         readonly decreaseMaxMinutes: string;
         readonly increaseMaxMinutes: string;
+        readonly minViews: string;
+        readonly maxViews: string;
+        readonly decreaseMinViews: string;
+        readonly increaseMinViews: string;
+        readonly decreaseMaxViews: string;
+        readonly increaseMaxViews: string;
         readonly videoSpeed: string;
         readonly decreaseVideoSpeed: string;
         readonly increaseVideoSpeed: string;
@@ -223,6 +231,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             increaseMinMinutes: "Increase min minutes",
             decreaseMaxMinutes: "Decrease max minutes",
             increaseMaxMinutes: "Increase max minutes",
+            minViews: "Min Views",
+            maxViews: "Max Views",
+            decreaseMinViews: "Decrease min views",
+            increaseMinViews: "Increase min views",
+            decreaseMaxViews: "Decrease max views",
+            increaseMaxViews: "Increase max views",
             videoSpeed: "Video Speed",
             decreaseVideoSpeed: "Decrease video speed",
             increaseVideoSpeed: "Increase video speed",
@@ -330,12 +344,14 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             homeYoutubeFeaturedEnabled: "Hide Featured Banner",
             homeYoutubePlayablesEnabled: "Hide YouTube Playables",
             homeSubscriptionsButtonEnabled: "Hide Subscriptions Button",
+            homeSortByViewsEnabled: "Sort by Views",
             searchShortsEnabled: "Hide Shorts",
             searchTopicBarEnabled: "Hide Topic Bar",
             searchChannelsEnabled: "Hide Channels",
             searchAIGeneratedSummariesEnabled: "Hide AI Summaries",
             searchGrayscaleThumbnailsEnabled: "Grayscale Thumbnails",
             searchBlurThumbnailsEnabled: "Blur Thumbnails",
+            searchSortByViewsEnabled: "Sort by Views",
             videoShowRelatedVideosEnabled: "Hide Related Videos",
             videoTopicBarEnabled: "Hide Topic Bar",
             videoMixesEnabled: "Hide Mixes",
@@ -398,6 +414,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             increaseMinMinutes: "Увеличить мин. минут",
             decreaseMaxMinutes: "Уменьшить макс. минут",
             increaseMaxMinutes: "Увеличить макс. минут",
+            minViews: "Мин. просмотров",
+            maxViews: "Макс. просмотров",
+            decreaseMinViews: "Уменьшить мин. просмотров",
+            increaseMinViews: "Увеличить мин. просмотров",
+            decreaseMaxViews: "Уменьшить макс. просмотров",
+            increaseMaxViews: "Увеличить макс. просмотров",
             videoSpeed: "Скорость видео",
             decreaseVideoSpeed: "Уменьшить скорость видео",
             increaseVideoSpeed: "Увеличить скорость видео",
@@ -505,12 +527,14 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             homeYoutubeFeaturedEnabled: "Скрыть промобаннер",
             homeYoutubePlayablesEnabled: "Скрыть игры YouTube",
             homeSubscriptionsButtonEnabled: "Скрыть кнопку подписок",
+            homeSortByViewsEnabled: "Сортировать по просмотрам",
             searchShortsEnabled: "Скрыть Shorts",
             searchTopicBarEnabled: "Скрыть панель тем",
             searchChannelsEnabled: "Скрыть каналы",
             searchAIGeneratedSummariesEnabled: "Скрыть ИИ-сводки",
             searchGrayscaleThumbnailsEnabled: "Чёрно-белые обложки",
             searchBlurThumbnailsEnabled: "Размытие обложек",
+            searchSortByViewsEnabled: "Сортировать по просмотрам",
             videoShowRelatedVideosEnabled: "Скрыть похожие видео",
             videoTopicBarEnabled: "Скрыть панель тем",
             videoMixesEnabled: "Скрыть миксы",
@@ -573,6 +597,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             increaseMinMinutes: "Alt dakika sınırını artır",
             decreaseMaxMinutes: "Üst dakika sınırını azalt",
             increaseMaxMinutes: "Üst dakika sınırını artır",
+            minViews: "Min Görüntüleme",
+            maxViews: "Maks Görüntüleme",
+            decreaseMinViews: "Min görüntülemeyi azalt",
+            increaseMinViews: "Min görüntülemeyi artır",
+            decreaseMaxViews: "Maks görüntülemeyi azalt",
+            increaseMaxViews: "Maks görüntülemeyi artır",
             videoSpeed: "Video hızı",
             decreaseVideoSpeed: "Video hızını azalt",
             increaseVideoSpeed: "Video hızını artır",
@@ -680,12 +710,14 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             homeYoutubeFeaturedEnabled: "Öne çıkan afişi gizle",
             homeYoutubePlayablesEnabled: "YouTube oyunlarını gizle",
             homeSubscriptionsButtonEnabled: "Abonelikler butonunu gizle",
+            homeSortByViewsEnabled: "Görüntülemeye Göre Sırala",
             searchShortsEnabled: "Shorts'u gizle",
             searchTopicBarEnabled: "Konu çubuğunu gizle",
             searchChannelsEnabled: "Kanalları gizle",
             searchAIGeneratedSummariesEnabled: "Yapay zeka özetlerini gizle",
             searchGrayscaleThumbnailsEnabled: "Gri tonlamalı küçük resimler",
             searchBlurThumbnailsEnabled: "Küçük resimleri bulanıklaştır",
+            searchSortByViewsEnabled: "Görüntülemeye Göre Sırala",
             videoShowRelatedVideosEnabled: "İlgili videoları gizle",
             videoTopicBarEnabled: "Konu çubuğunu gizle",
             videoMixesEnabled: "Mix'leri gizle",
@@ -748,6 +780,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             increaseMinMinutes: "Mindestminuten erhöhen",
             decreaseMaxMinutes: "Höchstminuten verringern",
             increaseMaxMinutes: "Höchstminuten erhöhen",
+            minViews: "Min. Aufrufe",
+            maxViews: "Max. Aufrufe",
+            decreaseMinViews: "Min. Aufrufe verringern",
+            increaseMinViews: "Min. Aufrufe erhöhen",
+            decreaseMaxViews: "Max. Aufrufe verringern",
+            increaseMaxViews: "Max. Aufrufe erhöhen",
             videoSpeed: "Videotempo",
             decreaseVideoSpeed: "Videotempo verringern",
             increaseVideoSpeed: "Videotempo erhöhen",
@@ -855,12 +893,14 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             homeYoutubeFeaturedEnabled: "Highlight-Banner ausblenden",
             homeYoutubePlayablesEnabled: "YouTube-Spiele ausblenden",
             homeSubscriptionsButtonEnabled: "Abos-Schaltfläche ausblenden",
+            homeSortByViewsEnabled: "Nach Aufrufen sortieren",
             searchShortsEnabled: "Shorts ausblenden",
             searchTopicBarEnabled: "Themenleiste ausblenden",
             searchChannelsEnabled: "Kanäle ausblenden",
             searchAIGeneratedSummariesEnabled: "KI-Zusammenfassungen ausblenden",
             searchGrayscaleThumbnailsEnabled: "Vorschaubilder in Graustufen",
             searchBlurThumbnailsEnabled: "Vorschaubilder weichzeichnen",
+            searchSortByViewsEnabled: "Nach Aufrufen sortieren",
             videoShowRelatedVideosEnabled: "Ähnliche Videos ausblenden",
             videoTopicBarEnabled: "Themenleiste ausblenden",
             videoMixesEnabled: "Mixe ausblenden",
@@ -923,6 +963,12 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             increaseMinMinutes: "Augmenter la durée min.",
             decreaseMaxMinutes: "Réduire la durée max.",
             increaseMaxMinutes: "Augmenter la durée max.",
+            minViews: "Vues min",
+            maxViews: "Vues max",
+            decreaseMinViews: "Réduire les vues min",
+            increaseMinViews: "Augmenter les vues min",
+            decreaseMaxViews: "Réduire les vues max",
+            increaseMaxViews: "Augmenter les vues max",
             videoSpeed: "Vitesse vidéo",
             decreaseVideoSpeed: "Réduire la vitesse vidéo",
             increaseVideoSpeed: "Augmenter la vitesse vidéo",
@@ -1030,12 +1076,14 @@ export const TRANSLATIONS: Readonly<Record<LocaleCode, PopupTranslations>> = {
             homeYoutubeFeaturedEnabled: "Masquer la bannière vedette",
             homeYoutubePlayablesEnabled: "Masquer les jeux YouTube",
             homeSubscriptionsButtonEnabled: "Masquer le bouton Abonnements",
+            homeSortByViewsEnabled: "Trier par vues",
             searchShortsEnabled: "Masquer les Shorts",
             searchTopicBarEnabled: "Masquer la barre de thèmes",
             searchChannelsEnabled: "Masquer les chaînes",
             searchAIGeneratedSummariesEnabled: "Masquer les résumés IA",
             searchGrayscaleThumbnailsEnabled: "Miniatures en niveaux de gris",
             searchBlurThumbnailsEnabled: "Flouter les miniatures",
+            searchSortByViewsEnabled: "Trier par vues",
             videoShowRelatedVideosEnabled: "Masquer les vidéos similaires",
             videoTopicBarEnabled: "Masquer la barre de thèmes",
             videoMixesEnabled: "Masquer les Mix",
@@ -1089,9 +1137,7 @@ export const isSectionKey = (value: unknown): value is SectionKey =>
 export const isThemeOptionKey = (value: unknown): value is ThemeOptionKey =>
     typeof value === "string" && THEME_OPTION_KEY_SET.has(value);
 
-export const isConfigurationModeOptionKey = (
-    value: unknown,
-): value is ConfigurationModeOptionKey =>
+export const isConfigurationModeOptionKey = (value: unknown): value is ConfigurationModeOptionKey =>
     typeof value === "string" && CONFIGURATION_MODE_OPTION_KEY_SET.has(value);
 
 export const getLocaleOption = (code: LocaleCode): LocaleOption =>
@@ -1186,6 +1232,12 @@ interface PopupTranslationTargets {
     readonly increaseMinMinutesButtons: readonly HTMLElement[];
     readonly decreaseMaxMinutesButtons: readonly HTMLElement[];
     readonly increaseMaxMinutesButtons: readonly HTMLElement[];
+    readonly minViewsLabels: readonly HTMLElement[];
+    readonly maxViewsLabels: readonly HTMLElement[];
+    readonly decreaseMinViewsButtons: readonly HTMLElement[];
+    readonly increaseMinViewsButtons: readonly HTMLElement[];
+    readonly decreaseMaxViewsButtons: readonly HTMLElement[];
+    readonly increaseMaxViewsButtons: readonly HTMLElement[];
     readonly videoSpeedLabel: HTMLElement | null;
     readonly videoSpeedInput: HTMLElement | null;
     readonly decreaseVideoSpeedButton: HTMLElement | null;
@@ -1217,8 +1269,12 @@ const MAX_VIDEOS_INPUT_IDS = [
     "homeVideoLimit",
     "homeMinDuration",
     "homeMaxDuration",
+    "homeMinViews",
+    "homeMaxViews",
     "searchMinDuration",
     "searchMaxDuration",
+    "searchMinViews",
+    "searchMaxViews",
     "videoRelatedLimit",
 ] as const;
 
@@ -1251,6 +1307,24 @@ const INCREASE_MAX_MINUTES_BUTTON_IDS = [
     "homeMaxDurationIncrease",
     "searchMaxDurationIncrease",
 ] as const;
+
+const MIN_VIEWS_LABEL_SELECTORS = [
+    'label[for="homeMinViews"]',
+    'label[for="searchMinViews"]',
+] as const;
+
+const MAX_VIEWS_LABEL_SELECTORS = [
+    'label[for="homeMaxViews"]',
+    'label[for="searchMaxViews"]',
+] as const;
+
+const DECREASE_MIN_VIEWS_BUTTON_IDS = ["homeMinViewsDecrease", "searchMinViewsDecrease"] as const;
+
+const INCREASE_MIN_VIEWS_BUTTON_IDS = ["homeMinViewsIncrease", "searchMinViewsIncrease"] as const;
+
+const DECREASE_MAX_VIEWS_BUTTON_IDS = ["homeMaxViewsDecrease", "searchMaxViewsDecrease"] as const;
+
+const INCREASE_MAX_VIEWS_BUTTON_IDS = ["homeMaxViewsIncrease", "searchMaxViewsIncrease"] as const;
 
 const DECREASE_MAX_VIDEOS_BUTTON_IDS = [
     "homeVideoLimitDecrease",
@@ -1377,6 +1451,12 @@ const getTranslationTargets = (root: Document): PopupTranslationTargets => {
         increaseMinMinutesButtons: collectElementsById(root, INCREASE_MIN_MINUTES_BUTTON_IDS),
         decreaseMaxMinutesButtons: collectElementsById(root, DECREASE_MAX_MINUTES_BUTTON_IDS),
         increaseMaxMinutesButtons: collectElementsById(root, INCREASE_MAX_MINUTES_BUTTON_IDS),
+        minViewsLabels: collectElementsBySelector(root, MIN_VIEWS_LABEL_SELECTORS),
+        maxViewsLabels: collectElementsBySelector(root, MAX_VIEWS_LABEL_SELECTORS),
+        decreaseMinViewsButtons: collectElementsById(root, DECREASE_MIN_VIEWS_BUTTON_IDS),
+        increaseMinViewsButtons: collectElementsById(root, INCREASE_MIN_VIEWS_BUTTON_IDS),
+        decreaseMaxViewsButtons: collectElementsById(root, DECREASE_MAX_VIEWS_BUTTON_IDS),
+        increaseMaxViewsButtons: collectElementsById(root, INCREASE_MAX_VIEWS_BUTTON_IDS),
         videoSpeedLabel: root.querySelector<HTMLElement>('label[for="videoPlaybackSpeed"]'),
         videoSpeedInput: root.getElementById("videoPlaybackSpeed"),
         decreaseVideoSpeedButton: root.getElementById("videoPlaybackSpeedDecrease"),
@@ -1551,6 +1631,30 @@ const applyControlsTranslations = (
 
     for (const button of targets.increaseMaxMinutesButtons) {
         button.setAttribute("aria-label", dictionary.ui.increaseMaxMinutes);
+    }
+
+    for (const label of targets.minViewsLabels) {
+        label.textContent = dictionary.ui.minViews;
+    }
+
+    for (const label of targets.maxViewsLabels) {
+        label.textContent = dictionary.ui.maxViews;
+    }
+
+    for (const button of targets.decreaseMinViewsButtons) {
+        button.setAttribute("aria-label", dictionary.ui.decreaseMinViews);
+    }
+
+    for (const button of targets.increaseMinViewsButtons) {
+        button.setAttribute("aria-label", dictionary.ui.increaseMinViews);
+    }
+
+    for (const button of targets.decreaseMaxViewsButtons) {
+        button.setAttribute("aria-label", dictionary.ui.decreaseMaxViews);
+    }
+
+    for (const button of targets.increaseMaxViewsButtons) {
+        button.setAttribute("aria-label", dictionary.ui.increaseMaxViews);
     }
 
     if (targets.videoSpeedLabel) {

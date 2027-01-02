@@ -1,4 +1,9 @@
 import {
+    DEFAULT_VIEW_COUNT,
+    MAX_VIEW_COUNT,
+    parseViewCountInput,
+} from "../content/shared/viewCount";
+import {
     CONFIGURATION_MODE_OPTION_KEYS,
     FEATURE_TOGGLE_KEYS,
     type ConfigurationModeOptionKey,
@@ -34,8 +39,12 @@ export interface ModeProfileSnapshot extends Readonly<Record<FeatureToggleKey, b
     readonly homeVideoLimit: number;
     readonly homeMinDuration: number;
     readonly homeMaxDuration: number;
+    readonly homeMinViews: number;
+    readonly homeMaxViews: number;
     readonly searchMinDuration: number;
     readonly searchMaxDuration: number;
+    readonly searchMinViews: number;
+    readonly searchMaxViews: number;
     readonly videoRelatedLimit: number;
     readonly videoPlaybackSpeed: number;
     readonly homeBlurThumbnailsStrength: number;
@@ -78,8 +87,12 @@ export const buildAllOffModeProfile = (): ModeProfileSnapshot => ({
     homeVideoLimit: VIDEO_LIMIT_OFF,
     homeMinDuration: VIDEO_LIMIT_OFF,
     homeMaxDuration: VIDEO_LIMIT_OFF,
+    homeMinViews: DEFAULT_VIEW_COUNT,
+    homeMaxViews: DEFAULT_VIEW_COUNT,
     searchMinDuration: VIDEO_LIMIT_OFF,
     searchMaxDuration: VIDEO_LIMIT_OFF,
+    searchMinViews: DEFAULT_VIEW_COUNT,
+    searchMaxViews: DEFAULT_VIEW_COUNT,
     videoRelatedLimit: VIDEO_LIMIT_OFF,
     videoPlaybackSpeed: VIDEO_SPEED_OFF,
     homeBlurThumbnailsStrength: BLUR_STRENGTH_DEFAULT,
@@ -215,6 +228,40 @@ const sanitizeMaxDurationForMin = (minDuration: number, rawMaxDuration: number):
     return rawMaxDuration;
 };
 
+const sanitizeViewCountField = (value: unknown, fallback: number): number => {
+    if (value === undefined || value === null) {
+        return fallback;
+    }
+
+    if (typeof value === "number") {
+        if (!Number.isFinite(value) || value <= DEFAULT_VIEW_COUNT) {
+            return DEFAULT_VIEW_COUNT;
+        }
+        return Math.min(MAX_VIEW_COUNT, Math.floor(value));
+    }
+
+    if (typeof value === "string") {
+        if (value.trim() === "") {
+            return DEFAULT_VIEW_COUNT;
+        }
+        return parseViewCountInput(value);
+    }
+
+    return fallback;
+};
+
+const sanitizeMaxViewsForMin = (minViews: number, rawMaxViews: number): number => {
+    if (
+        minViews > DEFAULT_VIEW_COUNT &&
+        rawMaxViews > DEFAULT_VIEW_COUNT &&
+        rawMaxViews <= minViews
+    ) {
+        return minViews >= MAX_VIEW_COUNT ? DEFAULT_VIEW_COUNT : minViews + 1;
+    }
+
+    return rawMaxViews;
+};
+
 export const sanitizeModeProfile = (
     raw: unknown,
     fallback: ModeProfileSnapshot,
@@ -243,14 +290,28 @@ export const sanitizeModeProfile = (
         searchMinDuration,
         sanitizeVideoLimitField(source.searchMaxDuration, fallback.searchMaxDuration),
     );
+    const homeMinViews = sanitizeViewCountField(source.homeMinViews, fallback.homeMinViews);
+    const homeMaxViews = sanitizeMaxViewsForMin(
+        homeMinViews,
+        sanitizeViewCountField(source.homeMaxViews, fallback.homeMaxViews),
+    );
+    const searchMinViews = sanitizeViewCountField(source.searchMinViews, fallback.searchMinViews);
+    const searchMaxViews = sanitizeMaxViewsForMin(
+        searchMinViews,
+        sanitizeViewCountField(source.searchMaxViews, fallback.searchMaxViews),
+    );
 
     return {
         ...flags,
         homeVideoLimit: sanitizeVideoLimitField(source.homeVideoLimit, fallback.homeVideoLimit),
         homeMinDuration,
         homeMaxDuration,
+        homeMinViews,
+        homeMaxViews,
         searchMinDuration,
         searchMaxDuration,
+        searchMinViews,
+        searchMaxViews,
         videoRelatedLimit: sanitizeVideoLimitField(
             source.videoRelatedLimit,
             fallback.videoRelatedLimit,
@@ -550,10 +611,7 @@ export interface ModeProfileSummary {
     readonly minDuration: number | null;
 }
 
-export const areModeProfilesEqual = (
-    a: ModeProfileSnapshot,
-    b: ModeProfileSnapshot,
-): boolean => {
+export const areModeProfilesEqual = (a: ModeProfileSnapshot, b: ModeProfileSnapshot): boolean => {
     for (const key of FEATURE_TOGGLE_KEYS) {
         if (a[key] !== b[key]) {
             return false;
