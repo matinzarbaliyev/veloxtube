@@ -28,6 +28,13 @@ import {
     initHomeVideoDuration,
     normalizeHomeVideoDuration,
 } from "./home/homeVideoDuration";
+import {
+    HOME_MAX_VIEWS_KEY,
+    HOME_MIN_VIEWS_KEY,
+    HOME_SORT_BY_VIEWS_KEY,
+    initHomeViewCount,
+} from "./home/homeViewCount";
+import { DEFAULT_VIEW_COUNT, parseViewCountInput } from "./shared/viewCount";
 import { initSearchShortsHider } from "./search/searchShorts";
 import { initSearchTopicBarHider } from "./search/searchTopicBar";
 import { initSearchChannelsHider } from "./search/searchChannels";
@@ -47,6 +54,12 @@ import {
     initSearchVideoDuration,
     normalizeSearchVideoDuration,
 } from "./search/searchVideoDuration";
+import {
+    SEARCH_MAX_VIEWS_KEY,
+    SEARCH_MIN_VIEWS_KEY,
+    SEARCH_SORT_BY_VIEWS_KEY,
+    initSearchViewCount,
+} from "./search/searchViewCount";
 import { initSidebarShorts } from "./sidebar/sidebarShorts";
 import { initSidebarFooter } from "./sidebar/sidebarFooter";
 import { initSidebarMore } from "./sidebar/sidebarMore";
@@ -236,10 +249,22 @@ let homeMinDuration: number = DEFAULT_HOME_MIN_DURATION;
 let homeMaxDuration: number = DEFAULT_HOME_VIDEO_DURATION;
 let appliedHomeMinDuration: number | null = null;
 let appliedHomeMaxDuration: number | null = null;
+let homeMinViews: number = DEFAULT_VIEW_COUNT;
+let homeMaxViews: number = DEFAULT_VIEW_COUNT;
+let homeSortByViewsEnabled = false;
+let appliedHomeMinViews: number | null = null;
+let appliedHomeMaxViews: number | null = null;
+let appliedHomeSortByViews: boolean | null = null;
 let searchMinDuration: number = DEFAULT_SEARCH_MIN_DURATION;
 let searchMaxDuration: number = DEFAULT_SEARCH_VIDEO_DURATION;
 let appliedSearchMinDuration: number | null = null;
 let appliedSearchMaxDuration: number | null = null;
+let searchMinViews: number = DEFAULT_VIEW_COUNT;
+let searchMaxViews: number = DEFAULT_VIEW_COUNT;
+let searchSortByViewsEnabled = false;
+let appliedSearchMinViews: number | null = null;
+let appliedSearchMaxViews: number | null = null;
+let appliedSearchSortByViews: boolean | null = null;
 let videoRelatedLimit: number = DEFAULT_VIDEO_RELATED_LIMIT;
 let appliedVideoRelatedLimit: number | null = null;
 let videoPlaybackSpeed: number = DEFAULT_VIDEO_PLAYBACK_SPEED;
@@ -275,12 +300,34 @@ const runHomeVideoDuration = (): void => {
     }
 };
 
+const runHomeViewCount = (): void => {
+    try {
+        initHomeViewCount(homeMinViews, homeMaxViews, homeSortByViewsEnabled);
+    } catch (error) {
+        console.error(
+            `VeloxTube: feature failed: ${HOME_MIN_VIEWS_KEY}/${HOME_MAX_VIEWS_KEY}/${HOME_SORT_BY_VIEWS_KEY}`,
+            error,
+        );
+    }
+};
+
 const runSearchVideoDuration = (): void => {
     try {
         initSearchVideoDuration(searchMinDuration, searchMaxDuration);
     } catch (error) {
         console.error(
             `VeloxTube: feature failed: ${SEARCH_MIN_DURATION_KEY}/${SEARCH_MAX_DURATION_KEY}`,
+            error,
+        );
+    }
+};
+
+const runSearchViewCount = (): void => {
+    try {
+        initSearchViewCount(searchMinViews, searchMaxViews, searchSortByViewsEnabled);
+    } catch (error) {
+        console.error(
+            `VeloxTube: feature failed: ${SEARCH_MIN_VIEWS_KEY}/${SEARCH_MAX_VIEWS_KEY}/${SEARCH_SORT_BY_VIEWS_KEY}`,
             error,
         );
     }
@@ -364,6 +411,25 @@ const apply = (): void => {
         appliedHomeMaxDuration = homeMaxDuration;
     }
 
+    const homeViewsFilterChanged =
+        appliedHomeMinViews !== null &&
+        appliedHomeMaxViews !== null &&
+        (appliedHomeMinViews !== homeMinViews || appliedHomeMaxViews !== homeMaxViews);
+
+    if (
+        appliedHomeMinViews === null ||
+        appliedHomeMaxViews === null ||
+        appliedHomeSortByViews === null ||
+        appliedHomeMinViews !== homeMinViews ||
+        appliedHomeMaxViews !== homeMaxViews ||
+        appliedHomeSortByViews !== homeSortByViewsEnabled
+    ) {
+        runHomeViewCount();
+        appliedHomeMinViews = homeMinViews;
+        appliedHomeMaxViews = homeMaxViews;
+        appliedHomeSortByViews = homeSortByViewsEnabled;
+    }
+
     if (
         appliedSearchMinDuration === null ||
         appliedSearchMaxDuration === null ||
@@ -376,9 +442,23 @@ const apply = (): void => {
     }
 
     if (
+        appliedSearchMinViews === null ||
+        appliedSearchMaxViews === null ||
+        appliedSearchSortByViews === null ||
+        appliedSearchMinViews !== searchMinViews ||
+        appliedSearchMaxViews !== searchMaxViews ||
+        appliedSearchSortByViews !== searchSortByViewsEnabled
+    ) {
+        runSearchViewCount();
+        appliedSearchMinViews = searchMinViews;
+        appliedSearchMaxViews = searchMaxViews;
+        appliedSearchSortByViews = searchSortByViewsEnabled;
+    }
+
+    if (
         appliedHomeVideoLimit === null ||
         appliedHomeVideoLimit !== homeVideoLimit ||
-        (homeVideoLimit > 0 && (homeFilterChanged || homeDurationChanged))
+        (homeVideoLimit > 0 && (homeFilterChanged || homeDurationChanged || homeViewsFilterChanged))
     ) {
         runHomeVideoLimit();
         appliedHomeVideoLimit = homeVideoLimit;
@@ -501,6 +581,66 @@ const onStorageChanged: Parameters<typeof browser.storage.onChanged.addListener>
         }
     }
 
+    const homeMinViewsChange = changes[HOME_MIN_VIEWS_KEY];
+    if (homeMinViewsChange) {
+        const nextHomeMinViews = parseViewCountInput(homeMinViewsChange.newValue);
+        if (nextHomeMinViews !== homeMinViews) {
+            homeMinViews = nextHomeMinViews;
+            dirty = true;
+        }
+    }
+
+    const homeMaxViewsChange = changes[HOME_MAX_VIEWS_KEY];
+    if (homeMaxViewsChange) {
+        const nextHomeMaxViews = parseViewCountInput(homeMaxViewsChange.newValue);
+        if (nextHomeMaxViews !== homeMaxViews) {
+            homeMaxViews = nextHomeMaxViews;
+            dirty = true;
+        }
+    }
+
+    const homeSortByViewsChange = changes[HOME_SORT_BY_VIEWS_KEY];
+    if (homeSortByViewsChange) {
+        const nextHomeSortByViews =
+            typeof homeSortByViewsChange.newValue === "boolean"
+                ? homeSortByViewsChange.newValue
+                : false;
+        if (nextHomeSortByViews !== homeSortByViewsEnabled) {
+            homeSortByViewsEnabled = nextHomeSortByViews;
+            dirty = true;
+        }
+    }
+
+    const searchMinViewsChange = changes[SEARCH_MIN_VIEWS_KEY];
+    if (searchMinViewsChange) {
+        const nextSearchMinViews = parseViewCountInput(searchMinViewsChange.newValue);
+        if (nextSearchMinViews !== searchMinViews) {
+            searchMinViews = nextSearchMinViews;
+            dirty = true;
+        }
+    }
+
+    const searchMaxViewsChange = changes[SEARCH_MAX_VIEWS_KEY];
+    if (searchMaxViewsChange) {
+        const nextSearchMaxViews = parseViewCountInput(searchMaxViewsChange.newValue);
+        if (nextSearchMaxViews !== searchMaxViews) {
+            searchMaxViews = nextSearchMaxViews;
+            dirty = true;
+        }
+    }
+
+    const searchSortByViewsChange = changes[SEARCH_SORT_BY_VIEWS_KEY];
+    if (searchSortByViewsChange) {
+        const nextSearchSortByViews =
+            typeof searchSortByViewsChange.newValue === "boolean"
+                ? searchSortByViewsChange.newValue
+                : false;
+        if (nextSearchSortByViews !== searchSortByViewsEnabled) {
+            searchSortByViewsEnabled = nextSearchSortByViews;
+            dirty = true;
+        }
+    }
+
     const relatedLimitChange = changes[VIDEO_RELATED_LIMIT_KEY];
     if (relatedLimitChange) {
         const nextRelatedLimit = normalizeVideoRelatedLimit(relatedLimitChange.newValue);
@@ -554,8 +694,14 @@ const mount = (): (() => void) => {
             HOME_VIDEO_LIMIT_KEY,
             HOME_MIN_DURATION_KEY,
             HOME_MAX_DURATION_KEY,
+            HOME_MIN_VIEWS_KEY,
+            HOME_MAX_VIEWS_KEY,
+            HOME_SORT_BY_VIEWS_KEY,
             SEARCH_MIN_DURATION_KEY,
             SEARCH_MAX_DURATION_KEY,
+            SEARCH_MIN_VIEWS_KEY,
+            SEARCH_MAX_VIEWS_KEY,
+            SEARCH_SORT_BY_VIEWS_KEY,
             VIDEO_RELATED_LIMIT_KEY,
             VIDEO_PLAYBACK_SPEED_KEY,
         ])
@@ -576,10 +722,22 @@ const mount = (): (() => void) => {
                 stored[HOME_MIN_DURATION_KEY] ?? DEFAULT_HOME_MIN_DURATION,
             );
             homeMaxDuration = normalizeHomeVideoDuration(stored[HOME_MAX_DURATION_KEY]);
+            homeMinViews = parseViewCountInput(stored[HOME_MIN_VIEWS_KEY]);
+            homeMaxViews = parseViewCountInput(stored[HOME_MAX_VIEWS_KEY]);
+            homeSortByViewsEnabled =
+                typeof stored[HOME_SORT_BY_VIEWS_KEY] === "boolean"
+                    ? stored[HOME_SORT_BY_VIEWS_KEY]
+                    : false;
             searchMinDuration = normalizeSearchVideoDuration(
                 stored[SEARCH_MIN_DURATION_KEY] ?? DEFAULT_SEARCH_MIN_DURATION,
             );
             searchMaxDuration = normalizeSearchVideoDuration(stored[SEARCH_MAX_DURATION_KEY]);
+            searchMinViews = parseViewCountInput(stored[SEARCH_MIN_VIEWS_KEY]);
+            searchMaxViews = parseViewCountInput(stored[SEARCH_MAX_VIEWS_KEY]);
+            searchSortByViewsEnabled =
+                typeof stored[SEARCH_SORT_BY_VIEWS_KEY] === "boolean"
+                    ? stored[SEARCH_SORT_BY_VIEWS_KEY]
+                    : false;
             videoRelatedLimit = normalizeVideoRelatedLimit(stored[VIDEO_RELATED_LIMIT_KEY]);
             videoPlaybackSpeed = normalizeVideoPlaybackSpeed(stored[VIDEO_PLAYBACK_SPEED_KEY]);
             applied = null;
@@ -589,8 +747,14 @@ const mount = (): (() => void) => {
             appliedHomeVideoLimit = null;
             appliedHomeMinDuration = null;
             appliedHomeMaxDuration = null;
+            appliedHomeMinViews = null;
+            appliedHomeMaxViews = null;
+            appliedHomeSortByViews = null;
             appliedSearchMinDuration = null;
             appliedSearchMaxDuration = null;
+            appliedSearchMinViews = null;
+            appliedSearchMaxViews = null;
+            appliedSearchSortByViews = null;
             appliedVideoRelatedLimit = null;
             appliedVideoPlaybackSpeed = null;
             schedule();
@@ -605,8 +769,14 @@ const mount = (): (() => void) => {
             appliedHomeVideoLimit = null;
             appliedHomeMinDuration = null;
             appliedHomeMaxDuration = null;
+            appliedHomeMinViews = null;
+            appliedHomeMaxViews = null;
+            appliedHomeSortByViews = null;
             appliedSearchMinDuration = null;
             appliedSearchMaxDuration = null;
+            appliedSearchMinViews = null;
+            appliedSearchMaxViews = null;
+            appliedSearchSortByViews = null;
             appliedVideoRelatedLimit = null;
             appliedVideoPlaybackSpeed = null;
             schedule();
@@ -622,8 +792,14 @@ const mount = (): (() => void) => {
         homeVideoLimit = DEFAULT_HOME_VIDEO_LIMIT;
         homeMinDuration = DEFAULT_HOME_VIDEO_DURATION;
         homeMaxDuration = DEFAULT_HOME_VIDEO_DURATION;
+        homeMinViews = DEFAULT_VIEW_COUNT;
+        homeMaxViews = DEFAULT_VIEW_COUNT;
+        homeSortByViewsEnabled = false;
         searchMinDuration = DEFAULT_SEARCH_VIDEO_DURATION;
         searchMaxDuration = DEFAULT_SEARCH_VIDEO_DURATION;
+        searchMinViews = DEFAULT_VIEW_COUNT;
+        searchMaxViews = DEFAULT_VIEW_COUNT;
+        searchSortByViewsEnabled = false;
         videoRelatedLimit = DEFAULT_VIDEO_RELATED_LIMIT;
         videoPlaybackSpeed = DEFAULT_VIDEO_PLAYBACK_SPEED;
         applied = null;
@@ -633,8 +809,14 @@ const mount = (): (() => void) => {
         appliedHomeVideoLimit = null;
         appliedHomeMinDuration = null;
         appliedHomeMaxDuration = null;
+        appliedHomeMinViews = null;
+        appliedHomeMaxViews = null;
+        appliedHomeSortByViews = null;
         appliedSearchMinDuration = null;
         appliedSearchMaxDuration = null;
+        appliedSearchMinViews = null;
+        appliedSearchMaxViews = null;
+        appliedSearchSortByViews = null;
         appliedVideoRelatedLimit = null;
         appliedVideoPlaybackSpeed = null;
         apply();
