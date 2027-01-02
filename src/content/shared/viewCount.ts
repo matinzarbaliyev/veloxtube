@@ -39,7 +39,10 @@ const DOM_MULTIPLIERS = new Map<string, number>([
 ]);
 
 const METADATA_SELECTORS = [
+    "yt-content-metadata-view-model .ytContentMetadataViewModelMetadataText",
     "yt-content-metadata-view-model .yt-content-metadata-view-model__metadata-text",
+    "yt-content-metadata-view-model .yt-content-metadata-view-model-wiz__metadata-text",
+    "yt-content-metadata-view-model span",
     "#metadata-line span",
     "ytd-video-meta-block span",
 ] as const;
@@ -131,7 +134,7 @@ export const formatViewCountCompact = (views: number): string => {
 };
 
 export const parseYouTubeViewCountText = (rawText: string): number | null => {
-    const trimmed = rawText.trim();
+    const trimmed = rawText.replace(/^[^\p{L}\d]+/u, "").trim();
     if (trimmed === "") {
         return null;
     }

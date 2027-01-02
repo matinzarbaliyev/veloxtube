@@ -154,6 +154,9 @@ During that day, exntension is finally being approved!!!
 ## 1 January 2027
 - **Transcript Settings** — Now users can configure how they want to see the transcript.
 
+## 2 January 2027
+- **Home Feed & Search Results View-Count Filter & Sort by Views** — Adds **Sort by Views**, **Min Views**, and **Max Views** controls (supporting shorthand like `1.5K`, `1M` and localized YouTube view-count text) to both **Home Feed** and **Search Results**, along with Mode preset/export/import support.
+
 ## Status
 - Sidebar related scripts: ✅
 - Video page related scripts: ✅

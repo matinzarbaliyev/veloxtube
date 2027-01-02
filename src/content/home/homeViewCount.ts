@@ -60,6 +60,11 @@ const buildHomeViewCountCss = (): string => `
     ${HOME_GRID_SELECTOR} ytd-rich-grid-row:not(:has(ytd-rich-item-renderer:not([${HOME_VIEWS_HIDDEN_ATTR}]))) {
         display: none !important;
     }
+    ${HOME_GRID_SELECTOR}[${HOME_VIEWS_SORTED_ATTR}] > #contents:has(> ytd-rich-grid-row) {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+    }
     ${HOME_GRID_SELECTOR}[${HOME_VIEWS_SORTED_ATTR}] > #contents > ytd-rich-grid-row,
     ${HOME_GRID_SELECTOR}[${HOME_VIEWS_SORTED_ATTR}] > #contents > ytd-rich-grid-row > #contents {
         display: contents !important;
@@ -113,13 +118,44 @@ const setElementOrder = (element: Element, orderValue: string): void => {
     }
 };
 
+const getDirectChildById = (parent: Element, id: string): Element | null => {
+    for (const child of Array.from(parent.children)) {
+        if (child.getAttribute("id") === id) {
+            return child;
+        }
+    }
+    return null;
+};
+
+const getHomeGridEntries = (grid: Element): Element[] => {
+    const gridContents = getDirectChildById(grid, "contents");
+    if (!gridContents) {
+        return [];
+    }
+
+    const entries: Element[] = [];
+    for (const child of Array.from(gridContents.children)) {
+        if (child.tagName.toLowerCase() === "ytd-rich-grid-row") {
+            const rowContents = getDirectChildById(child, "contents") ?? child;
+            for (const rowChild of Array.from(rowContents.children)) {
+                entries.push(rowChild);
+            }
+            continue;
+        }
+        entries.push(child);
+    }
+
+    return entries;
+};
+
 const clearAllOrderStyles = (root: ParentNode = document): void => {
     if (typeof root.querySelectorAll !== "function") {
         return;
     }
 
+    const grids: Element[] = [];
     for (const grid of root.querySelectorAll(`[${HOME_VIEWS_SORTED_ATTR}]`)) {
-        grid.removeAttribute(HOME_VIEWS_SORTED_ATTR);
+        grids.push(grid);
     }
 
     if (
@@ -127,7 +163,14 @@ const clearAllOrderStyles = (root: ParentNode = document): void => {
         root instanceof Element &&
         root.hasAttribute(HOME_VIEWS_SORTED_ATTR)
     ) {
-        root.removeAttribute(HOME_VIEWS_SORTED_ATTR);
+        grids.push(root);
+    }
+
+    for (const grid of grids) {
+        grid.removeAttribute(HOME_VIEWS_SORTED_ATTR);
+        for (const entry of getHomeGridEntries(grid)) {
+            setElementOrder(entry, "");
+        }
     }
 
     for (const card of root.querySelectorAll(HOME_CARD_SELECTOR)) {
@@ -188,8 +231,8 @@ const isFilterActive = (): boolean =>
 const isFeatureActive = (): boolean => isFilterActive() || activeSortByViews;
 
 const sortHomeGridCards = (grid: Element): void => {
-    const cards = Array.from(grid.querySelectorAll(HOME_CARD_SELECTOR));
-    if (cards.length === 0) {
+    const entries = getHomeGridEntries(grid);
+    if (entries.length === 0) {
         return;
     }
 
@@ -204,29 +247,34 @@ const sortHomeGridCards = (grid: Element): void => {
     }> = [];
     const slotIndices: number[] = [];
 
-    for (let index = 0; index < cards.length; index += 1) {
-        const card = cards[index];
-        if (!card) {
+    for (let index = 0; index < entries.length; index += 1) {
+        const entry = entries[index];
+        if (!entry) {
             continue;
         }
 
-        if (card.hasAttribute(HOME_VIEWS_HIDDEN_ATTR) || !isWatchableHomeVideoCard(card)) {
-            setElementOrder(card, String(index));
+        const isCard = entry.tagName.toLowerCase() === "ytd-rich-item-renderer";
+        if (
+            !isCard ||
+            entry.hasAttribute(HOME_VIEWS_HIDDEN_ATTR) ||
+            !isWatchableHomeVideoCard(entry)
+        ) {
+            setElementOrder(entry, String(index));
             continue;
         }
 
-        const views = extractCardViewCount(card) ?? -1;
-        sortable.push({ card, views, index });
+        const views = extractCardViewCount(entry) ?? -1;
+        sortable.push({ card: entry, views, index });
         slotIndices.push(index);
     }
 
     sortable.sort((a, b) => b.views - a.views || a.index - b.index);
 
     for (let rank = 0; rank < sortable.length; rank += 1) {
-        const entry = sortable[rank];
+        const item = sortable[rank];
         const targetSlot = slotIndices[rank];
-        if (entry && targetSlot !== undefined) {
-            setElementOrder(entry.card, String(targetSlot));
+        if (item && targetSlot !== undefined) {
+            setElementOrder(item.card, String(targetSlot));
         }
     }
 };
@@ -246,24 +294,28 @@ const syncHomeViewCounts = (): void => {
 
     try {
         const filtering = isFilterActive();
-        for (const card of grid.querySelectorAll(HOME_CARD_SELECTOR)) {
-            if (!filtering || !isWatchableHomeVideoCard(card)) {
-                if (setCardViewsHidden(card, false)) {
+        for (const entry of getHomeGridEntries(grid)) {
+            if (entry.tagName.toLowerCase() !== "ytd-rich-item-renderer") {
+                continue;
+            }
+
+            if (!filtering || !isWatchableHomeVideoCard(entry)) {
+                if (setCardViewsHidden(entry, false)) {
                     changed = true;
                 }
                 continue;
             }
 
-            const views = extractCardViewCount(card);
+            const views = extractCardViewCount(entry);
             if (views === null) {
-                if (setCardViewsHidden(card, false)) {
+                if (setCardViewsHidden(entry, false)) {
                     changed = true;
                 }
                 continue;
             }
 
             const withinBounds = isViewCountWithinBounds(views, activeMinViews, activeMaxViews);
-            if (setCardViewsHidden(card, !withinBounds)) {
+            if (setCardViewsHidden(entry, !withinBounds)) {
                 changed = true;
             }
         }
