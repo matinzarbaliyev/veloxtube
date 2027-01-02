@@ -13,6 +13,8 @@ const NON_VIEW_METADATA_PATTERN =
     /(?::|\b(?:ago|vor|il\s+y\s+a|назад|second|minute|hour|day|week|month|year)s?\b)/i;
 const VIEW_NUMBER_PATTERN =
     /(\d[\d\s\u00a0.,]*)\s*(tsd|тыс|mln|млн|mio|mrd|млрд|百万|千|万|[kmb])?(?=\s|$|\.|[^\p{L}\d])/iu;
+const STANDALONE_VIEW_PATTERN =
+    /^\s*(\d[\d\s\u00a0.,]*)\s*(tsd|тыс|mln|млн|mio|mrd|млрд|百万|千|万|[kmb])?\s*$/iu;
 
 const INPUT_MULTIPLIERS = new Map<string, number>([
     ["k", THOUSAND],
@@ -138,11 +140,13 @@ export const parseYouTubeViewCountText = (rawText: string): number | null => {
         return DEFAULT_VIEW_COUNT;
     }
 
-    if (NON_VIEW_METADATA_PATTERN.test(trimmed) || !VIEW_LABEL_PATTERN.test(trimmed)) {
+    if (NON_VIEW_METADATA_PATTERN.test(trimmed)) {
         return null;
     }
 
-    const match = VIEW_NUMBER_PATTERN.exec(trimmed);
+    const match = VIEW_LABEL_PATTERN.test(trimmed)
+        ? VIEW_NUMBER_PATTERN.exec(trimmed)
+        : STANDALONE_VIEW_PATTERN.exec(trimmed);
     if (!match) {
         return null;
     }
@@ -174,6 +178,9 @@ export const extractCardViewCount = (card: Element): number | null => {
 
     const rawParts: string[] = [];
     for (const node of matchedNodes) {
+        if (typeof node.closest === "function" && node.closest("a") !== null) {
+            continue;
+        }
         rawParts.push(node.textContent ?? "");
     }
     const raw = rawParts.join("\n");

@@ -24,9 +24,10 @@ export const HOME_MAX_VIEWS_KEY = "homeMaxViews" as const;
 export const HOME_SORT_BY_VIEWS_KEY = "homeSortByViewsEnabled" as const;
 export const HOME_VIEWS_HIDDEN_ATTR = "data-veloxtube-views-hidden" as const;
 
+const HOME_VIEWS_SORTED_ATTR = "data-veloxtube-views-sorted" as const;
+
 const HOME_GRID_SELECTOR = 'ytd-browse[page-subtype="home"] ytd-rich-grid-renderer';
 const HOME_CARD_SELECTOR = "#contents ytd-rich-item-renderer";
-const HOME_DIRECT_CARD_SELECTOR = ":scope > #contents > ytd-rich-item-renderer";
 const WATCH_LINK_SELECTOR = 'a[href*="/watch"]';
 const MIX_LINK_SELECTOR = 'a[href*="start_radio=1"]';
 const SHORTS_DESCENDANT_SELECTOR = 'ytm-shorts-lockup-view-model, a[href^="/shorts/"]';
@@ -58,6 +59,10 @@ const buildHomeViewCountCss = (): string => `
     ${HOME_GRID_SELECTOR} [${HOME_VIEWS_HIDDEN_ATTR}],
     ${HOME_GRID_SELECTOR} ytd-rich-grid-row:not(:has(ytd-rich-item-renderer:not([${HOME_VIEWS_HIDDEN_ATTR}]))) {
         display: none !important;
+    }
+    ${HOME_GRID_SELECTOR}[${HOME_VIEWS_SORTED_ATTR}] > #contents > ytd-rich-grid-row,
+    ${HOME_GRID_SELECTOR}[${HOME_VIEWS_SORTED_ATTR}] > #contents > ytd-rich-grid-row > #contents {
+        display: contents !important;
     }
 `;
 
@@ -111,6 +116,18 @@ const setElementOrder = (element: Element, orderValue: string): void => {
 const clearAllOrderStyles = (root: ParentNode = document): void => {
     if (typeof root.querySelectorAll !== "function") {
         return;
+    }
+
+    for (const grid of root.querySelectorAll(`[${HOME_VIEWS_SORTED_ATTR}]`)) {
+        grid.removeAttribute(HOME_VIEWS_SORTED_ATTR);
+    }
+
+    if (
+        typeof Element === "function" &&
+        root instanceof Element &&
+        root.hasAttribute(HOME_VIEWS_SORTED_ATTR)
+    ) {
+        root.removeAttribute(HOME_VIEWS_SORTED_ATTR);
     }
 
     for (const card of root.querySelectorAll(HOME_CARD_SELECTOR)) {
@@ -171,9 +188,13 @@ const isFilterActive = (): boolean =>
 const isFeatureActive = (): boolean => isFilterActive() || activeSortByViews;
 
 const sortHomeGridCards = (grid: Element): void => {
-    const directCards = Array.from(grid.querySelectorAll(HOME_DIRECT_CARD_SELECTOR));
-    if (directCards.length === 0) {
+    const cards = Array.from(grid.querySelectorAll(HOME_CARD_SELECTOR));
+    if (cards.length === 0) {
         return;
+    }
+
+    if (!grid.hasAttribute(HOME_VIEWS_SORTED_ATTR)) {
+        grid.setAttribute(HOME_VIEWS_SORTED_ATTR, "");
     }
 
     const sortable: Array<{
@@ -183,8 +204,8 @@ const sortHomeGridCards = (grid: Element): void => {
     }> = [];
     const slotIndices: number[] = [];
 
-    for (let index = 0; index < directCards.length; index += 1) {
-        const card = directCards[index];
+    for (let index = 0; index < cards.length; index += 1) {
+        const card = cards[index];
         if (!card) {
             continue;
         }
@@ -385,7 +406,7 @@ export const initHomeViewCount = (
     activeMaxViews = normalizedMax;
     activeSortByViews = sortEnabled;
 
-    if (isFilterActive()) {
+    if (isFeatureActive()) {
         applyViewCountStyles();
     } else {
         removeViewCountStyles();
